@@ -1,0 +1,163 @@
+# 0003 — Apigee data access: Management API v1 + `stats` API, ADC, read-only, scheduled snapshots in the Backstage database
+
+**Status:** Proposed — 2026-11-28 (the operator accepts)
+
+## Context
+
+The backend needs, for several environments and hundreds of proxies: what is deployed where (revision), which
+shared flows, target servers and key value maps exist, and how much traffic each proxy received.
+
+Facts (all read 2026-11-28).
+
+**Management API.** Service endpoint `https://apigee.googleapis.com`, OAuth scope
+`https://www.googleapis.com/auth/cloud-platform`
+([REST reference](https://docs.cloud.google.com/apigee/docs/reference/apis/apigee/rest),
+[organizations.deployments.list](https://docs.cloud.google.com/apigee/docs/reference/apis/apigee/rest/v1/organizations.deployments/list)).
+Methods the plugin uses, all `GET`:
+
+| Need | Method | Path |
+|---|---|---|
+| Environments | `organizations.environments.list` | `/v1/{parent=organizations/*}/environments` |
+| Proxies (+ revisions, metadata, `space`) | `organizations.apis.list` (`includeRevisions`, `includeMetaData`, `space`) | `/v1/{parent=organizations/*}/apis` |
+| Proxy revision metadata (`basepaths`, `sharedFlows`, `targetServers`, `targets`) | `organizations.apis.revisions.get` | `/v1/{name=organizations/*/apis/*/revisions/*}` |
+| Deployments, whole organisation | `organizations.deployments.list` (`sharedFlows=true` for shared flows) | `/v1/{parent=organizations/*}/deployments` |
+| Deployments, one environment | `organizations.environments.deployments.list` (`sharedFlows`) | `/v1/{parent=organizations/*/environments/*}/deployments` |
+| Shared flows | `organizations.sharedflows.list` | `/v1/{parent=organizations/*}/sharedflows` |
+| Target servers | `organizations.environments.targetservers.list` / `.get` | `/v1/{parent=organizations/*/environments/*}/targetservers` |
+| KVM **names** | `organizations.environments.keyvaluemaps.list`, `organizations.keyvaluemaps.list` | `/v1/{parent=…}/keyvaluemaps` |
+| Native Apigee Spaces (optional, ADR 0005) | `organizations.spaces.list` | `/v1/{parent=organizations/*}/spaces` |
+
+Sources: the REST reference above;
+[organizations.apis.list](https://docs.cloud.google.com/apigee/docs/reference/apis/apigee/rest/v1/organizations.apis/list)
+(no pagination parameters documented);
+[ApiProxy](https://docs.cloud.google.com/apigee/docs/reference/apis/apigee/rest/v1/organizations.apis);
+[ApiProxyRevision](https://docs.cloud.google.com/apigee/docs/reference/apis/apigee/rest/v1/organizations.apis.revisions)
+(the page says `proxyEndpoints`, `targetEndpoints` and `targetServers` are "usually present only" for proxies
+created in the UI);
+[environments.deployments.list](https://docs.cloud.google.com/apigee/docs/reference/apis/apigee/rest/v1/organizations.environments.deployments/list).
+
+**Analytics.** `GET /v1/{name=organizations/*/environments/*/stats/**}` with `select`, `timeRange`, `timeUnit`
+(`second` … `month`), `filter`, `sortby`, `limit`, `offset`; permission `apigee.environments.getStats`
+([stats.get](https://docs.cloud.google.com/apigee/docs/reference/apis/apigee/rest/v1/organizations.environments.stats/get)).
+Metrics `message_count`, `is_error`, `policy_error`, `target_error` (aggregation `sum`); dimensions `apiproxy`,
+`proxy_basepath`, `proxy_pathsuffix`, `apiproxy_revision`
+([Analytics reference](https://docs.cloud.google.com/apigee/docs/api-platform/analytics/analytics-reference)).
+Data can take "up to 10 minutes" to appear; Pay-as-you-go organisations "must enable the Apigee API Analytics
+add-on" to use the API
+([Using the metrics API](https://docs.cloud.google.com/apigee/docs/api-platform/analytics/use-analytics-api-measure-api-program-performance)).
+
+**Limits** ([Limits](https://docs.cloud.google.com/apigee/docs/api-platform/reference/limits)): Management API
+calls "6,000 per minute"; "Calls to the Analytics Metrics API: 100 calls per minute"; maximum time range of a
+synchronous report "14 days for hybrid and 92 days for Apigee"; asynchronous query API "300 calls per day", 365 days
+maximum. The Spaces limitations add: list operations for proxy, product and shared flow endpoints "are limited to 10
+queries per second", and an organisation has at most 20 Spaces
+([Spaces overview](https://docs.cloud.google.com/apigee/docs/api-platform/system-administration/spaces/apigee-spaces-overview)).
+
+**IAM** ([Apigee roles and permissions](https://docs.cloud.google.com/iam/docs/roles-permissions/apigee)):
+`roles/apigee.readOnlyAdmin` ("Viewer of all Apigee resources") holds every permission needed, and also
+`apigee.keyvaluemapentries.get` / `.list`, that is, the **values** stored in KVMs.
+`roles/apigee.analyticsViewer` holds `apigee.environments.getStats`. Verified method → permission pairs:
+`apis.list` → `apigee.proxies.list`; `deployments.list` → `apigee.deployments.list`;
+`stats.get` → `apigee.environments.getStats`.
+
+**Authentication.** Application Default Credentials look, in order, at `GOOGLE_APPLICATION_CREDENTIALS` (which may
+point to a Workload Identity Federation configuration file), the gcloud ADC file, then the attached service account
+through the metadata server
+([ADC](https://docs.cloud.google.com/docs/authentication/application-default-credentials)).
+
+**Backstage services.** The scheduler runs tasks "distributed through instances"; a global task runs "on one worker
+node at a time, without overlaps" ([Scheduler](https://backstage.io/docs/backend-system/core-services/scheduler)).
+The database service gives each plugin a Knex client, "scoped per plugin", with migrations run at init; without
+`backend.database` configuration it falls back to an in-memory SQLite
+([Database](https://backstage.io/docs/backend-system/core-services/database)).
+
+## Options
+
+### Traffic source
+
+1. **Analytics `stats` API** (chosen). Same API, same credential, one extra read permission. One query per
+   environment with dimension `apiproxy` and `timeUnit=day` returns the daily traffic of every proxy; 92 days covers
+   the 7 / 30 / 90-day windows. Limits: 100 calls per minute, 92 days, needs the Analytics add-on on Pay-as-you-go.
+2. **Analytics export to BigQuery.** Exports are on demand, "the `dateRange` value can only span one day", need a
+   datastore, roles on the Apigee service agent, and "Apigee Analytics Editor and Apigee Org Administrator" to run
+   ([Export data](https://docs.cloud.google.com/apigee/docs/api-platform/analytics/export-data)). It breaks the
+   read-only promise and asks the adopter to operate a pipeline. Rejected as a default; possible later behind the
+   `UsageSource` interface for adopters who already export.
+3. **Cloud Monitoring metrics** (`apigee.googleapis.com/proxy/request_count`). A second API and data model; the
+   launch stage, labels and retention of these metrics were not verified (Open questions). Rejected for 0.1.0.
+4. **Asynchronous query API.** 365 days of range, but 300 calls per day and a create-poll-download flow. Not needed
+   while the rules stop at 90 days. Rejected for 0.1.0.
+
+### Freshness and persistence
+
+1. **Call Apigee on each page view.** A matrix for one Space needs calls for every environment; a few users would
+   consume the 100 calls per minute of Analytics. Rejected.
+2. **In-memory cache per backend instance.** Lost on restart, duplicated per instance (each instance pays the
+   quota), and cannot remember a "last seen" date older than the 92-day query window. Rejected.
+3. **Scheduled collectors writing snapshots to the plugin's database** (chosen).
+
+### Credentials
+
+1. **ADC only** (chosen): workload identity on GKE, attached service account, or Workload Identity Federation; no
+   credential in `app-config.yaml`.
+2. **Service-account key in config.** A long-lived secret in configuration; rejected. An adopter who must use a key
+   file sets `GOOGLE_APPLICATION_CREDENTIALS`, which ADC already honours.
+3. **The signed-in user's Google token.** Every user would need Apigee roles and the scheduled collectors could not
+   run. Rejected.
+
+## Decision
+
+1. **Read-only by construction.** The client exposes only the `GET` methods of the table above plus `stats.get`.
+   It has no generic `request(method, …)`; a test fails if any other verb or path is reachable. It **never** calls a
+   KVM entries endpoint: the plugin shows KVM names, never values.
+2. **Authentication**: `google-auth-library` with ADC and the `cloud-platform` scope. No credential field exists in
+   the plugin configuration.
+3. **Traffic**: `stats` API, dimension `apiproxy`, `select=sum(message_count),sum(is_error)`, `timeUnit=day`, range
+   = the largest configured window, capped at 90 days; paginated with `limit` / `offset` and an explicit `sortby`.
+   Behind an interface `UsageSource` so another source can be added without touching the engine.
+4. **Quotas**: a client-side rate limiter per API family, defaults well under the documented limits (Management
+   600 per minute, Analytics 30 per minute, both configurable), retries with exponential backoff and jitter on 429
+   and 5xx, at most 3 attempts, then the collector run fails and the previous snapshot stays.
+5. **Collectors** on `coreServices.scheduler`, scope `global`, with configurable frequency and timeout:
+   `inventory` (default every 30 minutes), `usage` (default every 6 hours), `desired-state` (default every 30
+   minutes, ADR 0004). Revision metadata is cached by (proxy, revision) and refreshed at most daily.
+6. **Persistence**: `coreServices.database`, Knex migrations shipped in the backend package. Tables hold the latest
+   snapshot per organisation and environment, the daily usage buckets, a `last_seen` date per (organisation,
+   environment, proxy) that survives beyond the 92-day window, and the run log (start, end, status, error, calls
+   made). Migrations are forward-only and additive within a major version, so data written by a published version
+   stays readable by later ones.
+7. **Staleness is visible**: every API response carries `collectedAt` and the status of the last run; the UI shows
+   "data from <time>" and a warning when the last run failed.
+8. **IAM guidance** (`docs/iam-permissions.md`, LOT-027): a **custom role** limited to the permissions the client
+   uses is the recommendation; `roles/apigee.readOnlyAdmin` is documented as the simple alternative with the
+   explicit warning that it can read KVM entries. The exact permission list is derived from the methods actually
+   called, each with its reference page.
+9. **Scope of 0.1.0**: Apigee X. Apigee hybrid is not a target (its synchronous Analytics range is 14 days); the
+   client does not refuse it, the dormancy windows are simply capped by what the API returns.
+
+## Consequences
+
+- The backend works with no inbound access to Apigee data beyond one read-only identity; nothing in this plugin can
+  change an Apigee organisation.
+- Data is up to one collector period old; the UI says so. A "refresh now" action is a later lot, guarded by a
+  permission and the rate limiter.
+- "Last call date" has day granularity, and "never seen" means "not within the observed history" until the plugin
+  has run for longer than the window.
+- Organisations on Pay-as-you-go without the Analytics add-on get the matrix and drift, and usage is reported
+  `unknown` (ADR 0004), never "dormant".
+- The proxy → KVM link is not available from metadata: the matrix shows KVMs per environment and per proxy scope,
+  not "KVMs used by this proxy". The proxy → target server link depends on `targetServers[]` of the revision, which
+  the reference says is not always filled.
+
+## Open questions
+
+- Fields of the `Deployment` object (`environment`, `apiProxy`, `revision`, `deployStartTime`, `state`): the schema
+  page was not reached. LOT-005 records them from the reference when building the fixtures.
+- Per-method permission for the methods not listed as verified above, and whether every one of those permissions is
+  supported in a custom role: LOT-027.
+- Whether `organizations.deployments.list` alone is reliable at 6,000 deployments (no pagination documented) or the
+  per-environment variant is safer: LOT-007 decides with a recorded response.
+- Cloud Monitoring metrics for Apigee X (stage, labels, retention) if a second `UsageSource` is wanted.
+- Deep-link URL patterns of the Apigee pages in the Google Cloud console: no documented pattern was found (the
+  [UI overview](https://docs.cloud.google.com/apigee/docs/api-platform/fundamentals/ui-overview) describes menus,
+  not URLs); see ADR 0005.
