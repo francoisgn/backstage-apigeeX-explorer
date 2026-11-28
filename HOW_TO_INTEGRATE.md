@@ -55,7 +55,7 @@ operator"). Anything you cannot establish is listed as **unknown** and asked abo
 **Inputs**: GCP project id(s) of the Apigee X organization(s).
 
 **Do**: list organizations, environments and environment groups with the Apigee API or `gcloud`, following the
-official reference ([Apigee API](https://cloud.google.com/apigee/docs/reference/apis/apigee/rest)). Record the
+official reference ([Apigee API](https://docs.cloud.google.com/apigee/docs/reference/apis/apigee/rest)). Record the
 organization name, the environment names and their purpose (dev, test, prod), the regions.
 
 **Outputs**: table of organization, environment, environment group.

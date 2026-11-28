@@ -108,11 +108,13 @@ class GcpProjectId(GuardCase):
                 self.assert_fails("gcp-project-id", "<gcp-project-id>")
 
     def test_literal_project_key_and_resource_name_fail(self):
-        self.write("docs/a.md", f"GOOGLE_CLOUD_PROJECT={SAMPLE_PROJECT}\n")
+        self.write("docs/a.md", f"CLOUDSDK_CORE_PROJECT={SAMPLE_PROJECT}\n")
+        self.write("docs/c.yml", f"with:\n  project_id: '{SAMPLE_PROJECT}'\n")
         self.write("docs/b.md", f"GET /v1/projects/{SAMPLE_PROJECT}/locations\n")
         out = self.assert_fails("gcp-project-id")
         self.assertIn("docs/a.md:1", out)
         self.assertIn("docs/b.md:1", out)
+        self.assertIn("docs/c.yml:2", out)
 
     def test_placeholders_pass(self):
         self.write(".github/workflows/deploy.yml", """\
