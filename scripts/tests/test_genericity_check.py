@@ -256,8 +256,9 @@ class Scope(GuardCase):
         self.write("docs/diagrams/a.svg", f"<svg><text>{SAMPLE_EMAIL}</text></svg>\n")
         self.write("yarn.lock", f"resolved \"https://{SAMPLE_HOST}/x.tgz\"\n")
         self.write("plugins/p/dist/index.js", f"// {SAMPLE_EMAIL}\n")
+        self.write(".yarn/releases/yarn-0.0.0.cjs", f"// {SAMPLE_EMAIL}\n")
         out = self.assert_passes()
-        for listed in (".harness/", ".harness/lock", "*.svg", "yarn.lock", "dist/"):
+        for listed in (".harness/", ".harness/lock", "*.svg", "yarn.lock", "dist/", ".yarn/releases/"):
             self.assertIn(listed, out)
 
     def test_undecodable_file_is_incomplete_not_clean(self):
@@ -619,6 +620,11 @@ class Round4(GuardCase):
         code, out = self.run_guard()
         self.assertEqual(code, 2, out)
         self.assertIn("INCOMPLETE", out)
+
+
+    def test_only_the_yarn_release_directory_is_skipped(self):
+        self.write(".yarn/plugins/p.cjs", f"// {SAMPLE_EMAIL}\n")
+        self.assert_fails("email")
 
 
 if __name__ == "__main__":

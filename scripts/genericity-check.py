@@ -401,6 +401,7 @@ LOCKFILES = {"yarn.lock", "package-lock.json", "npm-shrinkwrap.json", "pnpm-lock
 BUILD_DIR = re.compile(r"^(?:(?:plugins|packages)/[^/]+/)?(?:dist|dist-types|coverage|node_modules)/")
 SKIP_ORDER = [
     ".harness/ (vendored Belayline harness)",
+    ".yarn/releases/ (vendored Yarn release, see .yarnrc.yml yarnPath)",
     ".claude/ files listed in .harness/lock (harness-managed copies)",
     "drawings and binaries (*.svg, *.excalidraw, images, fonts, archives, *.pyc)",
     "lockfiles (yarn.lock, package-lock.json, npm-shrinkwrap.json, pnpm-lock.yaml)",
@@ -437,16 +438,18 @@ def harness_managed(root):
 def skip_reason(path, managed, allowlist_rel):
     if path.startswith(".harness/"):
         return SKIP_ORDER[0]
-    if path in managed:
+    if path.startswith(".yarn/releases/"):
         return SKIP_ORDER[1]
-    if path.lower().endswith(BINARY_EXT):
+    if path in managed:
         return SKIP_ORDER[2]
-    if path.rsplit("/", 1)[-1] in LOCKFILES:
+    if path.lower().endswith(BINARY_EXT):
         return SKIP_ORDER[3]
-    if BUILD_DIR.match(path):
+    if path.rsplit("/", 1)[-1] in LOCKFILES:
         return SKIP_ORDER[4]
-    if path == allowlist_rel:
+    if BUILD_DIR.match(path):
         return SKIP_ORDER[5]
+    if path == allowlist_rel:
+        return SKIP_ORDER[6]
     return None
 
 

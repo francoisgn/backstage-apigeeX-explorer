@@ -86,3 +86,36 @@ Facts (read 2026-11-28):
 - That the weekly Trivy scan actually reads `yarn.lock` once it exists: checked by LOT-003 with a known advisory.
 - Whether published plugin packages should declare `@backstage/*` as `dependencies` or `peerDependencies`: follow
   what the Backstage CLI template of the pinned release generates (LOT-001), and record it here as an amendment.
+
+## Amendment (LOT-001, 2026-11-28): `@backstage/*` as `dependencies`, `react` as a peer
+
+Read on 2026-11-28 from the templates of the Backstage release pinned in `backstage.json` (1.57.4), at the tag
+`v1.57.4` of `github.com/backstage/backstage`: `packages/cli-module-new` (version 0.1.9 there), the generator behind
+`backstage-cli new`:
+
+- `@backstage/*` packages the code imports at run time (`backend-plugin-api`, `frontend-plugin-api`,
+  `core-components`, and the like) are **`dependencies`** of the generated plugin packages, not `peerDependencies`,
+  with the version written by the template's `versionQuery` helper at generation time; `@backstage/cli` and the test
+  utilities (`backend-test-utils`) are `devDependencies`. Sources:
+  [`backend-plugin/package.json.hbs`](https://github.com/backstage/backstage/blob/v1.57.4/packages/cli-module-new/templates/backend-plugin/package.json.hbs),
+  [`frontend-plugin/package.json.hbs`](https://github.com/backstage/backstage/blob/v1.57.4/packages/cli-module-new/templates/frontend-plugin/package.json.hbs).
+- The generated `frontend-plugin` template declares `react` as its only **`peerDependencies`** entry (same
+  `frontend-plugin/package.json.hbs`); the
+  [`legacy-frontend-plugin`](https://github.com/backstage/backstage/blob/v1.57.4/packages/cli-module-new/templates/legacy-frontend-plugin/package.json.hbs)
+  template also declares `react-dom` and `react-router-dom`. This repository's frontend declares the three (the host
+  app owns them; they are also `devDependencies` for tests) because the installed `@backstage/frontend-plugin-api`
+  lists `react`, `react-dom` and `react-router-dom` among its own `peerDependencies`
+  (`node_modules/@backstage/frontend-plugin-api/package.json`).
+- This repository follows the generated shape. `versions:bump` rewrites those ranges together with `backstage.json`.
+  Whether the published packages should instead peer-depend on `@backstage/*` stays decided with LOT-029 (release),
+  against what an adopter's app deduplicates in practice; nothing is published before then.
+
+## Amendment (LOT-001 review, 2026-11-28): the committed Yarn release
+
+`.yarn/releases/yarn-4.13.0.cjs` (`yarnPath` in `.yarnrc.yml`) is the **official** Yarn 4.13.0 binary: the file
+`bin/yarn.js` of the npm package [`@yarnpkg/cli-dist@4.13.0`](https://www.npmjs.com/package/@yarnpkg/cli-dist)
+(repository `yarnpkg/berry`), sha256 `730e0619753d39754c9e7613c7e57f084ea18b3244f5ba9a5a60bd3da048450b`. The copy
+bundled in `@backstage/create-app` 0.9.4 has a different hash (`d12f7b35…`, an older build of the bundled
+node-tar) and is not used. To verify: `npm pack @yarnpkg/cli-dist@4.13.0`, unpack, `sha256sum package/bin/yarn.js`.
+A Yarn upgrade replaces the file the same way and updates this paragraph.
+

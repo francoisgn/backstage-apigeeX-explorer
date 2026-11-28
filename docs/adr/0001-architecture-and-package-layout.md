@@ -107,3 +107,33 @@ Facts that constrain the layout (read 2026-11-28):
   `/alpha` entry point) was not found on the pages read; LOT-013 settles it against the Backstage release pinned in
   `backstage.json` and cites the page.
 - Whether `EntityCardBlueprint` exists under that name and its `filter` option: not on the pages read; same lot.
+
+## Amendment (LOT-001, 2026-11-28): generator state at Backstage 1.57.4
+
+`backstage-cli new` of the release pinned in `backstage.json` (1.57.4, `@backstage/cli-module-new` 0.1.9) now
+generates `frontend-plugin` on the **new** frontend system (`createFrontendPlugin`, `PageBlueprint`); the legacy
+wiring is a separate `legacy-frontend-plugin` template, and the `backend-plugin` template uses
+`createBackendPlugin` (New Backend System). The statement above that the template "still targets the legacy
+frontend system" is out of date for this release. The scaffold keeps the generated roles, `pluginId` and metadata,
+strips the demo (todo) code, and keeps no `createRouter`-only export. `catalog-backend-module-apigee-explorer`
+carries `pluginPackage: "@backstage/plugin-catalog-backend"` as the generator writes it for a module of `catalog`
+([Package metadata](https://backstage.io/docs/tooling/package-metadata)).
+
+Sources, read on 2026-11-28 at the tag `v1.57.4` of `github.com/backstage/backstage` (`packages/cli-module-new` is
+version 0.1.9 there):
+- `frontend-plugin` on the new frontend system, `createFrontendPlugin` and `PageBlueprint`:
+  [`src/plugin.tsx.hbs`](https://github.com/backstage/backstage/blob/v1.57.4/packages/cli-module-new/templates/frontend-plugin/src/plugin.tsx.hbs).
+- `legacy-frontend-plugin` as a separate template:
+  [`package.json.hbs`](https://github.com/backstage/backstage/blob/v1.57.4/packages/cli-module-new/templates/legacy-frontend-plugin/package.json.hbs).
+- `backend-plugin`, `createBackendPlugin`:
+  [`src/plugin.ts.hbs`](https://github.com/backstage/backstage/blob/v1.57.4/packages/cli-module-new/templates/backend-plugin/src/plugin.ts.hbs).
+- `pluginPackage` of a module of `catalog`:
+  [`catalog-provider-module/package.json.hbs`](https://github.com/backstage/backstage/blob/v1.57.4/packages/cli-module-new/templates/catalog-provider-module/package.json.hbs)
+  (`@backstage/plugin-catalog-backend`).
+
+The import boundaries of the Consequences are enforced by `scripts/eslint-import-boundary.cjs` in each package's
+`.eslintrc.js`: `no-restricted-imports` (static imports, `export … from`) and `no-restricted-syntax` (`import()`, `require()` and
+`import x = require()`, with a string literal or an expression-free template literal as specifier). Not caught: a
+specifier computed at run time (variable, template with an expression, concatenation), `require.resolve`,
+`module.require`. `plugins/apigee-explorer/src/importBoundary.test.ts` proves the frontend rule fails on each form.
+

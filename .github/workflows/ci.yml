@@ -6,8 +6,7 @@ name: CI
 # Division of work with harness.yml (do not pay twice): this file runs markdownlint, actionlint, the JSON and README
 # checks and the genericity guard; the `docs` job of harness.yml runs zizmor, links, decisions and job timeouts, the
 # `security` job SAST, SCA and secrets.
-# The `node` job below is dormant: it starts doing something only when a root package.json exists (the Backstage
-# yarn workspace arrives with a later lot, see docs/LOTS.md). Adjust its steps to the scaffold when it lands.
+# The `node` job runs the Backstage yarn workspace: install, tsc, lint, test, build (generated-file checks: LOT-002).
 on:
   push:
     branches: [master]
@@ -72,9 +71,11 @@ jobs:
         timeout-minutes: 2
         run: python3 -m unittest discover -s scripts/tests -p 'test_*.py'
 
-  # Dormant until a root package.json exists. Steps are guarded one by one (hashFiles is not available in a job-level if).
+  # The Backstage yarn workspace (ADR 0001). Same steps and commands as the "Node" step of scripts/local-check.sh.
+  # Node: the range required by the pinned Backstage release (backstage.json, engines in package.json); the Yarn release
+  # is the one committed in .yarn/releases (yarnPath in .yarnrc.yml), no Corepack needed.
   node:
-    name: Node (install, tsc, lint, test)
+    name: Node (install, tsc, lint, test, build)
     if: github.event.pull_request.draft != true
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -85,32 +86,29 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Not active yet
-        if: ${{ hashFiles('package.json') == '' }}
-        run: echo "No root package.json yet, the Node steps are skipped (see docs/LOTS.md)."
-
-      - name: Enable Corepack (Yarn)
-        if: ${{ hashFiles('package.json') != '' }}
-        run: corepack enable
-
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        if: ${{ hashFiles('package.json') != '' }}
         with:
-          node-version: 22
+          node-version: 24
           cache: yarn
 
+      - name: Node version (engines)
+        run: node scripts/check-node-version.cjs
+
       - name: Install
-        if: ${{ hashFiles('package.json') != '' }}
         run: yarn install --immutable
 
       - name: Type check
-        if: ${{ hashFiles('package.json') != '' && !cancelled() }}
+        if: ${{ !cancelled() }}
         run: yarn tsc
 
       - name: Lint
-        if: ${{ hashFiles('package.json') != '' && !cancelled() }}
-        run: yarn lint:all
+        if: ${{ !cancelled() }}
+        run: yarn lint
 
       - name: Test
-        if: ${{ hashFiles('package.json') != '' && !cancelled() }}
-        run: yarn test:all
+        if: ${{ !cancelled() }}
+        run: yarn test
+
+      - name: Build
+        if: ${{ !cancelled() }}
+        run: yarn build
