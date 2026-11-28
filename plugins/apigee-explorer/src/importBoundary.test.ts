@@ -24,8 +24,11 @@ function lint(code: string): Message[] {
       '--format',
       'json',
     ],
-    { cwd: packageDir, input: code, encoding: 'utf8' },
+    { cwd: packageDir, input: code, encoding: 'utf8', timeout: 30000 },
   );
+  if (run.error) {
+    throw run.error;
+  }
   if (run.status !== 0 && run.status !== 1) {
     throw new Error(`eslint failed to run: ${run.stderr}`);
   }
@@ -44,6 +47,14 @@ describe('frontend import boundary', () => {
     [
       'a require call',
       `const backend = require('${backend}');\n\nexport { backend };\n`,
+    ],
+    [
+      'an import-equals require',
+      `import backend = require('${backend}');\n\nexport { backend };\n`,
+    ],
+    [
+      'a template-literal dynamic import',
+      `export const load = () => import(\`${backend}\`);\n`,
     ],
     [
       'a Backstage backend package',

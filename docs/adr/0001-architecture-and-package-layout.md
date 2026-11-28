@@ -120,7 +120,8 @@ carries `pluginPackage: "@backstage/plugin-catalog-backend"` as the generator wr
 ([Package metadata](https://backstage.io/docs/tooling/package-metadata)).
 
 The import boundaries of the Consequences are enforced by `scripts/eslint-import-boundary.cjs` in each package's
-`.eslintrc.js`: `no-restricted-imports` (static imports, `export … from`) and `no-restricted-syntax` (dynamic
-`import()` and `require()` with a literal specifier). Limit: a specifier computed at run time is invisible to a lint
-rule. `plugins/apigee-explorer/src/importBoundary.test.ts` proves the frontend rule fails on each form.
+`.eslintrc.js`: `no-restricted-imports` (static imports, `export … from`) and `no-restricted-syntax` (`import()`, `require()` and
+`import x = require()`, with a string literal or an expression-free template literal as specifier). Not caught: a
+specifier computed at run time (variable, template with an expression, concatenation), `require.resolve`,
+`module.require`. `plugins/apigee-explorer/src/importBoundary.test.ts` proves the frontend rule fails on each form.
 
