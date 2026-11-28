@@ -22,6 +22,23 @@ The project is **pre-alpha**: no version is released yet. Once releases exist, t
   wish. The project is maintained in spare time: no guaranteed delay for the fix.
 - Please disclose nothing before the fix is published.
 
+## Vulnerabilities in dependencies
+
+Where they surface and how they are fixed (ADR 0006, `docs/adr/0006-dependency-and-upgrade-policy.md`):
+
+| Dependency | Surfaces through | Fixed by |
+|---|---|---|
+| `@backstage/*`, `@backstage-community/*` | The **weekly** Trivy scan (`harness.yml` › `security`, HIGH and CRITICAL with a fix available, `yarn.lock` included). Dependabot ignores these scopes, so it opens neither version nor, as far as the options reference lets us assume, security PRs for them. | `yarn backstage-cli versions:bump`: the monthly draft PR of `backstage-bump.yml`, or a manual run (`workflow_dispatch`) at once for a high severity. A transitive dependency that only a Backstage release fixes waits for that bump, and its issue says so. |
+| Other npm packages | The same weekly Trivy scan, and Dependabot security updates. | The weekly grouped Dependabot PR (minor and patch), a major one by one, a security PR at once. |
+| GitHub Actions | Dependabot (weekly, grouped); the Semgrep rules `p/github-actions`. | The Dependabot PR; actions stay pinned by SHA. |
+
+- The weekly scan is the one regular CVE check. A guard job (`scan-coverage`) fails it if `yarn.lock`, or the
+  `@backstage/*` packages in it, were not analysed, so a scan that read nothing never ends green.
+- Before a release, `bash scripts/local-check.sh` in full mode runs `yarn npm audit` (production, every workspace,
+  transitive, HIGH and above) as a second opinion. If the registry cannot be reached the step ends INCOMPLETE, never OK.
+- A finding is tracked in a `type: security` issue that gives the advisory id and the package only, no exploitation
+  detail. An advisory is ignored only by id, in the scanner's ignore file, with the reason and a review date.
+
 ## Scope
 
 | In scope | Examples |

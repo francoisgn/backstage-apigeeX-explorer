@@ -33,8 +33,10 @@ updates:
     ignore:
       - dependency-name: "@backstage/*"
       - dependency-name: "@backstage-community/*"
+    # Every package not ignored above: minor and patch in one PR a week, majors one PR each (outside the group).
     groups:
       npm-minor-patch:
+        patterns: ["*"]
         update-types: ["minor", "patch"]
     commit-message:
       prefix: "deps"
