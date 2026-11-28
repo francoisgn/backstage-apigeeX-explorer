@@ -7,7 +7,8 @@
 The plugin is decoupled from each adopter's IaC by two files the adopter's CI produces:
 
 - `spaces.json`: the Spaces (domains, teams), their owner and the proxies they contain;
-- `desired-state.json`: the inventory the IaC intends (Terraform, Pulumi, anything), normalised.
+- `desired-state.json`: the inventory the IaC intends (Terraform, Pulumi, anything), normalised. It carries
+  exactly the attributes drift compares, enumerated in ADR 0004 §5 (operator decision `drift.policy`).
 
 These files are written by tools we do not control, in any language, often by a coding agent that reads the schema
 to learn the format. Inside the plugin they are parsed by TypeScript that wants static types. Two representations
@@ -66,7 +67,17 @@ Facts (read 2026-11-28, [Zod: JSON Schema](https://zod.dev/json-schema)):
    adopter's CI gets the same verdict as the plugin. They are kept to what makes a document unusable. A proxy
    assigned to two Spaces is **not** one of them: the document is valid, and the resolver reports a non-fatal
    `conflict` (ADR 0004 §3) that the UI and the CLI (as a warning; an error with `--strict`) display.
-8. The Backstage configuration (`app-config.yaml`) is **not** one of these contracts: it follows Backstage's own
+8. **Content of `desired-state`** (operator decision `drift.policy`): `schemaVersion`, `generatedAt`, `generator`,
+   `organization`, optional `source` (repository, revision), `coverage` (informational metadata of the export: it
+   never suppresses a drift finding), organisation-scoped `keyValueMaps[]`, and per environment: `proxies[]`
+   (`name`, `revision`, `sourceUrl`, `keyValueMaps[]`), `sharedFlows[]` (`name`, `revision`), `targetServers[]`
+   (`name`, `host`, `port`, `enabled`, `protocol`, `tls.enabled`, `tls.clientAuthEnabled`), `flowHooks[]`
+   (`point`, `sharedFlow`), `keyValueMaps[]` (`name`). Every property is compared by exact match and its schema
+   `description` says so; the list in the schema and the list in ADR 0004 §5 are kept identical by a test
+   (LOT-004). Identity fields are required; an attribute the IaC cannot export may be omitted and is then reported
+   as not declared, never assumed equal. There is no "ignore" or "tolerance" field in the contract: exclusions are
+   configuration (ADR 0007).
+9. The Backstage configuration (`app-config.yaml`) is **not** one of these contracts: it follows Backstage's own
    mechanism, a `config.d.ts` referenced by `configSchema` in `package.json`, with `@visibility` annotations
    ([Defining configuration](https://backstage.io/docs/conf/defining)).
 

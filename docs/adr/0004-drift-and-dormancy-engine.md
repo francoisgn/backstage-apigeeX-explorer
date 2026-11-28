@@ -5,8 +5,8 @@
 ## Context
 
 Two verdicts carry the value of the product and the risk of being wrong: "this differs from the IaC" and "this is
-dead, clean it up". A wrong "dormant" on a quarterly batch API, or a wrong "unmanaged" on something the IaC simply
-does not cover, destroys trust in the tool. These rules must be testable exhaustively, without Backstage, GCP or a
+dead, clean it up". A wrong "dormant" on a quarterly batch API destroys trust in the tool; a gap between the IaC
+and what runs that is not shown defeats its purpose (operator decision `drift.policy`: every gap is a deviation). These rules must be testable exhaustively, without Backstage, GCP or a
 clock.
 
 Inputs available (ADR 0003): the observed snapshot (deployments with revision per environment, shared flows, target
@@ -45,24 +45,58 @@ into the engine" (`.harness/docs/ESSENTIALS.md`).
    configured environment (`deployed` with revision and deploy time, or `absent`), plus per-environment resources.
    The order of `environments` in the configuration is the order of the columns.
 
-5. **Drift** `computeDrift(desired, observed, { now, maxDesiredAgeHours }) → DriftReport`.
-   - `desired` declares its **coverage**: which environments and which resource kinds (`proxies`, `sharedFlows`,
-     `targetServers`, `keyValueMaps`) the IaC is authoritative for. Outside the coverage the verdict is `unknown`,
-     never `unmanaged`.
-   - Findings, per resource and environment:
+5. **Drift** `computeDrift(desired, observed, { now, maxDesiredAgeHours, exclusions }) → DriftReport`, under the
+   operator's standing decision `drift.policy` (`docs/DECISIONS.md`): **Apigee X is the truth of what runs; the
+   desired state is compared to it and the slightest gap on any compared attribute is a deviation.** No tolerance,
+   no silent ignore.
+   - **Compared attributes** (the complete list; it is also the content of the desired-state contract, ADR 0002).
+     All comparisons are exact: case-sensitive, no trimming, no default-value equivalence.
 
-     | Kind | Meaning |
-     |---|---|
-     | `in-sync` | declared and observed, compared attributes equal |
-     | `missing` | declared, not observed |
-     | `unmanaged` | observed, not declared, inside the coverage |
-     | `changed` | both present, an attribute differs (for a proxy: the deployed revision when the desired state gives one; for a target server: the attributes both sides give) |
-     | `unknown` | outside the coverage; desired state absent, invalid, or older than `maxDesiredAgeHours`; or the observed snapshot is partial (`inventory-incomplete`, ADR 0003 §9) and the resource was not observed |
+     | Resource (per environment unless said) | Identity | Compared attributes |
+     |---|---|---|
+     | API proxy deployment | proxy name | presence; `revision` |
+     | Shared-flow deployment | shared flow name | presence; `revision` |
+     | Target server | name | presence; `host`, `port`, `enabled`, `protocol`, `tls.enabled`, `tls.clientAuthEnabled` |
+     | Flow hook | hook point (`PreProxyFlowHook`, `PostProxyFlowHook`, `PreTargetFlowHook`, `PostTargetFlowHook`) | attached shared flow (or none) |
+     | Key value map (names only; environment, organisation and proxy scope) | scope + name | presence |
 
-   - Every finding carries `kind`, `resourceType`, `name`, `environment`, `expected`, `actual`, and the `sourceUrl`
-     of the declaration when the desired state gives one (action link "IaC source").
-   - A stale or invalid desired state never produces `unmanaged` or `missing`: the whole report is `unknown` with the
-     reason.
+     Sources of the observed side:
+     [TargetServer and TlsInfo](https://docs.cloud.google.com/apigee/docs/reference/apis/apigee/rest/v1/organizations.environments.targetservers)
+     (`host`, `port`, `isEnabled`, `protocol`, `sSLInfo.enabled`, `sSLInfo.clientAuthEnabled`),
+     [FlowHook](https://docs.cloud.google.com/apigee/docs/reference/apis/apigee/rest/v1/organizations.environments.flowhooks)
+     (`flowHookPoint`, `sharedFlow`), deployments and KVM lists (ADR 0003). KVM entries, keystores and truststores
+     are not read and therefore not compared.
+   - **Findings**, per resource and environment. The first three are **deviations**:
+
+     | Kind | Deviation | Meaning |
+     |---|---|---|
+     | `missing` | yes | declared in the IaC, not observed in Apigee |
+     | `unmanaged` | yes | observed in Apigee, not declared in the IaC: **always**, whether or not the export says it covers that resource kind or environment |
+     | `changed` | yes | both present, at least one compared attribute differs; one entry per attribute with `expected` and `actual` |
+     | `in-sync` | no | declared and observed, every declared attribute equal |
+     | `excluded` | no | matches an explicit exclusion of the configuration; still listed, with the exclusion's reason |
+     | `unknown` | no | comparison impossible for this item (see report-level deviations) |
+
+   - **`coverage` in the desired state is metadata of the export only** (what the adopter's job says it exported).
+     It is displayed; it never suppresses a finding.
+   - **Exclusions exist only as explicit configuration** (`apigeeExplorer.drift.exclusions[]`: resource type,
+     optional environment, name or pattern, mandatory `reason`; ADR 0007). An excluded item is reported as
+     `excluded`, shown in the UI, and not counted as a deviation. An exclusion that matches nothing is reported as
+     unused. There is no other way to silence a finding.
+   - **An attribute the document does not declare for an item** (for example a deployment without `revision`)
+     cannot be compared: the finding lists it under `notDeclared` and the UI shows it; it is never assumed equal.
+   - **Report-level deviations.** When comparison is impossible the pipeline gap is itself a deviation, shown as a
+     red banner: `desired-state-stale` (older than `maxDesiredAgeHours`), `desired-state-invalid`,
+     `desired-state-absent` (drift is configured and no document could be loaded), `inventory-incomplete`
+     (ADR 0003 §9). In the first three cases every item is `unknown`; with an incomplete inventory, observed items
+     are compared normally and a declared item that is not observed is `unknown` instead of `missing`.
+     Drift that is simply not configured (no desired-state source) is not a deviation: the feature is off and the
+     UI says so.
+   - Every finding carries `kind`, `resourceType`, `name`, `environment`, the attribute entries, `notDeclared`, and
+     the `sourceUrl` of the declaration when the desired state gives one (action link "IaC source"). The report
+     carries deviation counts per Space and per environment.
+   - **Display rule** (LOT-020): deviations are the default view and sort, with red badges and counts per Space and
+     environment; nothing collapses or hides deviations by default.
 
 6. **Dormancy** `classifyUsage(deployments, usage, lastSeen, rules, exceptions, now) → UsageVerdict[]`.
    - Per `(environment, proxy)` it computes, for each configured window (default 7, 30, 90 days): requests, errors,
@@ -114,7 +148,8 @@ into the engine" (`.harness/docs/ESSENTIALS.md`).
      backend refuses to start the usage collector with a precise message, the rest of the plugin keeps working.
 
 7. **Tests** are table-driven, written first, and include property checks: adding an exception never makes a
-   verdict worse; a proxy outside the coverage never yields `unmanaged`; with no usage data no proxy is `dead`.
+   verdict worse; every observed resource that is neither declared nor excluded yields `unmanaged`; changing one
+   compared attribute yields exactly one `changed` entry; with no usage data no proxy is `dead`.
    The synthetic organisation in `fixtures/` contains one case per finding and status.
 
 ## Consequences
@@ -130,6 +165,7 @@ into the engine" (`.harness/docs/ESSENTIALS.md`).
 - **Endpoint granularity** (operator): the brief says "per proxy/endpoint". 0.1.0 proposes the proxy per environment.
   Going down to base path or path suffix needs a decision on cardinality (path parameters) and on the definition of
   an endpoint (conditional flows live in the proxy bundle, which this plugin does not download).
-- Which target-server attributes are compared (`host`, `port`, TLS, enabled): fixed in LOT-004 from the
-  [TargetServer reference](https://docs.cloud.google.com/apigee/docs/reference/apis/apigee/rest/v1/organizations.environments.targetservers)
-  and what IaC tools can export.
+- Whether further target-server TLS attributes (`ignoreValidationErrors`, `enforce`, protocols, ciphers) join the
+  compared list: they exist in the API; adding them is a minor version of the contract (ADR 0002). Proposed for
+  after 0.1.0 unless the operator wants them now.
+- The response shape and permission of `flowhooks.list` were not read (only the resource fields): LOT-005 / LOT-027.

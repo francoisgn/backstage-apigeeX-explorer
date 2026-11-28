@@ -23,7 +23,8 @@ Methods the plugin uses, all `GET`:
 | Deployments, whole organisation | `organizations.deployments.list` (`sharedFlows=true` for shared flows) | `/v1/{parent=organizations/*}/deployments` |
 | Deployments, one environment | `organizations.environments.deployments.list` (`sharedFlows`) | `/v1/{parent=organizations/*/environments/*}/deployments` |
 | Shared flows | `organizations.sharedflows.list` | `/v1/{parent=organizations/*}/sharedflows` |
-| Target servers | `organizations.environments.targetservers.list` / `.get` | `/v1/{parent=organizations/*/environments/*}/targetservers` |
+| Target servers (`host`, `port`, `isEnabled`, `protocol`, `sSLInfo`) | `organizations.environments.targetservers.list` / `.get` | `/v1/{parent=organizations/*/environments/*}/targetservers` |
+| Flow hooks (`flowHookPoint`, `sharedFlow`) | `organizations.environments.flowhooks.list` | path not shown on the page read (Open questions) |
 | KVM **names** | `organizations.environments.keyvaluemaps.list`, `organizations.keyvaluemaps.list` | `/v1/{parent=…}/keyvaluemaps` |
 | Native Apigee Spaces (optional, ADR 0005) | `organizations.spaces.list` | `/v1/{parent=organizations/*}/spaces` |
 
@@ -35,7 +36,9 @@ return all resources");
 [ApiProxyRevision](https://docs.cloud.google.com/apigee/docs/reference/apis/apigee/rest/v1/organizations.apis.revisions)
 (the page says `proxyEndpoints`, `targetEndpoints` and `targetServers` are "usually present only" for proxies
 created in the UI);
-[environments.deployments.list](https://docs.cloud.google.com/apigee/docs/reference/apis/apigee/rest/v1/organizations.environments.deployments/list).
+[environments.deployments.list](https://docs.cloud.google.com/apigee/docs/reference/apis/apigee/rest/v1/organizations.environments.deployments/list);
+[TargetServer](https://docs.cloud.google.com/apigee/docs/reference/apis/apigee/rest/v1/organizations.environments.targetservers);
+[FlowHook](https://docs.cloud.google.com/apigee/docs/reference/apis/apigee/rest/v1/organizations.environments.flowhooks).
 
 **Analytics.** `GET /v1/{name=organizations/*/environments/*/stats/**}` with `select`, `timeRange`, `timeUnit`
 (`second` … `month`), `filter`, `sortby`, `limit`, `offset`; permission `apigee.environments.getStats`
@@ -65,6 +68,16 @@ queries per second", and an organisation has at most 20 Spaces
 point to a Workload Identity Federation configuration file), the gcloud ADC file, then the attached service account
 through the metadata server
 ([ADC](https://docs.cloud.google.com/docs/authentication/application-default-credentials)).
+
+**Triggering and external callers.** The scheduler exposes
+`POST <pluginBaseURL>/.backstage/scheduler/v1/tasks/<taskId>/trigger`, which "schedules the given task ID for
+immediate execution"; the page says nothing about its authorisation
+([Scheduler](https://backstage.io/docs/backend-system/core-services/scheduler)). External callers authenticate with
+`backend.auth.externalAccess` entries (`type: static` with `options.token` and `options.subject`, or `jwks`), sent
+as `Authorization: Bearer <token>`; without `accessRestrictions` such a token has "unlimited access to all
+functionality of all plugins"; `accessRestrictions` limit it to a `plugin` and, where permission checks are
+enabled, to named `permission`s
+([Service-to-service auth](https://backstage.io/docs/auth/service-to-service-auth)).
 
 **Backstage services.** The scheduler runs tasks "distributed through instances"; a global task runs "on one worker
 node at a time, without overlaps" ([Scheduler](https://backstage.io/docs/backend-system/core-services/scheduler)).
@@ -145,13 +158,34 @@ The database service gives each plugin a Knex client, "scoped per plugin", with 
    (ADR 0004).
 10. **Scope of 0.1.0**: Apigee X. Apigee hybrid is not a target (its synchronous Analytics range is 14 days); the
    client does not refuse it, the dormancy windows are simply capped by what the API returns.
+11. **Refresh now** (operator decision `refresh.trigger`; LOT-037, LOT-038). The scheduled pull stays the
+    baseline; a refresh only brings the next pull forward.
+    - `POST /api/apigee-explorer/refresh?scope=<inventory|spaces|desired-state|usage>[&environment=<name>]`.
+      **No request body is accepted** (a non-empty body is a 400): the endpoint never receives state, it triggers a
+      re-read from the configured sources. Towards Apigee it runs the same `GET`-only collectors under the same
+      rate limiter.
+    - Authentication is Backstage's: a signed-in user (button in the Space tab) or an external caller such as the
+      adopter's CI with an external access token. The token is declared by the adopter in **Backstage's**
+      `backend.auth.externalAccess`, restricted with `accessRestrictions` to plugin `apigee-explorer` and
+      permission `apigee-explorer.refresh`; this plugin's configuration holds no token.
+    - Authorisation: the permission `apigee-explorer.refresh`, distinct from `apigee-explorer.read`, checked
+      server-side on every call.
+    - Abuse control: a request for a scope that is already queued or running is coalesced (same run id returned);
+      after a run, a minimum interval applies (`refresh.minIntervalSeconds`, 429 with `Retry-After`); scopes are
+      limited by `refresh.allowedScopes` (`usage` is off unless listed, since it spends Analytics quota);
+      `refresh.enabled` turns the endpoint off. All are configuration with neutral defaults (ADR 0007).
+    - Answer: `202` with a run id; `GET /api/apigee-explorer/runs/<id>` gives `queued | running | succeeded | failed`
+      and the error class. With several backend instances a run executes once (trigger through the scheduler or
+      the database, never in-memory state).
+    - Rejected: exposing the scheduler's built-in trigger endpoint to CI (no documented authorisation model, no
+      scope, no debounce, task ids become public API); a webhook that carries the new document (the plugin would
+      accept pushed state, against GitOps and the read-only model).
 
 ## Consequences
 
 - The backend works with no inbound access to Apigee data beyond one read-only identity; nothing in this plugin can
   change an Apigee organisation.
-- Data is up to one collector period old; the UI says so. A "refresh now" action is a later lot, guarded by a
-  permission and the rate limiter.
+- Data is up to one collector period old unless a refresh is triggered (§11); the UI always shows its time.
 - "Last call date" has day granularity, and "never seen" means "not within the observed history" until the plugin
   has run for longer than the window.
 - Organisations on Pay-as-you-go without the Analytics add-on get the matrix and drift, and usage is reported
@@ -168,6 +202,10 @@ The database service gives each plugin a Knex client, "scoped per plugin", with 
   supported in a custom role: LOT-027.
 - Whether `organizations.deployments.list` is subject to the same Spaces caveat as `apis.list` (its page does not
   say): LOT-007 treats it as possibly partial too and LOT-027 documents what was observed.
+- HTTP path, response shape and permission of `organizations.environments.flowhooks.list`: the resource page read
+  lists the method without its path. LOT-005 / LOT-007 record them from the method page.
+- Whether a plugin can start one of its own scheduled tasks immediately through the scheduler service (the page
+  shows `triggerTask` only on the test mock) or must call the documented trigger endpoint: LOT-037.
 - Whether `organizations.deployments.list` alone is reliable at 6,000 deployments (no pagination documented) or the
   per-environment variant is safer: LOT-007 decides with a recorded response.
 - Cloud Monitoring metrics for Apigee X (stage, labels, retention) if a second `UsageSource` is wanted.

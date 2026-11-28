@@ -68,6 +68,13 @@ What Backstage offers (read 2026-11-28, [Writing configuration](https://backstag
      (the documented service endpoint, ADR 0003);
    - dormancy windows, rules and exception classes: technical defaults for windows only; **no rule and no exception
      class is built in**: with no `rules` configured, usage is displayed and nothing is classified (ADR 0004 §6);
+   - drift: no tolerance and no built-in exclusion (operator decision `drift.policy`); an exclusion is an explicit
+     entry of `apigeeExplorer.drift.exclusions[]` with a mandatory `reason`, reviewed in the adopter's repository,
+     and excluded items stay visible (ADR 0004 §5);
+   - refresh: `apigeeExplorer.refresh.enabled`, `.minIntervalSeconds`, `.allowedScopes` are technical tunables; the
+     caller's token is not this plugin's configuration (it is Backstage's `backend.auth.externalAccess`, in the
+     adopter's repository and secret store), and the backend URL the adopter's CI calls is a workflow input
+     (ADR 0003 §11);
    - matrix columns: exactly `organizations[].environments`, in the configured order; no environment is discovered
      and shown unless listed (or `environments: all` is set explicitly).
 6. **How adopters override.** Their settings live in **their** Backstage repository: `app-config.yaml` plus overlays
@@ -79,7 +86,8 @@ What Backstage offers (read 2026-11-28, [Writing configuration](https://backstag
 7. **GitOps only.** Configuration and the two contract files change through reviewed commits in the adopter's
    repositories; the plugin reads them. The plugin has no settings screen, no write endpoint for configuration, no
    "save" in the UI, and stores no configuration in its database (the database holds collected data and reports
-   only). A configuration change takes effect at the next backend start (Backstage loads includes at start-up);
+   only). The one write endpoint, "refresh now", changes no setting and accepts no data: it re-reads the configured
+   sources (ADR 0003 §11). A configuration change takes effect at the next backend start (Backstage loads includes at start-up);
    contract files refresh on their schedule.
 8. **Enforcement.** A genericity guard (LOT-036) runs in CI and in `scripts/local-check.sh`: it fails on forbidden
    patterns outside the allowed placeholders (GCP project-id and project-number shapes in GCP contexts, domains
