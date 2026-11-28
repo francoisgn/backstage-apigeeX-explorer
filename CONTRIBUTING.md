@@ -20,9 +20,10 @@ file is the way in for everyone. The project is **pre-alpha**: the code is built
    ```
    The Node step needs Node `^24.15.0 || ^26.13.0` (`engines` in `package.json`, set by the Backstage release pinned in
    `backstage.json`): `yarn install --immutable && yarn tsc && yarn lint && yarn test && yarn build`, from the root.
-   Check your Node first with `node scripts/check-node-version.cjs` (CI and `local-check.sh` run it before the
-   install): Yarn 4 does not enforce `engines`, so the root `preinstall` repeats the check but Yarn shows its message
-   only in the build log it points to.
+   Yarn 4 does not enforce `engines`, so the root `preinstall` runs `scripts/check-node-version.cjs`; on an unsupported
+   Node `yarn install` fails and prints its message in the terminal (`enableInlineBuilds: true` in `.yarnrc.yml`).
+   The message comes after the dependency build output, just above the `YN0009` line.
+   `node scripts/check-node-version.cjs` runs the same check alone (`local-check.sh` runs it before the install).
 5. **A draft PR**, `Closes #n` per issue, what was verified, what was not. "Ready for review"
    when everything is done and reviewed: the CI does not run on a draft.
 6. **Review**: a reviewer different from the author (a human, or another model for an agent). Answer every finding.
