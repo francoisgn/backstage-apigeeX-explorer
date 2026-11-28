@@ -78,8 +78,8 @@ Facts (read 2026-11-28):
    | `apigee.googleapis.com/proxy-name` | `API`, `Component`, `Resource` | one proxy name, or several separated by commas: the card shows on this entity |
    | `apigee.googleapis.com/lifecycle-exception` | same as above | exception class (ADR 0004) |
 
-   A `System` without `…/space` but with `spec`-linked entities carrying `…/proxy-name` shows the tab with those
-   proxies (annotation-only adoption, no `spaces.json`).
+   A `System` without the `…/space` annotation, whose member entities (`spec.system`) carry `…/proxy-name`, shows
+   the tab with those proxies (annotation-only adoption, no `spaces.json`).
 3. **Optional EntityProvider** (catalog module, ADR 0001), off unless installed and enabled. For each Space of
    `spaces.json` it emits a `System` (`metadata.name` = Space id, `title`, `description`, `spec.owner` = the Space
    `owner`, `spec.domain` when given, `metadata.links`), and for each proxy a `Resource` (`spec.type:
