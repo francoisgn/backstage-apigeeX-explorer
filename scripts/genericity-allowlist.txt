@@ -28,3 +28,5 @@ url-host  docs/adr/0001-*  www.pkgstats.com  # source of the download figures co
 url-host  LICENSE  www.apache.org  # Apache License 2.0, verbatim text
 url-host  CODE_OF_CONDUCT.md  www.contributor-covenant.org  # Contributor Covenant, the code of conduct's source
 email  .github/workflows/harness-sync.yml  41898282+github-actions[bot]@users.noreply.github.com  # the GitHub Actions bot's noreply commit identity, documented in actions/checkout's README (ID+USERNAME@users.noreply.github.com format, docs.github.com email reference)
+email  .github/workflows/backstage-bump.yml  41898282+github-actions[bot]@users.noreply.github.com  # the GitHub Actions bot's noreply commit identity, same as harness-sync.yml (ID+USERNAME@users.noreply.github.com format, docs.github.com email reference)
+url-host  scripts/trivy-coverage-check.py  trivy.dev  # Trivy official documentation, cited for the JSON report format

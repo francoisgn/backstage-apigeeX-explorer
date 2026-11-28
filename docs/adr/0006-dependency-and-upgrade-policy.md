@@ -119,3 +119,35 @@ bundled in `@backstage/create-app` 0.9.4 has a different hash (`d12f7b35…`, an
 node-tar) and is not used. To verify: `npm pack @yarnpkg/cli-dist@4.13.0`, unpack, `sha256sum package/bin/yarn.js`.
 A Yarn upgrade replaces the file the same way and updates this paragraph.
 
+
+## Amendment (LOT-003, 2026-11-28): what was checked, and one deviation
+
+- **Trivy reads `yarn.lock`** (the open question above). Run with Trivy 0.62.1, the image version of the harness
+  `security.yml` pinned at `harness.yml`, `fs --scanners vuln`: on the repository's lockfile the report has one
+  result, target `yarn.lock`, type `yarn`, 164 packages, `@backstage/*` among them, 0 HIGH or CRITICAL findings. On a
+  copy of the lockfile where `lodash`, a dependency of `@backstage/*` packages, is set to 4.17.15, the same command
+  reports four HIGH advisories (CVE-2020-8203, CVE-2021-23337, and two more) and exits 1. Trivy states that it
+  "suppresses dependencies for development and testing" (flag `--include-dev-deps`): a CVE in a `devDependency` is
+  not reported by the weekly scan; the full-mode audit below does not report it either (`--environment production`).
+- Trivy exits 0 on a tree with no supported file, so `harness.yml` gets a weekly job `scan-coverage`
+  (`scripts/trivy-coverage-check.py`) that fails when the report has no `yarn` result for `yarn.lock` with
+  packages, or none starting with `@backstage/`. It is a second Trivy run (its own database download, about a minute
+  a week), not a second audit: it lists packages and reports no advisory, so "no second audit workflow" holds.
+- Dependabot: the options reference marks `ignore` with the security-updates icon and says options so marked "also
+  change how Dependabot creates pull requests for security updates" (read 2026-11-28): the working assumption of
+  `.github/dependabot.yml` is confirmed, Dependabot opens no security PR for `@backstage/*`.
+- **Gap**: with dev dependencies suppressed, Trivy reads 164 of the 1820 entries of `yarn.lock`; the
+  development-only `@backstage/*` packages (`@backstage/cli` and the like) are scanned by no channel (Trivy,
+  `yarn npm audit --environment production`, Dependabot, which ignores the scope); other development dependencies
+  stay covered by Dependabot.
+  Recorded in `SECURITY.md`; closing it is a decision.
+- **Deviation**: the full-mode audit is `yarn npm audit --all --recursive --environment production --severity high`
+  (`scripts/yarn-audit.sh`). Without `--severity` the command exits 1 today on 16 moderate or low entries, mostly
+  deprecation notices of build tooling, which no PR can clear and which would leave the local check permanently
+  red; `high` is the threshold of the Trivy gate. An unreachable registry ends the step INCOMPLETE (exit 75), never OK.
+- The Dependabot `npm-minor-patch` group states `patterns: ["*"]` next to `update-types`: the options reference read
+  does not say whether a group of `update-types` alone is valid.
+- `backstage-bump.yml` (monthly, day 18, and manual): `yarn backstage-cli versions:bump --release main|next`, then
+  a draft PR from `chore/backstage-bump-<release>` only if the working tree changed. Checked locally: with the
+  pinned release already current the command changes nothing, so no PR would be opened. The draft-PR path was not run
+  here (it needs the repository setting "Allow GitHub Actions to create and approve pull requests").

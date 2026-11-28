@@ -77,7 +77,7 @@ backstage-apigeeX-explorer/
 |---|---|---|---|
 | LOT-001 | Monorepo scaffold: yarn workspace and four empty packages | 🔴 blocked | #7 |
 | LOT-002 | CI: activate the Node job (install, tsc, lint, test, build, generated-file checks) | 🔴 blocked | #8 |
-| LOT-003 | Dependency and CVE automation: Dependabot rules, weekly Trivy coverage, monthly `versions:bump` | 🔴 blocked | #9 |
+| LOT-003 | Dependency and CVE automation: Dependabot rules, weekly Trivy coverage, monthly `versions:bump` | 🔵 in progress | #9, PR #57 |
 | LOT-004 | Contracts: `spaces` and `desired-state` schemas (Zod → JSON Schema), examples, conformance tests | 🔴 blocked | #10 |
 | LOT-005 | Domain model and synthetic Apigee organisation fixtures | 🔴 blocked | #11 |
 | LOT-006 | Plugin configuration: `config.d.ts`, validated reader, `templates/app-config.example.yaml` | 🟠 in review | #12 |
