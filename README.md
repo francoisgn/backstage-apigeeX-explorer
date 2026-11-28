@@ -133,6 +133,8 @@ yarn install --immutable && yarn tsc && yarn lint && yarn test && yarn build
 bash scripts/local-check.sh        # the repository checks, the same as CI
 ```
 
+`scripts/local-check.sh` needs no `yarn` launcher: without one, its Node step runs the committed release through `node`.
+
 No `yarn` command on your machine (`yarn: command not found`)? `yarnPath` in `.yarnrc.yml` only selects the committed
 release once a `yarn` launcher starts, it does not install one. Either use Corepack if you have it (`corepack enable`; the
 `packageManager` field then picks Yarn 4) or call the committed release directly with Node, in place of
