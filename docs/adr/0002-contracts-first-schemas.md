@@ -26,8 +26,8 @@ Facts (read 2026-11-28, [Zod: JSON Schema](https://zod.dev/json-schema)):
    direction of conversion in Zod is the other one; generating Zod needs the experimental `z.fromJSONSchema()` or a
    third-party generator, and the generated code gives weaker types (no branded ids, no refinements). Rejected.
 2. **JSON Schema hand-written, no Zod** (validate with a JSON Schema validator, generate types). Loses the single
-   parser with typed errors used across backend and CLI; cross-field rules (a proxy listed in two Spaces) would live
-   outside the schema anyway. Rejected.
+   parser with typed errors used across backend and CLI; cross-field rules (unique Space ids) would live outside
+   the schema anyway. Rejected.
 3. **Both hand-written, a test compares them.** Equivalence of two schema languages cannot be proven by a test,
    only sampled. Rejected.
 4. **Zod authored, JSON Schema generated with `z.toJSONSchema()` and committed** (chosen). One source, first-party
@@ -43,9 +43,11 @@ Facts (read 2026-11-28, [Zod: JSON Schema](https://zod.dev/json-schema)):
    these files; they never need Zod.
 3. **No silent change**: CI regenerates and fails on any diff (`yarn schemas:check`). A Zod upgrade that changes the
    output therefore shows as a reviewed diff of the contract, not as a surprise.
-4. **Conformance tests**: every file in `schemas/examples/valid/` and `schemas/examples/invalid/` is validated twice,
-   with the Zod schema and with an independent JSON Schema validator against the generated file; both must give the
-   same verdict. Invalid examples cover each rule (missing field, wrong type, unknown property, bad version).
+4. **Conformance tests**: every file in `schemas/examples/valid/` and `schemas/examples/invalid/schema/` is
+   validated twice, with the Zod schema and with an independent JSON Schema validator against the generated file;
+   both must give the same verdict. These invalid examples cover each structural rule (missing field, wrong type,
+   unknown property, bad version). A second set, `schemas/examples/invalid/semantic/`, holds one example per
+   cross-field rule of §7: the JSON Schema validator **accepts** them, the Zod reader and the CLI reject them.
 5. **Strict for producers, tolerant for the reader**: the published schemas reject unknown properties
    (`additionalProperties: false`) so that a typo fails in the adopter's CI. A free-form `extensions` object is the
    one place for adopter-specific data. The plugin's reader accepts a document with a higher *minor* version of the
@@ -56,11 +58,14 @@ Facts (read 2026-11-28, [Zod: JSON Schema](https://zod.dev/json-schema)):
      change of meaning). A major needs a superseding ADR, a migration note in `HOW_TO_INTEGRATE.md`, and the reader
      supports the previous major for at least one minor release of the plugin.
    - `$id` contains the major only: `https://francoisgn.github.io/backstage-apigeeX-explorer/schemas/v1/<name>.schema.json`
-     (the URL is an identifier; hosting it is optional, LOT-031).
+     (the URL is an identifier of this project, a product constant in the sense of ADR 0007; hosting it is optional,
+     LOT-031).
    - An unsupported major is refused with an error that names the supported versions; nothing is partially loaded.
-7. **Cross-field rules** that JSON Schema cannot express (unique Space ids, a proxy explicitly assigned to two
-   Spaces, an environment listed twice) are Zod refinements, documented in the schema `description` and enforced by
-   the validation CLI (LOT-025), so the adopter's CI gets the same verdict as the plugin.
+7. **Cross-field rules** that JSON Schema cannot express (unique Space ids, an environment listed twice) are Zod
+   refinements, documented in the schema `description` and enforced by the validation CLI (LOT-025), so the
+   adopter's CI gets the same verdict as the plugin. They are kept to what makes a document unusable. A proxy
+   assigned to two Spaces is **not** one of them: the document is valid, and the resolver reports a non-fatal
+   `conflict` (ADR 0004 §3) that the UI and the CLI (as a warning; an error with `--strict`) display.
 8. The Backstage configuration (`app-config.yaml`) is **not** one of these contracts: it follows Backstage's own
    mechanism, a `config.d.ts` referenced by `configSchema` in `package.json`, with `@visibility` annotations
    ([Defining configuration](https://backstage.io/docs/conf/defining)).

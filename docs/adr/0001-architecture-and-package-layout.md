@@ -44,12 +44,14 @@ Facts that constrain the layout (read 2026-11-28):
 
 ## Options
 
-1. **Two packages (frontend + backend), types duplicated.** Smallest surface. The request/response types, the Zod
-   schemas and the engines would be duplicated or imported from the backend into the browser bundle, and the
-   EntityProvider could not be registered (see the extension-point rule). Rejected.
-2. **Three packages (frontend, backend, `-common`), provider registered from the backend package.** A package can
-   export several features, but a module of `catalog` shipped inside the backend plugin package blurs
-   `backstage.pluginId` metadata and forces every adopter to load it. Rejected.
+1. **Two packages (frontend + backend), as the brief names them.** Smallest surface. The request/response types,
+   the Zod schemas and the engines would be duplicated, or imported from the backend into the browser bundle; the
+   validation CLI for adopters would pull the whole backend; and the EntityProvider would have to ship as a
+   `catalog` module inside the backend package (the drawback of option 2). Rejected.
+2. **Three packages (frontend, backend, `-common`), provider registered from the backend package.** Possible: a
+   package can export several features. But a module of `catalog` shipped inside the backend plugin package has two
+   plugin ids for one `backstage.pluginId` field, and adopters who do not want generated entities still install its
+   code. Rejected, kept as the fallback if the operator wants fewer packages (Open questions).
 3. **Four packages: frontend, backend, `-common`, catalog backend module** (chosen). Each package has one role;
    the catalog module is optional.
 4. **Five packages, adding `-node`** to share the Apigee client between the backend plugin and the catalog module.
@@ -63,7 +65,8 @@ Facts that constrain the layout (read 2026-11-28):
 1. **Yarn workspace at the repository root**, Backstage CLI build (`backstage-cli package build`, roles above),
    `backstage.json` pins the Backstage release the repository is built against. No full Backstage app is committed:
    each plugin package has its own `dev/` entry for local runs (demo mode, LOT-012).
-2. **Plugin id: `apigee-explorer`.** Config key: `apigeeExplorer`.
+   Nothing adopter-specific is committed (ADR 0007).
+2. **Plugin id: `apigee-explorer`.** Single configuration root: `apigeeExplorer` (ADR 0007).
 3. **Packages** (directory → role):
 
    | Directory | Role | Contains |
@@ -97,6 +100,7 @@ Facts that constrain the layout (read 2026-11-28):
 
 ## Open questions
 
+- **Four packages instead of the two of the brief** (operator, DEC-5): accept, or fall back to option 2.
 - **npm scope / prefix** (operator): unscoped `backstage-plugin-…`, or a scope the operator owns on npm. Blocks only
   LOT-029 (release workflow).
 - The exact convention for exposing a new-frontend-system plugin and legacy components from one package (root vs

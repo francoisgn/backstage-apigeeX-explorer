@@ -74,12 +74,14 @@ Facts (read 2026-11-28):
    | Annotation | On | Value |
    |---|---|---|
    | `apigee.googleapis.com/organization` | any | Apigee organisation; optional when one organisation is configured |
-   | `apigee.googleapis.com/space` | `System` | Space id: the Space tab shows on this entity |
+   | `apigee.googleapis.com/space` | `System` | Space id: the Space tab shows on this entity, and only on `System` entities that carry it |
    | `apigee.googleapis.com/proxy-name` | `API`, `Component`, `Resource` | one proxy name, or several separated by commas: the card shows on this entity |
    | `apigee.googleapis.com/lifecycle-exception` | same as above | exception class (ADR 0004) |
 
-   A `System` without the `…/space` annotation, whose member entities (`spec.system`) carry `…/proxy-name`, shows
-   the tab with those proxies (annotation-only adoption, no `spaces.json`).
+   **Annotation-only adoption** (no `spaces.json`): the `System` carries `…/space`; its proxies are those named by
+   `…/proxy-name` on the System itself and on the entities whose `spec.system` is that System. The backend reads
+   these from the catalog on a schedule (LOT-034) and ignores the entities emitted by its own provider, so the two
+   never feed each other.
 3. **Optional EntityProvider** (catalog module, ADR 0001), off unless installed and enabled. For each Space of
    `spaces.json` it emits a `System` (`metadata.name` = Space id, `title`, `description`, `spec.owner` = the Space
    `owner`, `spec.domain` when given, `metadata.links`), and for each proxy a `Resource` (`spec.type:
@@ -90,11 +92,12 @@ Facts (read 2026-11-28):
    - Proxy names that are not valid entity names are skipped and reported; nothing is silently renamed.
    - If the inventory cannot be read, no mutation is applied (the catalog keeps the previous entities).
    - Unassigned proxies are emitted only when `emitUnassigned: true`, with the configured default owner.
-4. **Owner** is an entity reference (`group:default/payments`) required for each Space in `spaces.json`; the UI's
+4. **Owner** is an entity reference (`group:default/<team>`) required for each Space in `spaces.json`; the UI's
    "Owner" action link goes to that entity.
-5. **Action links** are built from URL templates in configuration (`links.console.proxy`, `links.console.environment`,
-   …) with placeholders `{organization}`, `{environment}`, `{proxy}`, `{revision}`; the "IaC source" link is the
-   `sourceUrl` of the desired state. The plugin ships a default only for patterns verified against the console.
+5. **Action links** are built from URL templates in configuration (`apigeeExplorer.links.<name>`) with
+   placeholders `{organization}`, `{environment}`, `{proxy}`, `{revision}`; the "IaC source" link is the
+   `sourceUrl` of the desired state. **No URL template ships in code** (ADR 0007): a link whose template is not
+   configured is not rendered. Templates must be `https:` and may use placeholders only in the path and query.
 6. The UI always says "Space" for the product concept and "Apigee Space" for the native one.
 
 ## Consequences
@@ -113,5 +116,8 @@ Facts (read 2026-11-28):
   the UI and a third precedence rule. Proposed: not in 0.1.0; a lot is added if the operator wants it.
 - **`Resource` versus `API`** for provider-emitted proxies (operator): the brief speaks of a card on API/Component;
   the card is delivered on those kinds through the annotation, and the provider emits `Resource`. Confirm.
-- Console deep-link patterns for a proxy, an environment and a deployment: not documented on the pages read. Until
-  verified by a maintainer against a real console (LOT-015), only the console entry URL is shipped as default.
+- Console deep-link patterns for a proxy, an environment and a deployment: not documented on the pages read. They
+  are adopter configuration (ADR 0007); if a maintainer verifies a pattern on a real console (LOT-015), it is shown
+  as a commented example in `templates/app-config.example.yaml`, never as a default in code.
+- **Annotation prefix** `apigee.googleapis.com/` instead of the brief's `apigee.cloud.google.com/…` (operator,
+  DEC-5).

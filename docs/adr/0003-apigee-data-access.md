@@ -29,7 +29,8 @@ Methods the plugin uses, all `GET`:
 
 Sources: the REST reference above;
 [organizations.apis.list](https://docs.cloud.google.com/apigee/docs/reference/apis/apigee/rest/v1/organizations.apis/list)
-(no pagination parameters documented);
+(no pagination parameters documented; it warns that when the `space` attribute is set the response "may not
+return all resources");
 [ApiProxy](https://docs.cloud.google.com/apigee/docs/reference/apis/apigee/rest/v1/organizations.apis);
 [ApiProxyRevision](https://docs.cloud.google.com/apigee/docs/reference/apis/apigee/rest/v1/organizations.apis.revisions)
 (the page says `proxyEndpoints`, `targetEndpoints` and `targetServers` are "usually present only" for proxies
@@ -107,6 +108,9 @@ The database service gives each plugin a Knex client, "scoped per plugin", with 
 
 ## Decision
 
+0. **Nothing about the adopter's platform is in code** (ADR 0007): organisations, environments, schedules, limits
+   and the API base URL (`apigeeExplorer.apigee.baseUrl`, default the documented endpoint) are configuration; the
+   numbers below are technical defaults.
 1. **Read-only by construction.** The client exposes only the `GET` methods of the table above plus `stats.get`.
    It has no generic `request(method, …)`; a test fails if any other verb or path is reachable. It **never** calls a
    KVM entries endpoint: the plugin shows KVM names, never values.
@@ -132,7 +136,14 @@ The database service gives each plugin a Knex client, "scoped per plugin", with 
    uses is the recommendation; `roles/apigee.readOnlyAdmin` is documented as the simple alternative with the
    explicit warning that it can read KVM entries. The exact permission list is derived from the methods actually
    called, each with its reference page.
-9. **Scope of 0.1.0**: Apigee X. Apigee hybrid is not a target (its synchronous Analytics range is 14 days); the
+9. **An incomplete inventory is said, not hidden.** Because `apis.list` may omit proxies that belong to a native
+   Apigee Space when the identity is not granted at organisation level, the identity **must** be granted at
+   project/organisation level (documented in `docs/iam-permissions.md`), and the collector cross-checks: a proxy
+   named by a deployment, by `spaces.json` or by the desired state but absent from `apis.list` marks the snapshot
+   `coverage: partial` with the list of such proxies. With a partial snapshot the engines answer `unknown`
+   (`inventory-incomplete`) where they would otherwise say `missing`, and the UI and `/status` show the warning
+   (ADR 0004).
+10. **Scope of 0.1.0**: Apigee X. Apigee hybrid is not a target (its synchronous Analytics range is 14 days); the
    client does not refuse it, the dormancy windows are simply capped by what the API returns.
 
 ## Consequences
@@ -155,6 +166,8 @@ The database service gives each plugin a Knex client, "scoped per plugin", with 
   page was not reached. LOT-005 records them from the reference when building the fixtures.
 - Per-method permission for the methods not listed as verified above, and whether every one of those permissions is
   supported in a custom role: LOT-027.
+- Whether `organizations.deployments.list` is subject to the same Spaces caveat as `apis.list` (its page does not
+  say): LOT-007 treats it as possibly partial too and LOT-027 documents what was observed.
 - Whether `organizations.deployments.list` alone is reliable at 6,000 deployments (no pagination documented) or the
   per-environment variant is safer: LOT-007 decides with a recorded response.
 - Cloud Monitoring metrics for Apigee X (stage, labels, retention) if a second `UsageSource` is wanted.

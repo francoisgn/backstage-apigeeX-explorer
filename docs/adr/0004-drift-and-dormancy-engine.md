@@ -37,7 +37,9 @@ into the engine" (`.harness/docs/ESSENTIALS.md`).
 
 3. **Spaces resolver** `resolveSpaces(spaces, proxyNames, annotations) → { bySpace, unassigned, conflicts }`.
    Explicit proxy names win over `proxyPatterns`; a proxy matched by the patterns of two Spaces, or named in two
-   Spaces, is a `conflict` (reported, assigned to neither); a proxy matched by nothing goes to `unassigned`.
+   Spaces, is a `conflict` (reported, non-fatal, assigned to neither); a proxy matched by nothing goes to
+   `unassigned`. This is the single place where a double assignment is handled: the contract parser accepts such a
+   document (ADR 0002 §7).
 
 4. **Matrix builder** `buildMatrix(snapshot, environments) → MatrixRow[]`: one row per proxy, one cell per
    configured environment (`deployed` with revision and deploy time, or `absent`), plus per-environment resources.
@@ -55,7 +57,7 @@ into the engine" (`.harness/docs/ESSENTIALS.md`).
      | `missing` | declared, not observed |
      | `unmanaged` | observed, not declared, inside the coverage |
      | `changed` | both present, an attribute differs (for a proxy: the deployed revision when the desired state gives one; for a target server: the attributes both sides give) |
-     | `unknown` | outside the coverage, desired state absent, invalid, or older than `maxDesiredAgeHours` |
+     | `unknown` | outside the coverage; desired state absent, invalid, or older than `maxDesiredAgeHours`; or the observed snapshot is partial (`inventory-incomplete`, ADR 0003 §9) and the resource was not observed |
 
    - Every finding carries `kind`, `resourceType`, `name`, `environment`, `expected`, `actual`, and the `sourceUrl`
      of the declaration when the desired state gives one (action link "IaC source").
@@ -66,12 +68,15 @@ into the engine" (`.harness/docs/ESSENTIALS.md`).
    - Per `(environment, proxy)` it computes, for each configured window (default 7, 30, 90 days): requests, errors,
      error rate = `sum(is_error) / sum(message_count)`, and `lastCallDate` (the last day with traffic in the data or
      the persisted last-seen date).
-   - Rules are evaluated in order; the first that matches gives the status. Shape in `app-config.yaml`:
+   - Rules are evaluated in order; the first that matches gives the status. **No rule and no exception class is
+     built in** (ADR 0007): with no `rules`, usage is shown and nothing is classified. Rule ids, exception classes
+     and environment names are opaque strings chosen by the adopter. Shape in `app-config.yaml` (the values are an
+     illustration, as in `templates/app-config.example.yaml`):
 
      ```yaml
      apigeeExplorer:
        dormancy:
-         windows: [7, 30, 90]            # days, each <= 90
+         windows: [7, 30, 90]            # days, each <= 90 (the only built-in default)
          rules:
            - id: dead                    # status name shown in the UI
              windowDays: 90
@@ -88,7 +93,7 @@ into the engine" (`.harness/docs/ESSENTIALS.md`).
              minRequests: 100
              minErrorRate: 0.5
              severity: medium
-             environments: [prod]        # optional restriction
+             environments: ["<env-name>"] # optional restriction, names from organizations[].environments
          exceptions:
            batch:                        # value of lifecycleException
              skipRules: [dormant]        # or "all"
@@ -99,7 +104,8 @@ into the engine" (`.harness/docs/ESSENTIALS.md`).
      exception and the rule it silenced are kept in the verdict), or `unknown`.
    - **`unknown`, never dormant, when data is missing**: Analytics unavailable or failing for the environment, usage
      run older than the configured tolerance, or history shorter than the rule window combined with no last-seen
-     date. Each verdict states its `dataCoverageDays`.
+     date. A partial inventory (ADR 0003 §9) does not change a verdict by itself, but every list of candidates
+     carries the `inventory-incomplete` warning, since proxies may be missing from it. Each verdict states its `dataCoverageDays`.
    - **Exceptions** are declared per proxy as `lifecycleException: "<class>"` in `spaces.json`, or with the
      annotation `apigee.googleapis.com/lifecycle-exception` on the entity (ADR 0005); `spaces.json` wins on conflict.
      A class not defined in `exceptions` is a configuration warning and exempts nothing. An exception may carry

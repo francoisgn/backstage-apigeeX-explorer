@@ -26,8 +26,12 @@ Facts (read 2026-11-28):
   `id-token: write`, npm CLI 11.5.1 or later and Node 22.14.0 or later, and generates provenance attestations
   automatically for public packages from public repositories
   ([Trusted publishers](https://docs.npmjs.com/trusted-publishers)).
-- The harness already runs secrets, SAST and SCA in its `security` job and pins actions by SHA
+- The harness `security` job runs SAST (Semgrep), SCA (Trivy) and secrets (gitleaks) on ready PRs and **weekly**;
+  the weekly run is the project's regular CVE check; actions are pinned by SHA
   (`.github/workflows/harness.yml`, `.harness/docs/CI-BASELINE.md`).
+- `.github/dependabot.yml` ignores `@backstage/*` and `@backstage-community/*` and records the working assumption
+  that an `ignore` rule also suppresses Dependabot **security** PRs for those names (the options reference read
+  does not say either way).
 
 ## Options
 
@@ -44,18 +48,22 @@ Facts (read 2026-11-28):
 1. **Backstage packages** (`@backstage/*`, `@backstage-community/*`) are upgraded **only** by
    `yarn backstage-cli versions:bump`, all together, in one PR. A scheduled workflow (monthly, after the main-line
    release, plus manual dispatch) runs it and opens a draft PR; a human or agent finishes it (changelog, changeset).
-   Dependabot ignores these scopes (already so in `.github/dependabot.yml`).
+   Dependabot ignores these scopes (already so in `.github/dependabot.yml`), for version **and**, by assumption,
+   security PRs: a CVE in a Backstage package is reported by the weekly Trivy scan and fixed by a `versions:bump`
+   (the monthly one, or an immediate one for a high severity).
 2. **Other npm dependencies and GitHub Actions**: Dependabot weekly, minor and patch grouped in one PR, majors one
-   by one. Security updates stay enabled for every dependency.
+   by one. Dependabot security updates stay enabled for them.
 3. **Supported Backstage range**: each plugin release states the Backstage release it was built and tested against
    (`backstage.json`, README badge, changelog). No promise for older releases; an adopter on an older Backstage uses
    the plugin release that matches.
 4. **CVE checks**:
-   - on every ready PR and on `master`: the harness `security` job (SCA, SAST, secrets);
-   - weekly, scheduled: `yarn npm audit --all --recursive --environment production --severity high`; a finding
-     opens or updates **one** `type: security` issue (no detail beyond the advisory id, per `SECURITY.md`);
-   - an advisory is ignored only by id, in `.yarnrc.yml` (`npmAuditIgnoreAdvisories`), with a comment giving the
-     reason and a review date.
+   - on every ready PR and **weekly**: the harness `security` job (Trivy for dependencies, `yarn.lock` included;
+     Semgrep; gitleaks). This is the one scheduled CVE check; no second audit workflow is added;
+   - locally: `yarn npm audit --all --recursive --environment production` in the full mode of
+     `scripts/local-check.sh`, as a second opinion before a release;
+   - a finding is tracked in a `type: security` issue (no detail beyond the advisory id, per `SECURITY.md`); an
+     advisory is ignored only by id, in the scanner's ignore file, with a comment giving the reason and a review
+     date.
 5. **Runtime dependencies are kept minimal** in the published packages: `google-auth-library`, Zod, the Backstage
    packages, and what the UI strictly needs. A new runtime dependency is a consequential action (harness rule):
    the PR names it, its licence and why it is needed.
@@ -68,12 +76,13 @@ Facts (read 2026-11-28):
 
 - Upgrade PRs are few and predictable: one Backstage PR a month, one grouped Dependabot PR a week.
 - A Backstage upgrade can require code changes; it is a lot like any other, with its issue.
-- The weekly audit can report a vulnerability in a transitive dependency that only a Backstage release fixes: the
+- The weekly scan can report a vulnerability in a transitive dependency that only a Backstage release fixes: the
   issue then waits on the next `versions:bump` and says so.
+- Whether or not `ignore` really suppresses security PRs, the policy holds: Backstage CVEs are seen by Trivy and
+  fixed by `versions:bump`.
 
 ## Open questions
 
-- Whether a Dependabot `ignore` entry also suppresses **security** updates for the ignored names is not stated in
-  the part of the reference that was read; LOT-003 checks it and, if it does, replaces `ignore` with a group rule.
+- That the weekly Trivy scan actually reads `yarn.lock` once it exists: checked by LOT-003 with a known advisory.
 - Whether published plugin packages should declare `@backstage/*` as `dependencies` or `peerDependencies`: follow
   what the Backstage CLI template of the pinned release generates (LOT-001), and record it here as an amendment.
