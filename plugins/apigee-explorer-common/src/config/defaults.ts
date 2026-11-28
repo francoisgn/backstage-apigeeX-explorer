@@ -1,0 +1,41 @@
+import { RefreshScope } from './types';
+
+/**
+ * Neutral technical defaults (ADR 0007 §2). Adopter values (organisations, environments, sources, hosts, links,
+ * subjects, rules, exclusions) have none. Every value here is mirrored by an `@default` tag of
+ * `plugins/apigee-explorer-backend/config.d.ts`; a test compares the two.
+ *
+ * @public
+ */
+export const APIGEE_EXPLORER_CONFIG_DEFAULTS = {
+  demo: false,
+  apigee: {
+    // The documented Apigee API service endpoint (ADR 0003, ADR 0007 §5).
+    baseUrl: 'https://apigee.googleapis.com',
+    // Client-side limits of ADR 0003 §4 (Management 600 per minute, Analytics 30 per minute).
+    rateLimits: { managementPerMinute: 600, analyticsPerMinute: 30 },
+  },
+  // Frequencies of ADR 0003 §5; the `spaces` source follows the desired-state cadence.
+  schedules: {
+    inventory: { frequencyMinutes: 30, timeoutMinutes: 10 },
+    usage: { frequencyMinutes: 360, timeoutMinutes: 30 },
+    desiredState: { frequencyMinutes: 30, timeoutMinutes: 10 },
+    spaces: { frequencyMinutes: 30, timeoutMinutes: 10 },
+  },
+  drift: { maxDesiredAgeHours: 48 },
+  refresh: {
+    enabled: false,
+    minIntervalSeconds: 300,
+    // `usage` spends Analytics quota: off unless listed (ADR 0003 §11).
+    allowedScopes: ['inventory', 'spaces', 'desired-state'] as RefreshScope[],
+  },
+  // Windows only: no rule and no exception class is built in (ADR 0004 §6).
+  dormancy: { windows: [7, 30, 90] },
+} as const;
+
+/**
+ * Longest window, in days, the Analytics range is capped at (ADR 0003 §3).
+ *
+ * @public
+ */
+export const MAX_WINDOW_DAYS = 90;

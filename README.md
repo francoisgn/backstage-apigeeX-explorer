@@ -54,10 +54,10 @@ backstage-apigeeX-explorer/
 │   ├── github-actions/
 │   │   ├── sync-spaces.yml                [ ] publishes spaces.json
 │   │   └── export-iac-state.yml           [ ] exports the desired state
-│   └── app-config.example.yaml            [ ] Backstage configuration
+│   └── app-config.example.yaml            [x] Backstage configuration (commented, placeholders only)
 ├── plugins/
 │   ├── apigee-explorer/                   [x] frontend plugin (empty, new frontend system)
-│   ├── apigee-explorer-backend/           [x] backend plugin (New Backend System, `GET /health` only)
+│   ├── apigee-explorer-backend/           [x] backend plugin (New Backend System, `GET /health`, validated configuration)
 │   ├── apigee-explorer-common/            [x] contracts and pure engines, shared (empty)
 │   └── catalog-backend-module-apigee-explorer/ [x] optional catalog module (empty)
 ├── package.json  backstage.json  .yarnrc.yml  tsconfig.json  [x] yarn workspace, Backstage release pinned
@@ -80,7 +80,7 @@ backstage-apigeeX-explorer/
 | LOT-003 | Dependency and CVE automation: Dependabot rules, weekly Trivy coverage, monthly `versions:bump` | 🔵 in progress | #9, PR #57 |
 | LOT-004 | Contracts: `spaces` and `desired-state` schemas (Zod → JSON Schema), examples, conformance tests | 🔴 blocked | #10 |
 | LOT-005 | Domain model and synthetic Apigee organisation fixtures | 🔴 blocked | #11 |
-| LOT-006 | Plugin configuration: `config.d.ts`, validated reader, `templates/app-config.example.yaml` | 🔴 blocked | #12 |
+| LOT-006 | Plugin configuration: `config.d.ts`, validated reader, `templates/app-config.example.yaml` | 🟠 in review | #12 |
 | LOT-007 | Apigee Management API client: read-only, ADC, rate-limited, tested on recorded fixtures | 🔴 blocked | #14 |
 | LOT-008 | Snapshot store and scheduled inventory collector | 🔴 blocked | #15 |
 | LOT-009 | Spaces resolver (pure) | 🔴 blocked | #16 |
@@ -134,6 +134,9 @@ bash scripts/local-check.sh        # the repository checks, the same as CI
 ```
 
 `scripts/local-check.sh` needs no `yarn` launcher: without one, its Node step runs the committed release through `node`.
+
+To see how the plugin will be configured, read [`templates/app-config.example.yaml`](templates/app-config.example.yaml):
+every key is commented, adopter values are placeholders, technical tunables show their neutral default.
 
 No `yarn` command on your machine (`yarn: command not found`)? `yarnPath` in `.yarnrc.yml` only selects the committed
 release once a `yarn` launcher starts, it does not install one. Either use Corepack if you have it (`corepack enable`; the
