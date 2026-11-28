@@ -534,5 +534,54 @@ class Round2OverBlocking(GuardCase):
         self.assert_fails("env-literal")
 
 
+class Round3(GuardCase):
+    """Review round 3 (CodeRabbit): one test per finding."""
+
+    def test_bracketed_ipv6_authorities_are_inspected(self):
+        for authority in ("[fd00::1]", "[2a01:4f8::1]:8443"):
+            with self.subTest(authority=authority):
+                self.write("docs/a.md", url(authority, "/x") + " and " + "//" + authority + "/y\n")
+                self.assert_fails("url-host")
+        self.write("docs/a.md", "see " + url("[::1]:8080", "/x") + " " + url("[2001:db8::1]", "/y") + " "
+                   + '<script src="//[2001:db8::2]/a.js">\n')
+        self.assert_passes()
+
+    def test_unquoted_numeric_project_number_in_code_fails_identifier_passes(self):
+        self.write("plugins/p/src/a.ts", "const cfg = { projectNumber: " + SAMPLE_NUMBER + " };\n")
+        self.assert_fails("gcp-project-number")
+        self.write("plugins/p/src/a.ts", "const cfg = { projectNumber: configuredNumber, project: projectName };\n")
+        self.assert_passes()
+
+    def test_all_caps_placeholder_bucket_passes_literal_bucket_fails(self):
+        self.write("docs/a.md", "gs:" + "//BUCKET_NAME/drift.json s3:" + "//STATE_BUCKET/x\n")
+        self.assert_passes()
+        self.write("docs/a.md", "gs:" + "//my-" + "state-bucket/drift.json\n")
+        self.assert_fails("url-host")
+
+    def test_cases_of_a_nested_switch_are_not_environment_literals(self):
+        self.write("plugins/p/src/a.ts",
+                   "switch (env) { default: switch (kind) { case 'proxy': break; } }\n")
+        self.assert_passes()
+        self.write("plugins/p/src/a.ts",
+                   "switch (env) { case 'dev': switch (kind) { case 'proxy': break; } break; }\n")
+        out = self.assert_fails("env-literal")
+        self.assertIn("dev", out)
+        self.assertNotIn("proxy", out)
+
+    def test_unreadable_allowlist_or_lock_is_incomplete_not_a_traceback(self):
+        self.allowlist.write_bytes(b"\xff\xfe not utf-8\n")
+        self.write("docs/a.md", "ok\n")
+        code, out = self.run_guard()
+        self.assertEqual(code, 2, out)
+        self.assertNotIn("Traceback", out)
+        self.assertIn("INCOMPLETE", out)
+        self.allowlist.write_text("", encoding="utf-8")
+        self.write(".harness/lock", b"\xff\xfe\n", raw=True)
+        code, out = self.run_guard()
+        self.assertEqual(code, 2, out)
+        self.assertNotIn("Traceback", out)
+        self.assertIn("INCOMPLETE", out)
+
+
 if __name__ == "__main__":
     unittest.main()

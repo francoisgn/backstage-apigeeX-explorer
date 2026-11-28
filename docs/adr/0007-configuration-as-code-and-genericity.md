@@ -102,8 +102,8 @@ What Backstage offers (read 2026-11-28, [Writing configuration](https://backstag
    account e-mails not written with placeholders, literal environment names compared in `plugins/*/src`), with a
    reviewed allow-list file, `scripts/genericity-allowlist.txt` (a reason per entry; a stale entry fails). The
    vendored `.harness/` and the `.claude/` files `.harness/lock` lists are not scanned: they belong to the harness
-   repository. The example configuration is tested to contain only placeholders or documented technical defaults
-   (LOT-006).
+   repository. A test that the example configuration contains
+   only placeholders or documented technical defaults is planned (LOT-006, not yet delivered).
 
 ## Consequences
 

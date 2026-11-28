@@ -108,8 +108,8 @@ DOC_NETS = [ipaddress.ip_network(n) for n in
 HOST_NAME = re.compile(r"\[[0-9a-f:.]+\]|(?:" + PLACEHOLDER.pattern + r"|[a-z0-9._~-])+")
 BUCKET_SCHEMES = {"gs", "s3"}                         # the "host" is a bucket name: always checked
 OWNER_HOSTS = {"github.com", "www.github.com", "raw.githubusercontent.com"}
-SCHEME_URL = re.compile(r"""(?<![\w+.-])(?P<scheme>[A-Za-z][A-Za-z0-9+.-]*)://(?P<rest>[^\s"'`()\[\]]*)""")
-RELATIVE_URL = re.compile(r"""(?<=["'(=])//(?P<rest>[A-Za-z0-9<$][^\s"'`()\[\]]*)""")
+SCHEME_URL = re.compile(r"""(?<![\w+.-])(?P<scheme>[A-Za-z][A-Za-z0-9+.-]*)://(?P<rest>(?:\[[0-9A-Fa-f:.]*\]|[^\s"'`()\[\]])*)""")
+RELATIVE_URL = re.compile(r"""(?<=["'(=])//(?P<rest>(?:[A-Za-z0-9<$]|\[[0-9A-Fa-f:.]*\])(?:\[[0-9A-Fa-f:.]*\]|[^\s"'`()\[\]])*)""")
 
 
 def reserved_host(host):
@@ -133,9 +133,10 @@ def split_host(hostport):
 
 def host_finding(hostport, path, bucket=False):
     """The url-host text to report for this host and path, or None when it is reserved or placeholder."""
-    name = HOST_NAME.match(split_host(hostport).lower())
+    raw = split_host(hostport)
+    name = HOST_NAME.match(raw.lower())
     host = name.group(0).rstrip(".") if name else ""
-    if not host or entirely_placeholder(host) or reserved_host(as_literal(host)):
+    if not host or entirely_placeholder(raw) or entirely_placeholder(host) or reserved_host(as_literal(host)):
         return None
     if "." not in host and not host.startswith("[") and not bucket:
         return None                                   # a single label (docker://node, redis://redis) is no domain
@@ -163,7 +164,7 @@ def url_spans(line):
             if ">" in authority and "<" not in authority:
                 authority = authority.split(">", 1)[0]        # an autolink: <https://example.com>
             hostport = authority.rsplit("@", 1)[-1]
-            if pattern is RELATIVE_URL and "." not in hostport:
+            if pattern is RELATIVE_URL and "." not in hostport and not hostport.startswith("["):
                 continue
             bucket = pattern is SCHEME_URL and m.group("scheme").lower() in BUCKET_SCHEMES
             finding = host_finding(hostport, path, bucket)
@@ -225,7 +226,7 @@ def context_value(m, kind, line, code):
         name = re.sub(r"[-_]", "", m.group("key")).lower()
         if not name.endswith(("project", "projectid", "projectnumber", "projectnum")):
             return None                               # projectType, project-slug, PROJECT_DIR: not a project
-        if code and not m.group("q"):
+        if code and not m.group("q") and not as_literal(v).isdigit():
             return None                               # an identifier in code, not a literal
         if name == "project" and not re.search(r"[-0-9]", v):
             return None                               # `project: environments` reads as prose
@@ -270,6 +271,18 @@ def env_identifier(text, m):
     return bool(ENV_SEGMENT.search(segments[-1]))
 
 
+ANY_SWITCH = re.compile(r"\bswitch\s*\([^()\n]*\)\s*\{")
+
+
+def block_end(text, start):
+    """The offset just past the brace that closes the block opened right before `start`."""
+    depth, end = 1, start
+    while end < len(text) and depth:
+        depth += {"{": 1, "}": -1}.get(text[end], 0)
+        end += 1
+    return end
+
+
 def env_literals(text):
     """(offset, literal) of each environment name compared to a literal in a TypeScript source."""
     found = []
@@ -284,11 +297,10 @@ def env_literals(text):
     for m in ENV_SWITCH.finditer(text):
         if not env_identifier(text, m):
             continue
-        depth, end = 1, m.end()
-        while end < len(text) and depth:
-            depth += {"{": 1, "}": -1}.get(text[end], 0)
-            end += 1
-        found += [(m.end() + c.start("lit"), c.group("lit")) for c in CASE.finditer(text[m.end():end])]
+        end = block_end(text, m.end())
+        nested = [(n.end(), block_end(text, n.end())) for n in ANY_SWITCH.finditer(text, m.end(), end)]
+        found += [(c.start("lit"), c.group("lit")) for c in CASE.finditer(text, m.end(), end)
+                  if not any(a <= c.start() < b for a, b in nested)]   # a nested switch owns its cases
     return [(o, lit) for o, lit in found if lit and "${" not in lit]
 
 
@@ -397,7 +409,8 @@ def list_files(root):
 
 
 def harness_managed(root):
-    """The `.claude/` copies the harness sync wrote (a lock row elsewhere exempts nothing)."""
+    """The `.claude/` copies the harness sync wrote (a lock row elsewhere exempts nothing).
+    Raises OSError or UnicodeDecodeError when the lock cannot be read: the caller reports INCOMPLETE."""
     lock = root / ".harness" / "lock"
     if not lock.is_file():
         return set()
@@ -476,10 +489,19 @@ def main(argv=None):
     except ValueError:
         allowlist_rel = None
 
-    entries, errors = read_allowlist(allow_path)
-    managed = harness_managed(root)
+    unreadable = []
+    try:
+        entries, errors = read_allowlist(allow_path)
+    except (OSError, UnicodeDecodeError) as exc:
+        entries, errors = [], []
+        unreadable.append(f"{allow_path.name}: {exc.__class__.__name__}")
+    try:
+        managed = harness_managed(root)
+    except (OSError, UnicodeDecodeError) as exc:
+        managed = set()
+        unreadable.append(f".harness/lock: {exc.__class__.__name__}")
     skipped = {label: 0 for label in SKIP_ORDER}
-    findings, unreadable, scanned = [], [], 0
+    findings, scanned = [], 0
     for path in list_files(root):
         reason = skip_reason(path, managed, allowlist_rel)
         if reason:
