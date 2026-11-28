@@ -97,6 +97,34 @@ describe('common import boundary', () => {
       'a type import of a common package',
       `import type { Permission } from '@backstage/plugin-permission-common';\n\nexport type P = Permission;\n`,
     ],
+    [
+      'a require call of a common package',
+      `export const c = require('@backstage/plugin-catalog-common');\n`,
+    ],
+    [
+      'a require call of a common sub-path',
+      `export const c = require('@backstage/plugin-catalog-common/package.json');\n`,
+    ],
+    [
+      'a dynamic import of a common package',
+      `export const load = () => import('@backstage/plugin-catalog-common');\n`,
+    ],
+    [
+      'a dynamic import of a common sub-path',
+      `export const load = () => import('@backstage/plugin-catalog-common/package.json');\n`,
+    ],
+    [
+      'a template-literal dynamic import of a common package',
+      `export const load = () => import(\`@backstage/plugin-catalog-common\`);\n`,
+    ],
+    [
+      'an import-equals require of a common package',
+      `import c = require('@backstage/plugin-catalog-common');\n\nexport { c };\n`,
+    ],
+    [
+      'an import-equals require of a common sub-path',
+      `import c = require('@backstage/plugin-catalog-common/package.json');\n\nexport { c };\n`,
+    ],
   ])('accepts %s', (_name, code) => {
     expect(boundaryErrors(code)).toEqual([]);
   });
