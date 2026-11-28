@@ -9,34 +9,43 @@ Rules (each value is scoped to a context, so ordinary words are not taken for id
                       around a placeholder: `<n>-compute@developer.gserviceaccount.com`,
                       `<id>@appspot.gserviceaccount.com`, `<n>@cloudservices.gserviceaccount.com`,
                       `service-<n>@gcp-sa-<svc>.iam.gserviceaccount.com`.
-  email               any other e-mail address whose domain is not reserved (RFC 2606 §2-3, RFC 6761 §6).
+  email               any other e-mail address whose domain is not reserved (RFC 2606 §2-3, RFC 6761 §6). An
+                      entirely-placeholder user on GitHub's per-user noreply domain passes
+                      (`${{ github.actor }}@users.noreply.github.com`; docs.github.com, email addresses reference).
   url-host            a URL (any `scheme://`, or a quoted `//host.tld`) or an SSH remote (`user@host:path`) whose host
                       is not reserved (RFC 2606, RFC 6761; loopback; RFC 5737 / RFC 3849 documentation addresses)
                       nor entirely placeholder, unless the allow-list names it for that path. On github.com and
-                      raw.githubusercontent.com the text is `host/owner`: each owner is allowed one by one.
+                      raw.githubusercontent.com the text is `host/owner`: each owner is allowed one by one (the bare
+                      forge, with no owner, passes). A single-label host (`docker://node`, `redis://redis`) is no
+                      domain and passes, except a `gs://` or `s3://` bucket name.
   gcp-project-id      a project id after `--project`, `gcloud config set project`, `gcloud projects <verb>`, a
-                      `projects/` resource path, or any key whose name contains `project` (`GCP_PROJECT_ID`,
-                      `projectId`, `project_id`, `?project=`). Only values with the documented shape count: 6 to 30
+                      `projects/` resource path, or a key naming a project: its name, without `-` and `_` and in
+                      lower case, ends with `project`, `projectid`, `projectnumber` or `projectnum` (`project`,
+                      `GCP_PROJECT_ID`, `gcpProjectId`, `?project=`; not `projectType`, `project-slug`,
+                      `PROJECT_DIR`); a bare `project:` value needs a digit or a hyphen (`project: environments` is
+                      prose). Only values with the documented shape count: 6 to 30
                       characters, lowercase letters, digits and hyphens, starting with a letter, not ending with a
                       hyphen (https://docs.cloud.google.com/resource-manager/docs/creating-managing-projects).
                       Flag: https://docs.cloud.google.com/sdk/gcloud/reference (`--project`); keys, e.g.
                       https://docs.cloud.google.com/sdk/docs/properties (`CLOUDSDK_CORE_PROJECT`),
                       https://github.com/google-github-actions/auth (`project_id` input).
-  gcp-project-number  an all-digit value after the flag, the gcloud commands, `projects/`, or a `*project*num*` key.
+  gcp-project-number  an all-digit value after the flag, the gcloud commands, `projects/`, or a project-number key.
   org-name            a value after `organizations/` or `--organization` that is not entirely placeholder: an Apigee
                       organisation (`organizations/{org}`) or a Google Cloud organisation ID (`organizations/<number>`,
                       https://docs.cloud.google.com/resource-manager/docs/cloud-platform-resource-hierarchy).
   env-literal         in TypeScript under `plugins/*/src` (tests excluded), an environment name compared to a string
                       literal (`===`, `!==`, `.startsWith('…')`, `['…'].includes(env)`, `switch (env) { case '…' }`,
                       across line breaks): ADR 0007 §3, environment names are opaque strings from configuration.
+                      `NODE_ENV` / `nodeEnv` (Node runtime modes) and `process.env.*` are not environments.
 A value passes only when it is ENTIRELY placeholder: `<angle-bracket>` tokens, `${VAR}` / `$VAR` / `$(cmd)` /
 `${{ expr }}`, `{uri-template}`, `*`, joined only by `-`, `.`, `_`, `:` or `/`; ALL_CAPS tokens (the Google
 documentation's placeholder style, `--project=PROJECT_ID`); the synthetic names `my-org` (AGENTS.md) and `demo-org`
 (ADR 0007 §4). Otherwise the placeholders are read as `x` and the literal remainder is checked (`<env>.corp.net`
 fails, `<env>.example.com` passes).
 Scope of the path contexts: `projects/` and `organizations/` count at the start of a token or after an API version
-(`/v1/`) or `googleapis.com/`, not inside a relative path (`docs/projects/…`), and inside a URL only on a
-`*.googleapis.com` host. In code files (`.ts`, `.js`, `.py`…) an unquoted key value is an identifier, not a literal;
+(`/v1/`) or `googleapis.com/`, and in any URL whose path holds `/api/` or a version (`/v1/`); not inside a relative
+path (`docs/projects/…`) nor on a token ending in a docs or code file extension (`.md`, `.ts`…), unless the value is
+all digits. In code files (`.ts`, `.js`, `.py`…) an unquoted key value is an identifier, not a literal;
 TypeScript type keywords (`string`, `undefined`…) are never values.
 Allow-list (`scripts/genericity-allowlist.txt`): one line per exception, `rule-id  path-glob  exact-text  # reason`;
 the glob uses fnmatch (`*` also matches `/`); exact-text is the matched text as printed. An entry without a reason,
@@ -97,8 +106,9 @@ DOC_NETS = [ipaddress.ip_network(n) for n in
             ("192.0.2.0/24", "198.51.100.0/24", "203.0.113.0/24",   # RFC 5737
              "2001:db8::/32")]                                       # RFC 3849
 HOST_NAME = re.compile(r"\[[0-9a-f:.]+\]|(?:" + PLACEHOLDER.pattern + r"|[a-z0-9._~-])+")
+BUCKET_SCHEMES = {"gs", "s3"}                         # the "host" is a bucket name: always checked
 OWNER_HOSTS = {"github.com", "www.github.com", "raw.githubusercontent.com"}
-SCHEME_URL = re.compile(r"""(?<![\w+.-])[A-Za-z][A-Za-z0-9+.-]*://(?P<rest>[^\s"'`()\[\]]*)""")
+SCHEME_URL = re.compile(r"""(?<![\w+.-])(?P<scheme>[A-Za-z][A-Za-z0-9+.-]*)://(?P<rest>[^\s"'`()\[\]]*)""")
 RELATIVE_URL = re.compile(r"""(?<=["'(=])//(?P<rest>[A-Za-z0-9<$][^\s"'`()\[\]]*)""")
 
 
@@ -121,12 +131,14 @@ def split_host(hostport):
     return head if sep and (tail.isdigit() or not tail or entirely_placeholder(tail)) else hostport
 
 
-def host_finding(hostport, path):
+def host_finding(hostport, path, bucket=False):
     """The url-host text to report for this host and path, or None when it is reserved or placeholder."""
     name = HOST_NAME.match(split_host(hostport).lower())
     host = name.group(0).rstrip(".") if name else ""
     if not host or entirely_placeholder(host) or reserved_host(as_literal(host)):
         return None
+    if "." not in host and not host.startswith("[") and not bucket:
+        return None                                   # a single label (docker://node, redis://redis) is no domain
     if host in OWNER_HOSTS:
         segments = [s for s in re.split(r"[/?#]", path) if s][:2]
         if segments and segments[0] in ("orgs", "users") and len(segments) > 1:
@@ -136,6 +148,7 @@ def host_finding(hostport, path):
             if entirely_placeholder(owner):
                 return None
             return f"{host}/{owner.lower()}"
+        return None                                   # the forge itself, no owner
     return host
 
 
@@ -152,13 +165,15 @@ def url_spans(line):
             hostport = authority.rsplit("@", 1)[-1]
             if pattern is RELATIVE_URL and "." not in hostport:
                 continue
-            finding = host_finding(hostport, path)
+            bucket = pattern is SCHEME_URL and m.group("scheme").lower() in BUCKET_SCHEMES
+            finding = host_finding(hostport, path, bucket)
             host = split_host(hostport).lower()
             spans.append((m.start(), m.end(), "" if entirely_placeholder(host) else host, finding))
     return spans
 
 
 # --- identities -------------------------------------------------------------------------------------------------
+NOREPLY_DOMAINS = {"users.noreply.github.com"}       # docs.github.com, email addresses reference
 EMAIL = re.compile(r"(?<![\w.%+\[\]<>{}$-])(?P<local>[A-Za-z0-9._%+\[\]<>{}$-]+)@"
                    r"(?P<domain>[A-Za-z0-9<>{}$-]+(?:\.[A-Za-z0-9<>{}$-]+)*\.[A-Za-z]{2,})\b")
 SA_FIXED = [  # Google-owned service-account domains: the affix Google fixes around the placeholder in the local part
@@ -191,10 +206,13 @@ PROJECT_CONTEXTS = [  # (pattern, kind): kind "path" checks the resource shape, 
     (re.compile(PATH_START + r"projects/" + VALUE), "path"),
     (re.compile(r"""(?<![\w-])(?P<key>[\w-]*[Pp][Rr][Oo][Jj][Ee][Cc][Tt][\w-]*)["']?\s*[:=]\s*""" + VALUE), "key"),
 ]
+API_PATH = re.compile(r"/api/|/v\d+(?:(?:alpha|beta)\d*)?/")
+URL_RESOURCE = re.compile(r"/(?P<kind>projects|organizations)/" + VALUE)
 ORG_CONTEXTS = [
     (re.compile(PATH_START + r"organizations/" + VALUE), "path"),
     (re.compile(r"--organization(?:=|\s+)" + VALUE), "flag"),
 ]
+DOC_FILE = re.compile(r"\.(?:md|mdx|markdown|txt|rst|adoc|html?|tsx?|jsx?|mjs|cjs|py|sh)$")
 CODE_EXT = (".ts", ".tsx", ".mts", ".cts", ".js", ".jsx", ".mjs", ".cjs", ".py")
 
 
@@ -203,12 +221,19 @@ def context_value(m, kind, line, code):
     v = m.group("v")
     if v.startswith("-") or v in TYPE_WORDS or entirely_placeholder(v):
         return None
-    if kind == "key" and code and not m.group("q"):
-        return None                                   # an identifier in code, not a literal
+    if kind == "key":
+        name = re.sub(r"[-_]", "", m.group("key")).lower()
+        if not name.endswith(("project", "projectid", "projectnumber", "projectnum")):
+            return None                               # projectType, project-slug, PROJECT_DIR: not a project
+        if code and not m.group("q"):
+            return None                               # an identifier in code, not a literal
+        if name == "project" and not re.search(r"[-0-9]", v):
+            return None                               # `project: environments` reads as prose
+
     if kind == "path":
-        token = re.match(r"[^\s\"'`()\[\]]*", line[m.start():]).group(0).rstrip(".,;:")
-        if re.search(r"\.[A-Za-z]{1,5}$", token) and "googleapis.com" not in line:
-            return None                               # a file path, not a resource name
+        token = re.match(r"[^\s\"'`()\[\]\\]*", line[m.start():]).group(0).rstrip(".,;:")
+        if DOC_FILE.search(token) and not as_literal(v).isdigit():
+            return None                               # a file path (docs or code), not a resource name
     return v
 
 
@@ -240,6 +265,8 @@ def env_identifier(text, m):
     segments = re.split(r"\??\.", ident)
     if segments[-1] in ("name", "id") and len(segments) > 1:
         segments = segments[:-1]
+    if re.sub(r"_", "", segments[-1]).lower() == "nodeenv":
+        return False                                  # NODE_ENV modes (development, production, test), not Apigee
     return bool(ENV_SEGMENT.search(segments[-1]))
 
 
@@ -272,9 +299,6 @@ def scan_line(path, line):
     spans = url_spans(line)
     code = path.endswith(CODE_EXT)
 
-    def in_foreign_url(pos):
-        return any(s <= pos < e and not host.endswith("googleapis.com") for s, e, host, _ in spans)
-
     for _, _, _, finding in spans:
         if finding:
             yield "url-host", finding
@@ -292,13 +316,15 @@ def scan_line(path, line):
             if finding:
                 yield "url-host", finding
             continue
+        if domain.lower() in NOREPLY_DOMAINS and entirely_placeholder(local):
+            continue                                  # a per-user noreply template, e.g. <expr>@users.noreply.github.com
         if not entirely_placeholder(domain) and not reserved_host(as_literal(domain).lower()):
             yield "email", m.group(0)
 
     for pattern, kind in PROJECT_CONTEXTS:
         for m in pattern.finditer(line):
             v = context_value(m, kind, line, code)
-            if v is None or in_foreign_url(m.start()):
+            if v is None:
                 continue
             literal = as_literal(v)
             if literal.isdigit():
@@ -309,8 +335,23 @@ def scan_line(path, line):
     for pattern, kind in ORG_CONTEXTS:
         for m in pattern.finditer(line):
             v = context_value(m, kind, line, code)
-            if v is not None and not in_foreign_url(m.start()):
+            if v is not None:
                 yield "org-name", v
+    for s, e, _, _ in spans:                            # API paths: https://<host>/api/…/organizations/<org>
+        url_text = line[s:e]
+        if not API_PATH.search(url_text):
+            continue
+        for m in URL_RESOURCE.finditer(url_text):
+            v = m.group("v")
+            if v.startswith("-") or entirely_placeholder(v):
+                continue
+            literal = as_literal(v)
+            if m.group("kind") == "organizations":
+                yield "org-name", v
+            elif literal.isdigit():
+                yield "gcp-project-number", v
+            elif PROJECT_ID.match(literal):
+                yield "gcp-project-id", v
 
 
 def scan_text(path, text):
