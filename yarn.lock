@@ -6912,11 +6912,14 @@ __metadata:
     "@backstage/backend-plugin-api": "npm:^1.12.0"
     "@backstage/backend-test-utils": "npm:^1.12.0"
     "@backstage/cli": "npm:^0.36.8"
+    "@backstage/config": "npm:^1.3.11"
+    "@backstage/config-loader": "npm:^1.11.5"
     "@types/express": "npm:^4.17.25"
     "@types/supertest": "npm:^2.0.12"
     backstage-plugin-apigee-explorer-common: "workspace:^"
     express: "npm:^4.22.1"
     supertest: "npm:^6.2.4"
+    typescript: "npm:~5.9.0"
   languageName: unknown
   linkType: soft
 

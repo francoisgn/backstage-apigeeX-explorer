@@ -12,3 +12,5 @@
  * @public
  */
 export const APIGEE_EXPLORER_PLUGIN_ID = 'apigee-explorer';
+
+export * from './config';

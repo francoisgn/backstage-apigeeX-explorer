@@ -1,6 +1,7 @@
 'use strict';
 // Import boundary of ADR 0001 for the ESLint config of a package. Takes glob-like package patterns (`*` within a path
-// segment, `**` across segments) and returns the Backstage ESLint factory options that forbid them in
+// segment, `**` across segments; a leading `!` makes an exception, as in .gitignore: it re-allows what the patterns
+// BEFORE it forbid, and a later forbidding pattern forbids it again) and returns the Backstage ESLint factory options that forbid them in
 //   - static imports and `export ... from` (no-restricted-imports, error message names the import),
 //   - dynamic `import('x')`, `require('x')` and `import x = require('x')` (no-restricted-syntax).
 // Caught: the forms above with a string literal or an expression-free template literal as specifier. Not caught: a
@@ -14,9 +15,23 @@ const toRegExpSource = pattern =>
     .replace(/\*/g, '[^/]*')
     .replace(/\u0000/g, '.*')}$`;
 
+// One regular expression source for the forbidden specifiers, exceptions applied in order (last match wins).
+const forbiddenSource = patterns => {
+  let terms = [];
+  for (const pattern of patterns) {
+    if (pattern.startsWith('!')) {
+      const allowed = toRegExpSource(pattern.slice(1));
+      terms = terms.map(term => `(?!${allowed})${term}`);
+    } else {
+      terms.push(`(?:${toRegExpSource(pattern)})`);
+    }
+  }
+  return terms.map(term => `(?:${term})`).join('|');
+};
+
 const syntaxFor = patterns => {
   // An esquery regex literal cannot contain a `/`, not even escaped: write it as \x2f
-  const source = patterns.map(toRegExpSource).join('|').replace(/\//g, '\\x2f');
+  const source = forbiddenSource(patterns).replace(/\//g, '\\x2f');
   const message =
     'Import boundary (ADR 0001): this package may not load that module';
   return [
