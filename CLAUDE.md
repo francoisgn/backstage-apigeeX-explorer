@@ -29,10 +29,12 @@ vendored in `.harness/`. Status: pre-alpha, the code is built in lots (`docs/LOT
 ## Build and tests
 - `bash scripts/local-check.sh` (`--quick` for changed paths): replays `.github/workflows/ci.yml` locally (markdownlint,
   actionlint, JSON validity of `schemas/*.json`, README check, harness checks). A missing tool gives INCOMPLETE, never green.
-- Node 24.15 or later (`engines`; `yarn install` fails early otherwise). From the root, the same commands as the `node`
+- Node 24.15 or later (`engines`; run `node scripts/check-node-version.cjs` first, the root `preinstall` repeats it
+  but Yarn 4 hides its message in a build log). From the root, the same commands as the `node`
   job of `ci.yml` and the Node step of `scripts/local-check.sh`:
   `yarn install --immutable && yarn tsc && yarn lint && yarn test && yarn build`. `yarn lint` also enforces the import
-  boundaries of ADR 0001 (per-package `.eslintrc.js`); `yarn test` runs every package's tests (check the count, 0
+  boundaries of ADR 0001 (per-package `.eslintrc.js` through `scripts/eslint-import-boundary.cjs`: static, dynamic and
+  `require` of a forbidden package with a literal specifier; a computed specifier is not seen); `yarn test` runs every package's tests (check the count, 0
   tests is not green). Yarn is the release committed in `.yarn/releases` (`yarnPath`), no Corepack needed.
 - Per package: `yarn workspace <name> test|lint|build` (names in each `plugins/*/package.json`, unscoped for now, DEC-1).
   The Backstage release in use is `backstage.json`; upgrades go through `yarn backstage-cli versions:bump`, not
