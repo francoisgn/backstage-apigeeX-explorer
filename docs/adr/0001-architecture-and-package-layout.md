@@ -1,6 +1,6 @@
 # 0001 — Architecture and package layout: four packages, New Backend System only
 
-**Status:** Proposed — 2026-11-28 (the operator accepts)
+**Status:** Accepted — 2026-11-28 (operator, #6 DEC-5)
 
 ## Context
 

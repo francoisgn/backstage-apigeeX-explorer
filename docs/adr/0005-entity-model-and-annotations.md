@@ -1,6 +1,6 @@
 # 0005 — Entity model: a Space is a `System`, a proxy is a `Resource`; annotation prefix `apigee.googleapis.com/`
 
-**Status:** Proposed — 2026-11-28 (the operator accepts)
+**Status:** Proposed — 2026-11-28; annotation prefix `apigee.googleapis.com/` accepted by the operator (#6 DEC-5), the emitted kind awaits #5 (DEC-4)
 
 ## Context
 
