@@ -1,0 +1,105 @@
+# 0001 — Architecture and package layout: four packages, New Backend System only
+
+**Status:** Proposed — 2026-11-28 (the operator accepts)
+
+## Context
+
+The product is a Backstage plugin that explores, audits and helps clean up Apigee X organisations: Spaces, a
+cross-environment matrix, IaC drift, dormant proxies, action links. It is open source (Apache-2.0), generic, and
+must be installable by a coding agent in any company.
+
+Facts that constrain the layout (read 2026-11-28):
+
+- Backend plugins and modules are created with `createBackendPlugin` / `createBackendModule` from
+  `@backstage/backend-plugin-api`
+  ([Building backend plugins and modules](https://backstage.io/docs/backend-system/building-plugins-and-modules/index)).
+- "Extension points for a given plugin are also only accessible to modules that extend that same plugin"
+  ([Extension points](https://backstage.io/docs/backend-system/architecture/extension-points)). An `EntityProvider`
+  is registered through `catalogProcessingExtensionPoint` from `@backstage/plugin-catalog-node`, in a module whose
+  `pluginId` is `'catalog'`
+  ([Custom entity providers](https://backstage.io/docs/features/software-catalog/external-integrations/entity-providers)).
+  So the provider **cannot** live inside a backend plugin whose id is `apigee-explorer`.
+- Package roles of the Backstage CLI: `frontend-plugin`, `backend-plugin`, `common-library` ("Isomorphic library for
+  use by other packages"), `node-library`, `web-library`, `backend-plugin-module`
+  ([Build system](https://backstage.io/docs/tooling/cli/build-system)).
+- Published packages carry `backstage.role`, `backstage.pluginId`, `backstage.pluginPackages`; recommended names are
+  `<prefix>-plugin-<pluginId>`, `<prefix>-plugin-<pluginId>-backend`, `-common`, and
+  `<prefix>-plugin-<pluginId>-backend-module-<name>`, with "a unique organization prefix"
+  ([Package metadata](https://backstage.io/docs/tooling/package-metadata)).
+- Plugin and module ids are kebab case: "letters, digits, and dashes, starting with a letter"
+  ([Naming patterns](https://backstage.io/docs/backend-system/architecture/naming-patterns)).
+- "The new frontend system framework is stable as of version 1.0" of `@backstage/frontend-plugin-api` and related
+  packages; entity tabs are `EntityContentBlueprint` from `@backstage/plugin-catalog-react/alpha`; the `yarn new`
+  template still targets the legacy frontend system
+  ([Frontend system](https://backstage.io/docs/frontend-system/),
+  [Building frontend plugins](https://backstage.io/docs/frontend-system/building-plugins/index)).
+- Backend routes are protected by default: "The default auth policy requires all requests to be authenticated with
+  either user or service credentials"; a plugin calls another with `auth.getPluginRequestToken`
+  ([Auth service](https://backstage.io/docs/backend-system/core-services/auth)).
+- Latest Backstage main-line release when this was written: v1.57.4
+  ([releases](https://github.com/backstage/backstage/releases)).
+- Prior art exists on npm (`@andythehood/plugin-apigee`, `@andythehood/catalog-backend-module-apigee`, per
+  [pkgstats](https://www.pkgstats.com/pkg:@andythehood/plugin-apigee)); it covers catalog import and pages, not
+  drift, dormancy or the agent-ready contracts. Its maintenance state was not assessed.
+
+## Options
+
+1. **Two packages (frontend + backend), types duplicated.** Smallest surface. The request/response types, the Zod
+   schemas and the engines would be duplicated or imported from the backend into the browser bundle, and the
+   EntityProvider could not be registered (see the extension-point rule). Rejected.
+2. **Three packages (frontend, backend, `-common`), provider registered from the backend package.** A package can
+   export several features, but a module of `catalog` shipped inside the backend plugin package blurs
+   `backstage.pluginId` metadata and forces every adopter to load it. Rejected.
+3. **Four packages: frontend, backend, `-common`, catalog backend module** (chosen). Each package has one role;
+   the catalog module is optional.
+4. **Five packages, adding `-node`** to share the Apigee client between the backend plugin and the catalog module.
+   Two Apigee clients in one backend means two caches and two consumers of the same quotas (ADR 0003). Rejected:
+   the module reads the inventory from the backend plugin over HTTP instead.
+5. **Supporting the legacy backend system** (`createRouter` wiring). Doubles the wiring and the tests for a system
+   Backstage is leaving. Rejected.
+
+## Decision
+
+1. **Yarn workspace at the repository root**, Backstage CLI build (`backstage-cli package build`, roles above),
+   `backstage.json` pins the Backstage release the repository is built against. No full Backstage app is committed:
+   each plugin package has its own `dev/` entry for local runs (demo mode, LOT-012).
+2. **Plugin id: `apigee-explorer`.** Config key: `apigeeExplorer`.
+3. **Packages** (directory → role):
+
+   | Directory | Role | Contains |
+   |---|---|---|
+   | `plugins/apigee-explorer` | `frontend-plugin` | Space tab on `System`, card on `API` / `Component` / `Resource`, matrix, badges, API client |
+   | `plugins/apigee-explorer-backend` | `backend-plugin` | Apigee Management + Analytics client, scheduled collectors, snapshot store, REST API |
+   | `plugins/apigee-explorer-common` | `common-library` | Zod contracts and inferred types, API DTOs, **pure** engines (spaces resolver, matrix builder, drift, dormancy), permissions |
+   | `plugins/catalog-backend-module-apigee-explorer` | `backend-plugin-module` (`pluginId: 'catalog'`, `moduleId: 'apigee-explorer'`) | Optional `EntityProvider` (ADR 0005); gets the inventory from the backend plugin with a plugin-to-plugin token |
+
+   A `-common` package **is** warranted: the contracts (ADR 0002) are needed by the backend, by the validation CLI
+   that adopters run in CI (LOT-025), and their types by the frontend; the engines (ADR 0004) are pure and
+   isomorphic, so they are tested without Backstage and reusable in the CLI.
+4. **New Backend System only**; every package exports its feature as the default export.
+5. **Frontend**: the plugin targets the new frontend system (`createFrontendPlugin`, entity content and card
+   blueprints) and also exports plain components (`EntityApigeeExplorerContent`, `EntityApigeeExplorerCard`) for
+   apps still on the legacy frontend system. All logic sits in components and hooks shared by both.
+6. **npm names (proposed default, unscoped):** `backstage-plugin-apigee-explorer`,
+   `backstage-plugin-apigee-explorer-backend`, `backstage-plugin-apigee-explorer-common`,
+   `backstage-plugin-catalog-backend-module-apigee-explorer`. The final prefix or scope is an operator decision
+   taken before the first publish (see Open questions); a rename before 0.1.0 is mechanical.
+7. Non-code deliverables at the root: `schemas/` (generated, committed), `templates/`, `fixtures/` (synthetic
+   Apigee organisation used by tests and demo mode), `docs/`.
+
+## Consequences
+
+- The frontend never imports the backend; both import `-common`. A lint rule enforces it (LOT-001).
+- The catalog module depends on the backend plugin being installed and reachable; when it is not, the provider logs
+  a warning and keeps the previous entities (no `full` mutation with an empty list).
+- Four packages are versioned and published together (ADR 0006, LOT-029).
+- Two frontend wirings to keep working; LOT-013 tests both.
+
+## Open questions
+
+- **npm scope / prefix** (operator): unscoped `backstage-plugin-…`, or a scope the operator owns on npm. Blocks only
+  LOT-029 (release workflow).
+- The exact convention for exposing a new-frontend-system plugin and legacy components from one package (root vs
+  `/alpha` entry point) was not found on the pages read; LOT-013 settles it against the Backstage release pinned in
+  `backstage.json` and cites the page.
+- Whether `EntityCardBlueprint` exists under that name and its `filter` option: not on the pages read; same lot.
