@@ -181,7 +181,18 @@ CMD
 
 # The Node checks are independent after the install, as in ci.yml (`if: ${{ !cancelled() }}`): one failure does not
 # hide the others. Empty paths: the step also validates changes to this script and reads everything.
-step "Node (install, tsc, lint, test, build)" "node yarn" "" <<'CMD'
+# No `yarn` launcher on the machine (README, Quick start)? The release committed in .yarn/releases (yarnPath in
+# .yarnrc.yml) runs through `node`, as CI's `yarn` does once its launcher starts.
+step "Node (install, tsc, lint, test, build)" "node" "" <<'CMD'
+if ! command -v yarn >/dev/null 2>&1; then
+  release=(.yarn/releases/yarn-*.cjs)
+  if [ ! -f "${release[0]}" ]; then
+    echo "no yarn command and no release in .yarn/releases" >&2
+    exit 1
+  fi
+  echo "no yarn command: using node ${release[0]}"
+  yarn() { node "${release[0]}" "$@"; }
+fi
 rc=0
 if node scripts/check-node-version.cjs; then
   yarn install --immutable || rc=1
