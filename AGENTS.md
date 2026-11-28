@@ -25,8 +25,9 @@ What an agent does here:
 
 You are not here to change the plugin: you are here to install it. Read [HOW_TO_INTEGRATE.md](HOW_TO_INTEGRATE.md)
 and follow it in order: **inspect the infrastructure** (Apigee organization and environments, IaC tool and state
-location, Backstage version and backend system, catalog conventions, CI platform), **generate the CI jobs** from
-`templates/`, **configure Backstage**, verify. Every step lists what to stop and ask the operator about; do not guess a
+location, Backstage version and backend system, catalog conventions, CI platform), **produce `spaces.json`**,
+**generate the CI jobs** from `templates/`, **grant read-only IAM**, **configure Backstage**, **verify**, **report
+upstream**. Every step lists what to stop and ask the operator about; do not guess a
 project id, a service account or a permission. Do not put a credential in a file, a PR or a log. If something is
 missing or wrong in the playbook, use the "Fork change" or bug form of this repository (next section).
 

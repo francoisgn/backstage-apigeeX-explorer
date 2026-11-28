@@ -166,7 +166,8 @@ apply IAM changes yourself.
 
 **Do**: add the two packages (`plugins/apigee-explorer` for the app, `plugins/apigee-explorer-backend` for the
 backend), register the backend plugin with the New Backend System, add the frontend route, and fill the configuration
-from the example. Add Backstage dependencies through `backstage-cli versions:bump`, not by hand-editing versions
+from the example. Add the plugin packages with the package manager (exact command 🚧 Planned, see
+[docs/LOTS.md](docs/LOTS.md)); keep the `@backstage/*` versions aligned with `backstage-cli versions:bump`
 ([keeping Backstage updated](https://backstage.io/docs/getting-started/keeping-backstage-updated)).
 
 **Outputs**: a PR in the Backstage repository that builds.

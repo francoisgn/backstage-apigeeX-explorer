@@ -41,7 +41,7 @@ coding agent in your company can integrate it by following [HOW_TO_INTEGRATE.md]
 
 The target structure. `[x]` exists today, `[ ]` is planned: the code is built in lots ([docs/LOTS.md](docs/LOTS.md)).
 
-``text
+```text
 backstage-apigeeX-explorer/
 ├── README.md                              [x] this file
 ├── HOW_TO_INTEGRATE.md                    [x] integration playbook for humans and agents (skeleton, filled lot by lot)
@@ -64,7 +64,7 @@ backstage-apigeeX-explorer/
 │   ├── adr/                               [x] architecture decisions
 │   └── diagrams/                          [x] architecture diagram
 └── .harness/  .claude/  scripts/  .github/  [x] Belayline harness, checks and CI
-``
+```
 
 ## Progress
 
@@ -84,17 +84,17 @@ npm. When the first lot ships, the exact commands will appear here and in [HOW_T
 
 What you can do today:
 
-``bash
+```bash
 git clone https://github.com/francoisgn/backstage-apigeeX-explorer.git
 cd backstage-apigeeX-explorer
 bash scripts/local-check.sh        # the repository checks, the same as CI
-``
+```
 
 ## For coding agents
 
 If you are an agent in **your company's** Backstage repository, read [AGENTS.md](AGENTS.md) and follow
-[HOW_TO_INTEGRATE.md](HOW_TO_INTEGRATE.md): inspect the infrastructure, generate the CI jobs from the templates,
-configure Backstage, verify, then report upstream. Ask the operator when a step says so. If you change this plugin
+[HOW_TO_INTEGRATE.md](HOW_TO_INTEGRATE.md): inspect the infrastructure, produce `spaces.json`, generate the CI
+jobs from the templates, grant read-only IAM, configure Backstage, verify, then report upstream. Ask the operator when a step says so. If you change this plugin
 in a fork, open a "Fork change" issue here: the rule is in [AGENTS.md](AGENTS.md) › Working in a fork. If you work
 **in this repository**, [CONTRIBUTING.md](CONTRIBUTING.md) and the lots of [docs/LOTS.md](docs/LOTS.md) apply, with
 the [Belayline](https://github.com/francoisgn/belayline-agentic-harness) method vendored in `.harness/`.

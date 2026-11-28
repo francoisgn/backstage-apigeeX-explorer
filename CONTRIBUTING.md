@@ -14,10 +14,10 @@ file is the way in for everyone. The project is **pre-alpha**: the code is built
 3. **A branch** `<type>/<short-name>` (`lot`, `fix`, `feat`, `chore`, `docs`) from the up-to-date `master`; atomic
    commits, one per issue. `master` is the only long-lived branch.
 4. **Local checks before pushing**:
-   ``bash
+   ```bash
    bash scripts/local-check.sh          # same steps as .github/workflows/ci.yml; INCOMPLETE means a tool is missing
    bash scripts/local-check.sh --quick  # only the steps whose paths changed
-   ``
+   ```
 5. **A draft PR**, `Closes #n` per issue, what was verified, what was not. "Ready for review"
    when everything is done and reviewed: the CI does not run on a draft.
 6. **Review**: a reviewer different from the author (a human, or another model for an agent). Answer every finding.

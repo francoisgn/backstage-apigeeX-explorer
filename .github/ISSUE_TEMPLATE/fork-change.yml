@@ -1,7 +1,7 @@
 name: Fork change
 description: Propose upstream a change you made in your fork (AGENTS.md > Working in a fork)
 title: "Fork change: "
-labels: ["fork-change", "type: feature", "status: needs-triage"]
+labels: ["fork-change", "status: needs-triage"]   # type: set at triage
 body:
   - type: markdown
     attributes:
