@@ -17,10 +17,10 @@ and dormancy rules) are isolated as pure, table-tested engines (LOT-018, LOT-022
 | Milestone | Outcome | Lots |
 |---|---|---|
 | **M0 Foundations** | A green, empty workspace; the public contracts; the fixtures every test uses | LOT-001 … LOT-006 (6) |
-| **M1 Read-only explorer MVP** | Spaces and the cross-environment matrix in Backstage, on real data or in demo mode | LOT-007 … LOT-016 (10) |
+| **M1 Read-only explorer MVP** | Spaces and the cross-environment matrix in Backstage, on real data or in demo mode | LOT-007 … LOT-016, LOT-033 … LOT-034 (12) |
 | **M2 IaC drift** | IaC drift per proxy and environment, with the link to the declaration | LOT-017 … LOT-020 (4) |
 | **M3 Dormancy** | Usage per proxy, dead/dormant verdicts by configurable rules, clean-up candidates | LOT-021 … LOT-024 (4) |
-| **M4 Agent-ready integration kit** | An agent can integrate the plugin in an unknown company from the repository alone | LOT-025 … LOT-028 (4) |
+| **M4 Agent-ready integration kit** | An agent can integrate the plugin in an unknown company from the repository alone | LOT-025 … LOT-028, LOT-035 (5) |
 | **M5 Release 0.1.0** | Four packages published on npm with provenance, install verified in a fresh app | LOT-029 … LOT-032 (4) |
 
 ## Dependency graph
@@ -28,21 +28,21 @@ and dormancy rules) are isolated as pure, table-tested engines (LOT-018, LOT-022
 Critical path (★), each arrow is "must be merged before":
 
 ```text
-LOT-001 ─► LOT-005 ─► LOT-007 ─► LOT-008 ─┐
-   │                                      ├─► LOT-011 ─► LOT-013 ─► LOT-014 ─┬─► LOT-020 ─┐
-   └─► LOT-004 ─► LOT-009 ────────────────┘       │                          └─► LOT-024 ─┤
-          │                                       ├─► LOT-012 ─► LOT-014                   ├─► LOT-032
-          ├─► LOT-018 ─► LOT-019 ─► LOT-020       └─► LOT-016 ─► LOT-028 ─────────────────┤
-          └─► LOT-025 ─► LOT-026 ─► LOT-028                                                │
-LOT-002 ─► LOT-029 ───────────────────────────────────────────────────────────────────────┤
-LOT-012 + LOT-014 + LOT-016 ─► LOT-030 ───────────────────────────────────────────────────┘
+LOT-001 ─► LOT-005 ─► LOT-007 ─► LOT-008 ──────────────┐
+   │                                                   │
+   ├─► LOT-004 ─┬─► LOT-009 ─► LOT-034 ────────────────┼─► LOT-011 ─► LOT-013 ─► LOT-012 ─► LOT-014 ─┬─► LOT-020 ─┐
+   │            ├─► LOT-033 (+ LOT-006) ───────────────┘       │         │                         └─► LOT-024 ─┤
+   │            ├─► LOT-018 ─► LOT-019 ─► LOT-020              │         └─► LOT-015 ─► LOT-020, LOT-024        │
+   │            └─► LOT-025 ─► LOT-026, LOT-035 ─► LOT-028     └─► LOT-016 ─► LOT-028, LOT-030                  ├─► LOT-032
+   ├─► LOT-002 ─► LOT-029 ──────────────────────────────────────────────────────────────────────────────────────┤
+   └─► LOT-003 ─────────────────────────────────────────────────────────────────────────────────────────────────┘
 ```
 
 Full graph by layer (a lot can start when every lot on its right is merged; lots of one layer are parallel):
 
 ```text
 Layer 0
-  LOT-001★ ◄── (none)
+  LOT-001★ ◄── DEC-5
 Layer 1
   LOT-002  ◄── LOT-001
   LOT-003  ◄── LOT-001
@@ -53,35 +53,39 @@ Layer 2
   LOT-007★ ◄── LOT-005
   LOT-009  ◄── LOT-004, LOT-005
   LOT-010  ◄── LOT-005
-  LOT-017  ◄── LOT-004, LOT-006
   LOT-018★ ◄── LOT-004, LOT-005
-  LOT-022★ ◄── LOT-005, LOT-006, DEC-2
+  LOT-022★ ◄── LOT-004, LOT-005, LOT-006, DEC-2
   LOT-025  ◄── LOT-004
   LOT-029  ◄── LOT-002, DEC-1
+  LOT-033★ ◄── LOT-004, LOT-006
 Layer 3
   LOT-008★ ◄── LOT-006, LOT-007
+  LOT-017  ◄── LOT-004, LOT-006, LOT-033
   LOT-021  ◄── LOT-007, DEC-2
   LOT-026  ◄── LOT-025
+  LOT-034★ ◄── LOT-006, LOT-009
+  LOT-035  ◄── LOT-025
 Layer 4
-  LOT-011★ ◄── LOT-008, LOT-009, LOT-010
+  LOT-011★ ◄── LOT-008, LOT-009, LOT-010, LOT-033, LOT-034
   LOT-027  ◄── LOT-007, LOT-021
 Layer 5
-  LOT-012  ◄── LOT-011
   LOT-013★ ◄── LOT-011
-  LOT-016  ◄── LOT-011, DEC-4
+  LOT-016  ◄── LOT-011, LOT-033, DEC-4
   LOT-019  ◄── LOT-011, LOT-017, LOT-018
-  LOT-023  ◄── LOT-011, LOT-021, LOT-022
+  LOT-023  ◄── LOT-011, LOT-021, LOT-022, LOT-033
 Layer 6
-  LOT-014★ ◄── LOT-012, LOT-013
+  LOT-012  ◄── LOT-011, LOT-013, LOT-033
   LOT-015  ◄── LOT-013
-  LOT-028★ ◄── LOT-006, LOT-012, LOT-016, LOT-026, LOT-027
 Layer 7
-  LOT-020  ◄── LOT-014, LOT-019
-  LOT-024  ◄── LOT-014, LOT-023
+  LOT-014★ ◄── LOT-012, LOT-013
+  LOT-028★ ◄── LOT-006, LOT-012, LOT-016, LOT-026, LOT-027, LOT-035
+Layer 8
+  LOT-020  ◄── LOT-014, LOT-015, LOT-019
+  LOT-024  ◄── LOT-014, LOT-015, LOT-023
   LOT-030  ◄── LOT-012, LOT-014, LOT-016
   LOT-031  ◄── LOT-028
-Layer 8
-  LOT-032  ◄── LOT-020, LOT-024, LOT-028, LOT-029, LOT-030
+Layer 9
+  LOT-032  ◄── LOT-003, LOT-015, LOT-020, LOT-024, LOT-028, LOT-029, LOT-030
 ```
 
 `DEC-n` are operator decisions tracked as `status: needs-decision` issues (see the end of this file); a lot that
@@ -94,9 +98,9 @@ backend or UI lot; UI lots depend on the API lot that feeds them; documentation 
 
 | Lot | Title | Milestone | Area | Type | Priority | Difficulty (author → reviewer) | Depends on | Issue |
 |---|---|---|---|---|---|---|---|---|
-| LOT-001 ★ | Monorepo scaffold: yarn workspace and four empty packages | M0 | ci | chore | high | easy (solid → strong) | — | #… |
+| LOT-001 ★ | Monorepo scaffold: yarn workspace and four empty packages | M0 | ci | chore | high | easy (solid → strong) | DEC-5 | #… |
 | LOT-002 | CI: activate the Node job (install, tsc, lint, test, build, generated-file checks) | M0 | ci | chore | high | easy (solid → strong) | LOT-001 | #… |
-| LOT-003 | Dependency and CVE automation: Dependabot rules, weekly audit, monthly `versions:bump` | M0 | ci | chore | medium | easy (solid → strong) | LOT-001 | #… |
+| LOT-003 | Dependency and CVE automation: Dependabot rules, weekly Trivy coverage, monthly `versions:bump` | M0 | ci | chore | medium | easy (solid → strong) | LOT-001 | #… |
 | LOT-004 ★ | Contracts: `spaces` and `desired-state` schemas (Zod → JSON Schema), examples, conformance tests | M0 | schemas | feature | high | medium (strong → frontier) | LOT-001 | #… |
 | LOT-005 ★ | Domain model and synthetic Apigee organisation fixtures | M0 | backend | feature | high | easy (solid → strong) | LOT-001 | #… |
 | LOT-006 | Plugin configuration: `config.d.ts`, validated reader, `templates/app-config.example.yaml` | M0 | backend, templates | feature | high | easy (solid → strong) | LOT-001 | #… |
@@ -104,35 +108,38 @@ backend or UI lot; UI lots depend on the API lot that feeds them; documentation 
 | LOT-008 ★ | Snapshot store and scheduled inventory collector | M1 | backend | feature | high | medium (strong → frontier) | LOT-006, LOT-007 | #… |
 | LOT-009 | Spaces resolver (pure) | M1 | schemas | feature | high | easy (solid → strong) | LOT-004, LOT-005 | #… |
 | LOT-010 | Matrix builder (pure) | M1 | schemas | feature | high | easy (solid → strong) | LOT-005 | #… |
-| LOT-011 ★ | Backend plugin: wiring and REST API (spaces, matrix, proxy detail, status) | M1 | backend | feature | high | medium (strong → frontier) | LOT-008, LOT-009, LOT-010 | #… |
-| LOT-012 | Demo mode: fixture-backed client and local dev entry, no GCP needed | M1 | backend, frontend | feature | high | easy (solid → strong) | LOT-011 | #… |
+| LOT-033 ★ | Spaces file loader (file, URL) and shared document source | M1 | backend | feature | high | medium (strong → frontier) | LOT-004, LOT-006 | #… |
+| LOT-034 ★ | Annotation source: Spaces and proxy links read from the catalog | M1 | backend | feature | high | medium (strong → frontier) | LOT-006, LOT-009 | #… |
+| LOT-011 ★ | Backend plugin: wiring and REST API (spaces, matrix, proxy detail, status) | M1 | backend | feature | high | medium (strong → frontier) | LOT-008, LOT-009, LOT-010, LOT-033, LOT-034 | #… |
+| LOT-012 | Demo mode: fixture-backed client and local dev entry, no GCP needed | M1 | backend, frontend | feature | high | easy (solid → strong) | LOT-011, LOT-013, LOT-033 | #… |
 | LOT-013 ★ | Frontend scaffold: plugin, API client, both frontend systems | M1 | frontend | feature | high | easy (solid → strong) | LOT-011 | #… |
 | LOT-014 ★ | Space tab: cross-environment matrix | M1 | frontend | feature | high | easy (solid → strong) | LOT-012, LOT-013 | #… |
-| LOT-015 | Entity card and action links (console, IaC source, owner) | M1 | frontend | feature | medium | easy (solid → strong) | LOT-013 | #… |
-| LOT-016 | Catalog module: optional EntityProvider (System per Space, Resource per proxy) | M1 | backend | feature | medium | medium (strong → frontier) | LOT-011, DEC-4 | #… |
-| LOT-017 | Desired-state and spaces file loader (file, URL), with staleness | M2 | backend | feature | high | easy (solid → strong) | LOT-004, LOT-006 | #… |
+| LOT-015 | Entity card and action links (console, owner) | M1 | frontend | feature | medium | medium (strong → frontier) | LOT-013 | #… |
+| LOT-016 | Catalog module: optional EntityProvider (System per Space, Resource per proxy) | M1 | backend | feature | medium | medium (strong → frontier) | LOT-011, LOT-033, DEC-4 | #… |
+| LOT-017 | Desired-state loader, with staleness | M2 | backend | feature | high | medium (strong → frontier) | LOT-004, LOT-006, LOT-033 | #… |
 | LOT-018 ★ | Drift engine (pure) | M2 | schemas | feature | high | medium (strong → frontier) | LOT-004, LOT-005 | #… |
 | LOT-019 | Drift in the backend: scheduled evaluation, storage, API | M2 | backend | feature | high | easy (solid → strong) | LOT-011, LOT-017, LOT-018 | #… |
-| LOT-020 | Drift UI: badges, detail panel, filter | M2 | frontend | feature | medium | easy (solid → strong) | LOT-014, LOT-019 | #… |
+| LOT-020 | Drift UI: badges, detail panel, filter, IaC source link, card summary | M2 | frontend | feature | medium | easy (solid → strong) | LOT-014, LOT-015, LOT-019 | #… |
 | LOT-021 | Apigee Analytics client (`stats` API): windows, pagination, quota | M3 | backend | feature | high | medium (strong → frontier) | LOT-007, DEC-2 | #… |
-| LOT-022 ★ | Dormancy engine (pure): windows, rules, exceptions | M3 | schemas | feature | high | medium (strong → frontier) | LOT-005, LOT-006, DEC-2 | #… |
-| LOT-023 | Usage in the backend: scheduled collection, last-seen persistence, API | M3 | backend | feature | high | medium (strong → frontier) | LOT-011, LOT-021, LOT-022 | #… |
-| LOT-024 | Dormancy UI: usage badges, clean-up candidates view, CSV export | M3 | frontend | feature | medium | easy (solid → strong) | LOT-014, LOT-023 | #… |
+| LOT-022 ★ | Dormancy engine (pure): windows, rules, exceptions | M3 | schemas | feature | high | medium (strong → frontier) | LOT-004, LOT-005, LOT-006, DEC-2 | #… |
+| LOT-023 | Usage in the backend: scheduled collection, last-seen persistence, API | M3 | backend | feature | high | medium (strong → frontier) | LOT-011, LOT-021, LOT-022, LOT-033 | #… |
+| LOT-024 | Dormancy UI: usage badges, clean-up candidates view, CSV export, card summary | M3 | frontend | feature | medium | easy (solid → strong) | LOT-014, LOT-015, LOT-023 | #… |
 | LOT-025 | Contract validation CLI for adopters' CI | M4 | schemas, templates | feature | high | easy (solid → strong) | LOT-004 | #… |
-| LOT-026 | GitHub Actions templates: `sync-spaces.yml`, `export-iac-state.yml` | M4 | templates | feature | high | easy (solid → strong) | LOT-025 | #… |
-| LOT-027 | `docs/iam-permissions.md`: minimal read-only permissions, checked against the client | M4 | docs, backend | docs | high | easy (solid → strong) | LOT-007, LOT-021 | #… |
-| LOT-028 ★ | `HOW_TO_INTEGRATE.md` and agent entry files: hardening and dry run | M4 | docs | docs | high | medium (strong → frontier) | LOT-006, LOT-012, LOT-016, LOT-026, LOT-027 | #… |
+| LOT-026 | GitHub Actions templates: `sync-spaces.yml`, `export-iac-state.yml` | M4 | templates | feature | high | medium (strong → frontier) | LOT-025 | #… |
+| LOT-035 | Worked IaC adapters: Terraform and Pulumi examples to `desired-state.json` | M4 | templates | feature | medium | easy (solid → strong) | LOT-025 | #… |
+| LOT-027 | `docs/iam-permissions.md`: minimal read-only permissions, checked against the client | M4 | docs, backend | docs | high | medium (strong → frontier) | LOT-007, LOT-021 | #… |
+| LOT-028 ★ | `HOW_TO_INTEGRATE.md` and agent entry files: hardening and dry run | M4 | docs | docs | high | medium (strong → frontier) | LOT-006, LOT-012, LOT-016, LOT-026, LOT-027, LOT-035 | #… |
 | LOT-029 | Release tooling: Changesets, release workflow, npm trusted publishing | M5 | ci | chore | medium | medium (strong → frontier) | LOT-002, DEC-1 | #… |
 | LOT-030 | Install smoke test in a fresh Backstage app | M5 | ci | chore | high | medium (strong → frontier) | LOT-012, LOT-014, LOT-016 | #… |
 | LOT-031 | Documentation site (optional) | M5 | docs | docs | low | easy (solid → strong) | LOT-028 | #… |
-| LOT-032 | Release 0.1.0 | M5 | docs, ci | chore | medium | easy (solid → strong) | LOT-020, LOT-024, LOT-028, LOT-029, LOT-030 | #… |
+| LOT-032 | Release 0.1.0 | M5 | docs, ci | chore | medium | easy (solid → strong) | LOT-003, LOT-015, LOT-020, LOT-024, LOT-028, LOT-029, LOT-030 | #… |
 
 ## M0 Foundations
 
 ### LOT-001: Monorepo scaffold: yarn workspace and four empty packages ★
 
 - **Labels:** `type: chore` · `priority: high` · `difficulty: easy` (solid tier, reviewed by strong) · `area: ci`
-- **Depends on:** none  ·  **Unblocks:** LOT-002, LOT-003, LOT-004, LOT-005, LOT-006
+- **Depends on:** DEC-5  ·  **Unblocks:** LOT-002, LOT-003, LOT-004, LOT-005, LOT-006
 - **ADR:** [0001](adr/0001-architecture-and-package-layout.md), [0006](adr/0006-dependency-and-upgrade-policy.md)
 - **Scope:** Yarn 4 workspace built with the Backstage CLI; the four packages of ADR 0001 with their role, `pluginId`, `pluginPackages`, a default export and one passing smoke test each; import-boundary lint rule; root scripts `tsc`, `lint`, `test`, `build`.
 - **Touches:** `package.json`, `backstage.json`, `.yarnrc.yml`, `tsconfig.json`, `.eslintrc.js`, `plugins/apigee-explorer`, `plugins/apigee-explorer-backend`, `plugins/apigee-explorer-common`, `plugins/catalog-backend-module-apigee-explorer`, `CLAUDE.md` (Build and tests)
@@ -159,33 +166,37 @@ backend or UI lot; UI lots depend on the API lot that feeds them; documentation 
   - Given the workflow file, then every action is pinned by full SHA and the job has a timeout and `contents: read` only.
   - `actionlint` and `zizmor` green.
   - CONTRIBUTING lists the checks.
+  - Once TypeScript code is on `master`, confirm in Security → Code scanning that the CodeQL default setup (enabled by the operator) analyses JavaScript/TypeScript, and say so in the end comment (if it does not, open an issue; do not change repository settings).
 - **Out of scope:** Release workflow (LOT-029); audit and upgrade workflows (LOT-003).
 
-### LOT-003: Dependency and CVE automation: Dependabot rules, weekly audit, monthly `versions:bump`
+### LOT-003: Dependency and CVE automation: Dependabot rules, weekly Trivy coverage, monthly `versions:bump`
 
 - **Labels:** `type: chore` · `priority: medium` · `difficulty: easy` (solid tier, reviewed by strong) · `area: ci`
-- **Depends on:** LOT-001  ·  **Unblocks:** none
+- **Depends on:** LOT-001  ·  **Unblocks:** LOT-032
 - **ADR:** [0006](adr/0006-dependency-and-upgrade-policy.md)
-- **Scope:** Implement ADR 0006: verify and finish the Dependabot configuration, add the weekly `yarn npm audit` workflow that keeps one `type: security` issue up to date, and the monthly workflow that runs `backstage-cli versions:bump` and opens a draft PR.
-- **Touches:** `.github/dependabot.yml`, `.github/workflows/audit.yml`, `.github/workflows/backstage-bump.yml`, `.yarnrc.yml`, `SECURITY.md`
+- **Scope:** Implement ADR 0006: check that the Dependabot configuration behaves as written once a lockfile exists, check that the weekly Trivy scan of `harness.yml` (the regular CVE check) covers `yarn.lock` including `@backstage/*`, add `yarn npm audit` to the full mode of `scripts/local-check.sh`, and add the monthly workflow that runs `backstage-cli versions:bump` and opens a draft PR.
+- **Touches:** `.github/dependabot.yml`, `.github/workflows/backstage-bump.yml`, `.github/workflows/harness.yml` (only if the scan misses `yarn.lock`), `scripts/local-check.sh`, `SECURITY.md`
 - **Definition of done:**
-  - Given a lockfile with a known high-severity advisory in a production dependency (fixture), when the audit script runs, then it exits non-zero and prints the advisory id.
-  - Given the Dependabot file, then `@backstage/*` and `@backstage-community/*` receive no version-update PR, other npm minor/patch updates are grouped, and the answer to the `ignore` vs security-updates question is written in ADR 0006 as a dated amendment with its source.
-  - Given a manual dispatch of the bump workflow on a repository where a newer Backstage release exists, then a draft PR is opened from a `chore/` branch with `backstage.json` updated.
+  - Given a lockfile with a known high-severity advisory in an `@backstage/*` transitive dependency (fixture or a temporary branch), when the weekly security job runs, then the advisory is reported.
+  - Given the Dependabot file and a lockfile, then `@backstage/*` and `@backstage-community/*` receive no version-update PR and other npm minor/patch updates are grouped.
+  - Given a manual dispatch of the bump workflow where a newer Backstage release exists, then a draft PR is opened from a `chore/` branch with `backstage.json` updated.
+  - Given `scripts/local-check.sh` in full mode, then it runs `yarn npm audit --all --recursive --environment production` and reports its result.
   - Workflows pinned by SHA, least permissions, timeouts.
-  - ADR 0006 amended with what was verified.
-- **Out of scope:** Renovate; automatic merge of upgrade PRs.
+  - `SECURITY.md` says where CVEs of dependencies surface and how they are fixed.
+- **Out of scope:** Renovate; automatic merge of upgrade PRs; a second scheduled audit workflow (the harness Trivy job is the regular check).
 
 ### LOT-004: Contracts: `spaces` and `desired-state` schemas (Zod → JSON Schema), examples, conformance tests ★
 
 - **Labels:** `type: feature` · `priority: high` · `difficulty: medium` (strong tier, reviewed by frontier) · `area: schemas`
-- **Depends on:** LOT-001  ·  **Unblocks:** LOT-009, LOT-017, LOT-018, LOT-025
+- **Depends on:** LOT-001  ·  **Unblocks:** LOT-009, LOT-033, LOT-017, LOT-018, LOT-022, LOT-025
 - **ADR:** [0002](adr/0002-contracts-first-schemas.md), [0004](adr/0004-drift-and-dormancy-engine.md), [0005](adr/0005-entity-model-and-annotations.md)
 - **Scope:** The two public contracts, authored in Zod, generated to JSON Schema draft 2020-12 and committed; `schemaVersion` handling; cross-field refinements; valid and invalid examples; `schemas:generate` / `schemas:check`; a tolerant reader (`parseSpaces`, `parseDesiredState`) returning typed data or a list of located errors.
 - **Touches:** `plugins/apigee-explorer-common/src/contracts/`, `schemas/spaces.schema.json`, `schemas/desired-state.schema.json`, `schemas/examples/`, `schemas/README.md`
 - **Definition of done:**
   - Given every file in `schemas/examples/valid/`, when validated with the Zod schema and with an independent JSON Schema validator against the committed schema, then both accept it.
-  - Given every file in `schemas/examples/invalid/` (one per rule), then both reject it, and the Zod error names the expected path.
+  - Given every file in `schemas/examples/invalid/schema/` (one per structural rule), then both validators reject it, and the Zod error names the expected path.
+  - Given every file in `schemas/examples/invalid/semantic/` (one per cross-field rule of ADR 0002 §7: duplicate Space id, environment listed twice), then the JSON Schema validator accepts it and the Zod reader rejects it with both paths; `schemas/README.md` lists these rules as "not expressible in JSON Schema, enforced by the CLI".
+  - Given a document where one proxy is named in two Spaces, then the reader accepts it (the conflict is the resolver's to report).
   - Given a change to a Zod contract without regenerating, when `yarn schemas:check` runs, then it exits 1 and prints the diff.
   - Given a document with `schemaVersion` `1.9` and an unknown optional property, when the reader parses it, then it succeeds with a warning; with `2.0` it fails with the supported-versions message.
   - Given each generated schema, then it has `$schema` (2020-12), `$id` containing `/v1/`, `title`, and a `description` on every property.
@@ -213,7 +224,7 @@ backend or UI lot; UI lots depend on the API lot that feeds them; documentation 
 ### LOT-006: Plugin configuration: `config.d.ts`, validated reader, `templates/app-config.example.yaml`
 
 - **Labels:** `type: feature` · `priority: high` · `difficulty: easy` (solid tier, reviewed by strong) · `area: backend` · `area: templates`
-- **Depends on:** LOT-001  ·  **Unblocks:** LOT-008, LOT-017, LOT-022, LOT-028
+- **Depends on:** LOT-001  ·  **Unblocks:** LOT-008, LOT-033, LOT-034, LOT-017, LOT-022, LOT-028
 - **ADR:** [0003](adr/0003-apigee-data-access.md), [0004](adr/0004-drift-and-dormancy-engine.md), [0005](adr/0005-entity-model-and-annotations.md)
 - **Scope:** The `apigeeExplorer` configuration: organisations and ordered environments, sources (`spaces`, `desiredState`), schedules, rate limits, dormancy windows / rules / exceptions, link templates, demo flag. A reader that validates and returns typed config or precise errors. The example file, fully commented.
 - **Touches:** `plugins/apigee-explorer-backend/config.d.ts`, `plugins/apigee-explorer-common/src/config/`, `templates/app-config.example.yaml`
@@ -240,6 +251,7 @@ backend or UI lot; UI lots depend on the API lot that feeds them; documentation 
   - Given a stub answering 429 twice then 200, then the call succeeds after two retries; answering 429 three times, it fails with the typed error.
   - Given a limit of N calls per minute and 3N queued calls (fake timers), then no window of one minute sees more than N requests.
   - Given logs captured during an auth failure, then no header or token value appears.
+  - Given fixtures where `deployments.list` references a proxy absent from `apis.list`, then the snapshot has `coverage: partial` and lists that proxy under `unlisted`; with consistent fixtures, `coverage: complete`.
   - ADR 0003 open question (deployments listing) answered in a dated amendment.
   - No live GCP call in CI.
 - **Out of scope:** Analytics (LOT-021); persistence (LOT-008); native Spaces.
@@ -263,7 +275,7 @@ backend or UI lot; UI lots depend on the API lot that feeds them; documentation 
 ### LOT-009: Spaces resolver (pure)
 
 - **Labels:** `type: feature` · `priority: high` · `difficulty: easy` (solid tier, reviewed by strong) · `area: schemas`
-- **Depends on:** LOT-004, LOT-005  ·  **Unblocks:** LOT-011
+- **Depends on:** LOT-004, LOT-005  ·  **Unblocks:** LOT-034, LOT-011
 - **ADR:** [0004](adr/0004-drift-and-dormancy-engine.md), [0005](adr/0005-entity-model-and-annotations.md)
 - **Scope:** `resolveSpaces(spaces, proxyNames, annotations)`: explicit names, glob patterns, annotation source, precedence, conflicts and `unassigned`.
 - **Touches:** `plugins/apigee-explorer-common/src/engine/spaces.ts`
@@ -290,15 +302,50 @@ backend or UI lot; UI lots depend on the API lot that feeds them; documentation 
   - DTO types exported for backend and frontend.
 - **Out of scope:** Drift and usage columns (LOT-019, LOT-023).
 
+### LOT-033: Spaces file loader (file, URL) and shared document source ★
+
+- **Labels:** `type: feature` · `priority: high` · `difficulty: medium` (strong tier, reviewed by frontier) · `area: backend`
+- **Depends on:** LOT-004, LOT-006  ·  **Unblocks:** LOT-011, LOT-012, LOT-016, LOT-017, LOT-023
+- **ADR:** [0002](adr/0002-contracts-first-schemas.md), [0005](adr/0005-entity-model-and-annotations.md)
+- **Scope:** A `DocumentSource` that loads a JSON contract from a local path or a URL through Backstage's URL reader (so the adopter's SCM integrations and their credentials apply), validates it with LOT-004, keeps the last valid document with its fetch time and status; its first user: `spaces.json`, refreshed on a schedule.
+- **Touches:** `plugins/apigee-explorer-backend/src/sources/documentSource.ts`, `plugins/apigee-explorer-backend/src/sources/spaces.ts`
+- **Definition of done:**
+  - Given a valid file then an invalid update, then the source still serves the first with `status: invalid-update` and the errors.
+  - Given a URL on a host with no integration and not allow-listed, then the load is refused and the test's HTTP stub received no request.
+  - Given a response larger than the bound (streamed stub), then reading stops at the bound and the status is `too-large`.
+  - Given a local path outside the configured base directory (`../`), then it is refused.
+  - Given the example `spaces.json`, when the scheduled refresh runs in a test backend, then `getSpaces()` returns the parsed document with `fetchedAt`.
+  - `templates/app-config.example.yaml` shows both source forms.
+  - The exact URL reader service and its integration behaviour cited from the Backstage docs in the PR.
+- **Out of scope:** The desired state (LOT-017); native bucket clients (URL reader integrations only).
+
+### LOT-034: Annotation source: Spaces and proxy links read from the catalog ★
+
+- **Labels:** `type: feature` · `priority: high` · `difficulty: medium` (strong tier, reviewed by frontier) · `area: backend`
+- **Depends on:** LOT-006, LOT-009  ·  **Unblocks:** LOT-011
+- **ADR:** [0005](adr/0005-entity-model-and-annotations.md)
+- **Scope:** Reads from the catalog the entities carrying the `apigee.googleapis.com/` annotations (Systems with `…/space`, entities with `…/proxy-name` and `…/lifecycle-exception`) and turns them into the `annotations` input of `resolveSpaces`: annotation-only adoption works with no `spaces.json`.
+- **Touches:** `plugins/apigee-explorer-backend/src/sources/catalogAnnotations.ts`
+- **Definition of done:**
+  - Given a test catalog with a `System` annotated `…/space: payments` and two member Components annotated `…/proxy-name`, and no `spaces.json`, when the source refreshes, then `resolveSpaces` yields Space `payments` with those proxies.
+  - Given the same catalog plus a `spaces.json` assigning one of those proxies elsewhere, then `spaces.json` wins for that proxy (ADR 0005 §1).
+  - Given entities emitted by the project's own provider, then they are not used as a source.
+  - Given the catalog stub failing, then the previous result is served with `stale: true`.
+  - Given the request sent to the catalog stub, then it carries a filter on the annotation keys and a page size.
+  - ADR 0005 amended (dated) with the catalog API used and its source URL.
+- **Out of scope:** Writing annotations; emitting entities (LOT-016).
+
 ### LOT-011: Backend plugin: wiring and REST API (spaces, matrix, proxy detail, status) ★
 
 - **Labels:** `type: feature` · `priority: high` · `difficulty: medium` (strong tier, reviewed by frontier) · `area: backend`
-- **Depends on:** LOT-008, LOT-009, LOT-010  ·  **Unblocks:** LOT-012, LOT-013, LOT-016, LOT-019, LOT-023
+- **Depends on:** LOT-008, LOT-009, LOT-010, LOT-033, LOT-034  ·  **Unblocks:** LOT-012, LOT-013, LOT-016, LOT-019, LOT-023
 - **ADR:** [0001](adr/0001-architecture-and-package-layout.md), [0003](adr/0003-apigee-data-access.md), [0005](adr/0005-entity-model-and-annotations.md)
-- **Scope:** `createBackendPlugin` wiring (config, logger, database, scheduler, httpRouter, httpAuth, permissions); routes `GET /status`, `/spaces`, `/spaces/:id/matrix`, `/proxies/:name`, `/inventory` (service-to-service, for the catalog module); input validation; a read permission `apigee-explorer.read`.
+- **Scope:** `createBackendPlugin` wiring (config, logger, database, scheduler, httpRouter, httpAuth, permissions, the spaces source of LOT-033 and the annotation source of LOT-034, both feeding `resolveSpaces`); routes `GET /status`, `/spaces`, `/spaces/:id/matrix`, `/proxies/:name`, `/inventory` (service-to-service, for the catalog module); input validation; a read permission `apigee-explorer.read`.
 - **Touches:** `plugins/apigee-explorer-backend/src/plugin.ts`, `plugins/apigee-explorer-backend/src/router.ts`, `plugins/apigee-explorer-backend/src/service/`, `plugins/apigee-explorer-common/src/permissions.ts`
 - **Definition of done:**
   - Given a seeded store, when `GET /spaces/:id/matrix` is called with user credentials, then the body equals the DTO built by LOT-010 for that Space, with `collectedAt`.
+  - Given no `spaces.json` and a catalog with an annotated `System` and member entities (LOT-034 stub), then `GET /spaces` lists that Space and its matrix contains the annotated proxies.
+  - Given a `spaces.json` source (LOT-033 stub) and no annotation, then `GET /spaces` lists the Spaces of the file; `/status` reports the state of both sources.
   - Given no credentials, then every route answers 401.
   - Given a permission policy that denies `apigee-explorer.read`, then data routes answer 403.
   - Given `/inventory` called with a user token, then 403; with a plugin-to-plugin token from the catalog plugin, then 200.
@@ -310,7 +357,7 @@ backend or UI lot; UI lots depend on the API lot that feeds them; documentation 
 ### LOT-012: Demo mode: fixture-backed client and local dev entry, no GCP needed
 
 - **Labels:** `type: feature` · `priority: high` · `difficulty: easy` (solid tier, reviewed by strong) · `area: backend` · `area: frontend`
-- **Depends on:** LOT-011  ·  **Unblocks:** LOT-014, LOT-028, LOT-030
+- **Depends on:** LOT-011, LOT-013, LOT-033  ·  **Unblocks:** LOT-014, LOT-028, LOT-030
 - **ADR:** [0001](adr/0001-architecture-and-package-layout.md), [0003](adr/0003-apigee-data-access.md)
 - **Scope:** `apigeeExplorer.demo: true` replaces the HTTP clients by ones reading `fixtures/`; `yarn dev` starts backend and frontend dev entries showing the synthetic organisation with example `spaces.json` and `desired-state.json`.
 - **Touches:** `plugins/apigee-explorer-backend/src/apigee/demo.ts`, `plugins/apigee-explorer-backend/dev/`, `plugins/apigee-explorer/dev/`, `fixtures/`, `README.md` (Quick start)
@@ -325,12 +372,13 @@ backend or UI lot; UI lots depend on the API lot that feeds them; documentation 
 ### LOT-013: Frontend scaffold: plugin, API client, both frontend systems ★
 
 - **Labels:** `type: feature` · `priority: high` · `difficulty: easy` (solid tier, reviewed by strong) · `area: frontend`
-- **Depends on:** LOT-011  ·  **Unblocks:** LOT-014, LOT-015
+- **Depends on:** LOT-011  ·  **Unblocks:** LOT-012, LOT-014, LOT-015
 - **ADR:** [0001](adr/0001-architecture-and-package-layout.md), [0005](adr/0005-entity-model-and-annotations.md)
 - **Scope:** `ApigeeExplorerApi` ref and client (discovery + fetch APIs, typed with the DTOs of `-common`); the new-frontend-system plugin with an entity content and an entity card extension (empty shells), entity filters based on the annotations of ADR 0005; the legacy exports `EntityApigeeExplorerContent`, `EntityApigeeExplorerCard`, `isApigeeExplorerAvailable`.
 - **Touches:** `plugins/apigee-explorer/src/plugin.ts`, `plugins/apigee-explorer/src/api/`, `plugins/apigee-explorer/src/alpha.tsx`, `plugins/apigee-explorer/src/index.ts`
 - **Definition of done:**
-  - Given a `System` with `apigee.googleapis.com/space`, when rendered in a new-frontend-system test app, then the tab is present; without the annotation, absent.
+  - Given a `System` with `apigee.googleapis.com/space`, when rendered in a new-frontend-system test app, then the tab is present, whether its proxies come from `spaces.json` or from member entities carrying `…/proxy-name` (annotation-only mode, ADR 0005 §2); a `System` without the annotation has no tab.
+  - Given an `API`, `Component` or `Resource` with `…/proxy-name`, then the card is offered; without it, not.
   - Given the legacy component mounted in a legacy `EntityLayout` test, then it renders the same shell.
   - Given a mocked 403, then the no-access state is shown.
   - Given the API client and a mocked fetch, then each method calls the documented route and returns the typed DTO.
@@ -355,24 +403,26 @@ backend or UI lot; UI lots depend on the API lot that feeds them; documentation 
   - Watch points / not tested: visual check in a real Backstage app (LOT-030).
 - **Out of scope:** Drift and usage badges; editing anything.
 
-### LOT-015: Entity card and action links (console, IaC source, owner)
+### LOT-015: Entity card and action links (console, owner)
 
-- **Labels:** `type: feature` · `priority: medium` · `difficulty: easy` (solid tier, reviewed by strong) · `area: frontend`
-- **Depends on:** LOT-013  ·  **Unblocks:** none
+- **Labels:** `type: feature` · `priority: medium` · `difficulty: medium` (strong tier, reviewed by frontier) · `area: frontend`
+- **Depends on:** LOT-013  ·  **Unblocks:** LOT-020, LOT-024, LOT-032
 - **ADR:** [0005](adr/0005-entity-model-and-annotations.md)
-- **Scope:** The card on `API` / `Component` / `Resource` entities carrying `apigee.googleapis.com/proxy-name`: deployment summary per environment, and action links built from the configured URL templates (Apigee console, IaC source, owner entity). A pure `buildLinks()` helper in `-common`.
+- **Scope:** The card on `API` / `Component` / `Resource` entities carrying `apigee.googleapis.com/proxy-name`: deployment summary per environment, and action links built from the configured URL templates (Apigee console) and to the owner entity. A pure `buildLinks()` helper in `-common`, with strict template validation. The "IaC source" link and the drift / usage lines of the card arrive with LOT-020 and LOT-024.
 - **Touches:** `plugins/apigee-explorer/src/components/ProxyCard/`, `plugins/apigee-explorer-common/src/links.ts`
 - **Definition of done:**
   - Given a template and values containing `/`, `?` and spaces, then `buildLinks()` returns a correctly encoded URL (table-driven).
   - Given a `javascript:` or `http:` template, then config validation rejects it.
   - Given an entity annotated with two proxies, one unknown, then the card shows one summary and one not-found line.
+  - Given a template with a placeholder in the host (`https://{organization}.example.com/…`) or in the scheme, then config validation rejects it.
+  - Given a value containing `"`, `<` or a newline, then the rendered `href` is still a single well-formed `https:` URL (property test).
   - ADR 0005 amended with the console URL patterns verified by a maintainer on a real console (or the statement that none ships by default).
-- **Out of scope:** Drift/usage details in the card (added by LOT-020, LOT-024).
+- **Out of scope:** The IaC source link and drift details (LOT-020); usage details (LOT-024).
 
 ### LOT-016: Catalog module: optional EntityProvider (System per Space, Resource per proxy)
 
 - **Labels:** `type: feature` · `priority: medium` · `difficulty: medium` (strong tier, reviewed by frontier) · `area: backend`
-- **Depends on:** LOT-011, DEC-4  ·  **Unblocks:** LOT-028, LOT-030
+- **Depends on:** LOT-011, LOT-033, DEC-4  ·  **Unblocks:** LOT-028, LOT-030
 - **ADR:** [0001](adr/0001-architecture-and-package-layout.md), [0005](adr/0005-entity-model-and-annotations.md)
 - **Scope:** `catalogModuleApigeeExplorer`: an `EntityProvider` that reads `/inventory` from the backend plugin with a plugin-to-plugin token and applies a `full` mutation per organisation, on a schedule.
 - **Touches:** `plugins/catalog-backend-module-apigee-explorer`
@@ -387,19 +437,20 @@ backend or UI lot; UI lots depend on the API lot that feeds them; documentation 
 
 ## M2 IaC drift
 
-### LOT-017: Desired-state and spaces file loader (file, URL), with staleness
+### LOT-017: Desired-state loader, with staleness
 
-- **Labels:** `type: feature` · `priority: high` · `difficulty: easy` (solid tier, reviewed by strong) · `area: backend`
-- **Depends on:** LOT-004, LOT-006  ·  **Unblocks:** LOT-019
+- **Labels:** `type: feature` · `priority: high` · `difficulty: medium` (strong tier, reviewed by frontier) · `area: backend`
+- **Depends on:** LOT-004, LOT-006, LOT-033  ·  **Unblocks:** LOT-019
 - **ADR:** [0002](adr/0002-contracts-first-schemas.md), [0004](adr/0004-drift-and-dormancy-engine.md)
-- **Scope:** Loads `spaces.json` and `desired-state.json` from a local path or a URL through Backstage's URL reader (so the adopter's SCM integrations and their credentials apply), validates with LOT-004, caches the last valid document with its `generatedAt` and fetch time.
-- **Touches:** `plugins/apigee-explorer-backend/src/sources/`
+- **Scope:** Loads `desired-state.json` with the `DocumentSource` of LOT-033 (file or URL), validates with LOT-004, and adds what drift needs: `generatedAt` age against `maxDesiredAgeHours`, the declared coverage, one document per configured organisation.
+- **Touches:** `plugins/apigee-explorer-backend/src/sources/desiredState.ts`
 - **Definition of done:**
-  - Given a valid file then an invalid update, then the loader still serves the first with `status: invalid-update` and the errors.
   - Given `generatedAt` older than `maxDesiredAgeHours`, then the loader reports `stale`.
-  - Given a URL on a host with no integration and not allow-listed, then the load is refused before any request.
-  - `templates/app-config.example.yaml` shows both source forms.
-- **Out of scope:** GCS/S3 native clients (URL reader integrations only).
+  - Given a document larger than the size bound, then it is rejected with `too-large` and the previous valid document is still served.
+  - Given a document for another organisation, then it is rejected and the error names both.
+  - Given a valid file then an invalid update, then the first is still served with `status: invalid-update`.
+  - `templates/app-config.example.yaml` shows the desired-state source.
+- **Out of scope:** Computing drift (LOT-018, LOT-019).
 
 ### LOT-018: Drift engine (pure) ★
 
@@ -414,6 +465,7 @@ backend or UI lot; UI lots depend on the API lot that feeds them; documentation 
   - Given desired == observed, then every finding is `in-sync`.
   - Given a desired proxy without `revision`, then a revision difference is not a `changed` finding.
   - Given a stale desired state, then every finding is `unknown` with reason `desired-state-stale`.
+  - Given a snapshot with `coverage: partial`, then no finding of kind `missing` exists for proxies (property test).
   - Pure: no I/O, no clock (`now` is an argument).
   - Each test seen red first, listed under "Verified" in the PR.
 - **Out of scope:** Fetching anything; UI.
@@ -432,17 +484,18 @@ backend or UI lot; UI lots depend on the API lot that feeds them; documentation 
   - OpenAPI updated.
 - **Out of scope:** UI.
 
-### LOT-020: Drift UI: badges, detail panel, filter
+### LOT-020: Drift UI: badges, detail panel, filter, IaC source link, card summary
 
 - **Labels:** `type: feature` · `priority: medium` · `difficulty: easy` (solid tier, reviewed by strong) · `area: frontend`
-- **Depends on:** LOT-014, LOT-019  ·  **Unblocks:** LOT-032
+- **Depends on:** LOT-014, LOT-015, LOT-019  ·  **Unblocks:** LOT-032
 - **ADR:** [0004](adr/0004-drift-and-dormancy-engine.md)
-- **Scope:** Drift badge per matrix cell and per row, a detail panel (expected vs actual, link to the IaC source), filter "only drifted", a Space summary line, and the `unknown` state explained (stale desired state, outside coverage).
-- **Touches:** `plugins/apigee-explorer/src/components/Drift/`
+- **Scope:** Drift badge per matrix cell and per row, a detail panel (expected vs actual, link to the IaC source), filter "only drifted", a Space summary line, and the `unknown` state explained (stale desired state, outside coverage). The entity card (LOT-015) gains a drift line per environment and the "IaC source" action link.
+- **Touches:** `plugins/apigee-explorer/src/components/Drift/`, `plugins/apigee-explorer/src/components/ProxyCard/`
 - **Definition of done:**
   - Given the demo dataset, then each finding kind renders its badge and the panel shows expected/actual.
   - Given the filter on, then only rows with `missing`, `unmanaged` or `changed` remain.
   - Given a finding with `sourceUrl`, then the "IaC source" link points to it.
+  - Given the card of a proxy with a `changed` finding carrying `sourceUrl`, then the card shows the drift line and the "IaC source" link; with no desired state configured, neither is rendered.
   - README screenshot updated.
   - Axe check in component tests.
 - **Out of scope:** Fixing drift from the UI.
@@ -467,7 +520,7 @@ backend or UI lot; UI lots depend on the API lot that feeds them; documentation 
 ### LOT-022: Dormancy engine (pure): windows, rules, exceptions ★
 
 - **Labels:** `type: feature` · `priority: high` · `difficulty: medium` (strong tier, reviewed by frontier) · `area: schemas`
-- **Depends on:** LOT-005, LOT-006, DEC-2  ·  **Unblocks:** LOT-023
+- **Depends on:** LOT-004, LOT-005, LOT-006, DEC-2  ·  **Unblocks:** LOT-023
 - **ADR:** [0004](adr/0004-drift-and-dormancy-engine.md)
 - **Scope:** `classifyUsage(deployments, usage, lastSeen, rules, exceptions, now)` → per `(environment, proxy)`: requests / errors / error rate per window, `lastCallDate`, status (`active`, a rule id, `exempt`, `unknown`), the rule and exception applied, `dataCoverageDays`.
 - **Touches:** `plugins/apigee-explorer-common/src/engine/usage.ts`
@@ -484,7 +537,7 @@ backend or UI lot; UI lots depend on the API lot that feeds them; documentation 
 ### LOT-023: Usage in the backend: scheduled collection, last-seen persistence, API
 
 - **Labels:** `type: feature` · `priority: high` · `difficulty: medium` (strong tier, reviewed by frontier) · `area: backend`
-- **Depends on:** LOT-011, LOT-021, LOT-022  ·  **Unblocks:** LOT-024
+- **Depends on:** LOT-011, LOT-021, LOT-022, LOT-033  ·  **Unblocks:** LOT-024
 - **ADR:** [0003](adr/0003-apigee-data-access.md), [0004](adr/0004-drift-and-dormancy-engine.md)
 - **Scope:** The `usage` task (default every 6 hours): collect, upsert daily buckets, maintain `last_seen` per (organisation, environment, proxy) beyond the 92-day window, run the engine, store verdicts; routes `GET /spaces/:id/usage` and `GET /usage/candidates` (clean-up candidates across Spaces, paginated).
 - **Touches:** `plugins/apigee-explorer-backend/src/collectors/usage.ts`, `plugins/apigee-explorer-backend/migrations/`, `plugins/apigee-explorer-backend/src/router.ts`
@@ -497,17 +550,18 @@ backend or UI lot; UI lots depend on the API lot that feeds them; documentation 
   - Data retention documented.
 - **Out of scope:** UI; notifications.
 
-### LOT-024: Dormancy UI: usage badges, clean-up candidates view, CSV export
+### LOT-024: Dormancy UI: usage badges, clean-up candidates view, CSV export, card summary
 
 - **Labels:** `type: feature` · `priority: medium` · `difficulty: easy` (solid tier, reviewed by strong) · `area: frontend`
-- **Depends on:** LOT-014, LOT-023  ·  **Unblocks:** LOT-032
+- **Depends on:** LOT-014, LOT-015, LOT-023  ·  **Unblocks:** LOT-032
 - **ADR:** [0004](adr/0004-drift-and-dormancy-engine.md)
-- **Scope:** Usage badge per cell (status, requests 7/30/90, last call date, error rate), the evidence panel (rule, windows, data coverage, exception), a "Clean-up candidates" view per Space with CSV export and the action links.
-- **Touches:** `plugins/apigee-explorer/src/components/Usage/`
+- **Scope:** Usage badge per cell (status, requests 7/30/90, last call date, error rate), the evidence panel (rule, windows, data coverage, exception), a "Clean-up candidates" view per Space with CSV export and the action links. The entity card (LOT-015) gains the usage status and last call date per environment.
+- **Touches:** `plugins/apigee-explorer/src/components/Usage/`, `plugins/apigee-explorer/src/components/ProxyCard/`
 - **Definition of done:**
   - Given the demo dataset, then each status renders and the panel shows the evidence returned by the API.
   - Given the candidates view, then only statuses from rules with severity ≥ the selected one are listed, sorted by last call date.
   - Given a proxy named `=cmd`, then the CSV cell is escaped.
+  - Given the card of a proxy whose verdict is `dead` in prod and `unknown` in dev, then the card shows both, `unknown` with its reason.
   - README screenshot updated.
   - Axe check in component tests.
 - **Out of scope:** Bulk actions on Apigee.
@@ -517,7 +571,7 @@ backend or UI lot; UI lots depend on the API lot that feeds them; documentation 
 ### LOT-025: Contract validation CLI for adopters' CI
 
 - **Labels:** `type: feature` · `priority: high` · `difficulty: easy` (solid tier, reviewed by strong) · `area: schemas` · `area: templates`
-- **Depends on:** LOT-004  ·  **Unblocks:** LOT-026
+- **Depends on:** LOT-004  ·  **Unblocks:** LOT-026, LOT-035
 - **ADR:** [0002](adr/0002-contracts-first-schemas.md)
 - **Scope:** `apigee-explorer-validate <spaces|desired-state> <file>`: validates with the same Zod contracts as the plugin (including cross-field rules), prints located errors, exit codes 0 / 1 (invalid) / 2 (usage or unreadable); `--format json` for machines.
 - **Touches:** `plugins/apigee-explorer-common/src/cli/`, `plugins/apigee-explorer-common/package.json` (bin)
@@ -530,22 +584,39 @@ backend or UI lot; UI lots depend on the API lot that feeds them; documentation 
 
 ### LOT-026: GitHub Actions templates: `sync-spaces.yml`, `export-iac-state.yml`
 
-- **Labels:** `type: feature` · `priority: high` · `difficulty: easy` (solid tier, reviewed by strong) · `area: templates`
+- **Labels:** `type: feature` · `priority: high` · `difficulty: medium` (strong tier, reviewed by frontier) · `area: templates`
 - **Depends on:** LOT-025  ·  **Unblocks:** LOT-028
 - **ADR:** [0002](adr/0002-contracts-first-schemas.md), [0003](adr/0003-apigee-data-access.md)
-- **Scope:** Two workflow templates an adopter copies: produce `spaces.json` (from a source of truth the adopter names) and `desired-state.json` (from Terraform state/plan JSON or Pulumi stack export, through a clearly marked adapter step), validate with the CLI, publish (commit to a repository path, or upload to a bucket). Worked examples with sample IaC outputs and the transformation scripts.
-- **Touches:** `templates/github-actions/sync-spaces.yml`, `templates/github-actions/export-iac-state.yml`, `templates/github-actions/README.md`, `templates/examples/`
+- **Scope:** Two workflow templates an adopter copies: produce `spaces.json` and `desired-state.json` through a clearly marked adapter step, validate with the CLI, publish (commit to a repository path, or upload to a bucket with Workload Identity Federation). The adapters themselves are worked examples in LOT-035.
+- **Touches:** `templates/github-actions/sync-spaces.yml`, `templates/github-actions/export-iac-state.yml`, `templates/github-actions/README.md`
 - **Definition of done:**
   - Given the templates, when `actionlint` and `zizmor` run in CI, then both pass.
-  - Given the worked Terraform example (sample `terraform show -json` output committed as a fixture), when the example transformation runs, then the result validates with the CLI and equals the expected `desired-state.json`.
+  - Given the templates with the adapter step replaced by a stub that writes the example files (test harness in this repository), when the validation and no-change steps run, then valid files pass, an invalid file fails before the publish step, and an unchanged file publishes nothing.
   - Given a template, then it has `permissions` minimal per job, pinned actions, a timeout, and no secret other than OIDC.
+  - Given `zizmor`, then no template interpolates `github.event.*` or other untrusted context into a `run:` script.
   - `templates/github-actions/README.md`: inputs, outputs, where to adapt.
   - CodeRabbit path instruction for templates respected.
-- **Out of scope:** Templates for other CI systems (documented as a contribution path).
+- **Out of scope:** The Terraform / Pulumi adapters (LOT-035); templates for other CI systems (documented as a contribution path).
+
+### LOT-035: Worked IaC adapters: Terraform and Pulumi examples to `desired-state.json`
+
+- **Labels:** `type: feature` · `priority: medium` · `difficulty: easy` (solid tier, reviewed by strong) · `area: templates`
+- **Depends on:** LOT-025  ·  **Unblocks:** LOT-028
+- **ADR:** [0002](adr/0002-contracts-first-schemas.md), [0004](adr/0004-drift-and-dormancy-engine.md)
+- **Scope:** Two worked adapter scripts with committed sample inputs and expected outputs: `terraform show -json` output → `desired-state.json`, Pulumi stack export → `desired-state.json`; a sample adopter repository layout (Terraform + GitHub Actions) used by the dry run of LOT-028; how to write an adapter for another tool.
+- **Touches:** `templates/examples/terraform/`, `templates/examples/pulumi/`, `templates/examples/sample-adopter-repo/`, `templates/examples/README.md`
+- **Definition of done:**
+  - Given the committed Terraform sample input, when the adapter runs, then the output validates with the CLI and equals the committed expected `desired-state.json`.
+  - Given the committed Pulumi sample input, then the same holds.
+  - Given an input containing an unknown resource type, then the output omits it, `coverage` excludes its kind, and a warning names it.
+  - Given the sample adopter repository, then `actionlint` passes on its workflows.
+  - `templates/examples/README.md`: how to write an adapter, with the contract fields that matter.
+  - Sources of the provider resource names cited.
+- **Out of scope:** Supporting every IaC tool; running Terraform or Pulumi in this repository's CI.
 
 ### LOT-027: `docs/iam-permissions.md`: minimal read-only permissions, checked against the client
 
-- **Labels:** `type: docs` · `priority: high` · `difficulty: easy` (solid tier, reviewed by strong) · `area: docs` · `area: backend`
+- **Labels:** `type: docs` · `priority: high` · `difficulty: medium` (strong tier, reviewed by frontier) · `area: docs` · `area: backend`
 - **Depends on:** LOT-007, LOT-021  ·  **Unblocks:** LOT-028
 - **ADR:** [0003](adr/0003-apigee-data-access.md)
 - **Scope:** The exact list of IAM permissions the plugin needs, per method with its reference URL; a custom role definition (YAML) and the `gcloud` commands; the simple alternative (`roles/apigee.readOnlyAdmin` + what it over-grants); identity options (workload identity, attached service account, WIF). A test ties the document to the client's method allow-list.
@@ -554,13 +625,14 @@ backend or UI lot; UI lots depend on the API lot that feeds them; documentation 
   - Given the client's allow-list of methods, when the doc test runs, then every method has exactly one row with a permission and a source URL, and the custom-role YAML contains exactly those permissions.
   - Given the document, then it states that no `keyvaluemapentries` permission is needed and that `roles/apigee.readOnlyAdmin` includes them.
   - Given `doc-links.py`, then every URL resolves.
+  - Given the document, then it states that roles must be granted at project/organisation level (not on individual Apigee Spaces), quotes the `apis.list` caveat with its URL, and gives a verification command sequence whose expected output is `coverage: complete`.
   - ADR 0003 open questions on permissions answered in a dated amendment.
 - **Out of scope:** Terraform module for the role (example snippet only).
 
 ### LOT-028: `HOW_TO_INTEGRATE.md` and agent entry files: hardening and dry run ★
 
 - **Labels:** `type: docs` · `priority: high` · `difficulty: medium` (strong tier, reviewed by frontier) · `area: docs`
-- **Depends on:** LOT-006, LOT-012, LOT-016, LOT-026, LOT-027  ·  **Unblocks:** LOT-031, LOT-032
+- **Depends on:** LOT-006, LOT-012, LOT-016, LOT-026, LOT-027, LOT-035  ·  **Unblocks:** LOT-031, LOT-032
 - **ADR:** [0001](adr/0001-architecture-and-package-layout.md), [0002](adr/0002-contracts-first-schemas.md), [0003](adr/0003-apigee-data-access.md), [0005](adr/0005-entity-model-and-annotations.md)
 - **Scope:** Make the integration guide executable by a coding agent in an unknown company: inspect the target infrastructure (which IaC, where Apigee is declared, which CI), choose the Spaces source, generate the two workflows from the templates, create the read-only identity, configure Backstage (both frontend systems, backend, optional catalog module), verify with demo mode then real data. A checklist with a verification command per step, and explicit stop conditions.
 - **Touches:** `HOW_TO_INTEGRATE.md`, `AGENTS.md` (project section), `CLAUDE.md` (project sections), `.cursorrules`, `.github/copilot-instructions.md`
@@ -620,7 +692,7 @@ backend or UI lot; UI lots depend on the API lot that feeds them; documentation 
 ### LOT-032: Release 0.1.0
 
 - **Labels:** `type: chore` · `priority: medium` · `difficulty: easy` (solid tier, reviewed by strong) · `area: docs` · `area: ci`
-- **Depends on:** LOT-020, LOT-024, LOT-028, LOT-029, LOT-030  ·  **Unblocks:** none
+- **Depends on:** LOT-003, LOT-015, LOT-020, LOT-024, LOT-028, LOT-029, LOT-030  ·  **Unblocks:** none
 - **ADR:** [0006](adr/0006-dependency-and-upgrade-policy.md)
 - **Scope:** Final pass: README (badges, screenshots, quick start, compatibility), architecture diagram true to what shipped, changelog, security policy check, then the version PR and the publication of the four packages, tag and GitHub release.
 - **Touches:** `README.md`, `plugins/*/CHANGELOG.md`, `docs/diagrams/architecture.*`
@@ -640,6 +712,7 @@ backend or UI lot; UI lots depend on the API lot that feeds them; documentation 
 | DEC-2 | For 0.1.0, is the unit of the matrix and of dormancy the API proxy per environment (proposed), or must it go down to the base path or to individual paths? | [0004](adr/0004-drift-and-dormancy-engine.md) | Proxy per environment in 0.1.0, base path as a later lot (proposed). | LOT-021, LOT-022 |
 | DEC-3 | Should the plugin also read Apigee's native Spaces (`ApiProxy.space`) as a third source of Spaces, next to `spaces.json` and catalog annotations? | [0005](adr/0005-entity-model-and-annotations.md) | Not in 0.1.0 (proposed). | nothing |
 | DEC-4 | When the optional provider creates catalog entities for proxies, should they be `Resource` entities of type `apigee-api-proxy` (proposed), or `API` entities? | [0005](adr/0005-entity-model-and-annotations.md) | `Resource` of type `apigee-api-proxy` (proposed). | LOT-016 |
+| DEC-5 | Do you accept (a) four published packages instead of the two named in the brief: frontend, backend, `-common`, and a separate optional catalog module for the EntityProvider; and (b) the annotation prefix `apigee.googleapis.com/` instead of the `apigee.cloud.google.com/…` example of the brief? | [0001](adr/0001-architecture-and-package-layout.md) | Four packages and `apigee.googleapis.com/` (proposed, ADR 0001 and ADR 0005). | LOT-001 |
 
 ## Common definition of done
 
