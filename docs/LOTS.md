@@ -126,7 +126,7 @@ backend or UI lot; UI lots depend on the API lot that feeds them; documentation 
 | LOT-018 ★ | Drift engine (pure) | M2 | schemas | feature | high | medium (strong → frontier) | LOT-004, LOT-005 | #… |
 | LOT-019 | Drift in the backend: scheduled evaluation, storage, API | M2 | backend | feature | high | easy (solid → strong) | LOT-011, LOT-017, LOT-018 | #… |
 | LOT-020 | Drift UI: deviations first, red badges, counts, detail panel, IaC source link, card summary | M2 | frontend | feature | medium | easy (solid → strong) | LOT-014, LOT-015, LOT-019 | #… |
-| LOT-037 | Refresh now: authenticated trigger endpoint (backend) | M2 | backend | feature | high | medium (strong → frontier) | LOT-008, LOT-011, LOT-017, LOT-033 | #… |
+| LOT-037 | Refresh now: trigger endpoint authenticated by short-lived federated tokens (backend) | M2 | backend | feature | high | medium (strong → frontier) | LOT-008, LOT-011, LOT-017, LOT-033 | #… |
 | LOT-038 | Refresh now: button in the Space tab (frontend) | M2 | frontend | feature | medium | easy (solid → strong) | LOT-014, LOT-037 | #… |
 | LOT-021 | Apigee Analytics client (`stats` API): windows, pagination, quota | M3 | backend | feature | high | medium (strong → frontier) | LOT-007, DEC-2 | #… |
 | LOT-022 ★ | Dormancy engine (pure): windows, rules, exceptions | M3 | schemas | feature | high | medium (strong → frontier) | LOT-004, LOT-005, LOT-006, DEC-2 | #… |
@@ -135,7 +135,7 @@ backend or UI lot; UI lots depend on the API lot that feeds them; documentation 
 | LOT-025 | Contract validation CLI for adopters' CI | M4 | schemas, templates | feature | high | easy (solid → strong) | LOT-004 | #… |
 | LOT-026 | GitHub Actions templates: `sync-spaces.yml`, `export-iac-state.yml` | M4 | templates | feature | high | medium (strong → frontier) | LOT-025, LOT-037 | #… |
 | LOT-035 | Worked IaC adapters: Terraform and Pulumi examples to `desired-state.json` | M4 | templates | feature | medium | easy (solid → strong) | LOT-025 | #… |
-| LOT-027 | `docs/iam-permissions.md`: minimal read-only permissions, checked against the client | M4 | docs, backend | docs | high | medium (strong → frontier) | LOT-007, LOT-021 | #… |
+| LOT-027 | `docs/iam-permissions.md`: identities and minimal permissions of the reference deployment, checked against the client | M4 | docs, backend | docs | high | medium (strong → frontier) | LOT-007, LOT-021 | #… |
 | LOT-028 ★ | `HOW_TO_INTEGRATE.md` and agent entry files: hardening and dry run | M4 | docs | docs | high | medium (strong → frontier) | LOT-006, LOT-012, LOT-016, LOT-026, LOT-027, LOT-035, LOT-037 | #… |
 | LOT-029 | Release tooling: Changesets, release workflow, npm trusted publishing | M5 | ci | chore | medium | medium (strong → frontier) | LOT-002, DEC-1 | #… |
 | LOT-030 | Install smoke test in a fresh Backstage app | M5 | ci | chore | high | medium (strong → frontier) | LOT-012, LOT-014, LOT-016 | #… |
@@ -236,7 +236,7 @@ backend or UI lot; UI lots depend on the API lot that feeds them; documentation 
 - **Labels:** `type: feature` · `priority: high` · `difficulty: easy` (solid tier, reviewed by strong) · `area: backend` · `area: templates`
 - **Depends on:** LOT-001, LOT-036  ·  **Unblocks:** LOT-008, LOT-033, LOT-034, LOT-017, LOT-022, LOT-028
 - **ADR:** [0003](adr/0003-apigee-data-access.md), [0004](adr/0004-drift-and-dormancy-engine.md), [0005](adr/0005-entity-model-and-annotations.md), [0007](adr/0007-configuration-as-code-and-genericity.md)
-- **Scope:** The `apigeeExplorer` configuration root (the only one): organisations and ordered environments, sources (`spaces`, `desiredState`), allowed fetch hosts, schedules, rate limits, API base URL, drift exclusions, refresh settings, dormancy windows / rules / exceptions, link URL templates, demo flag. Adopter values have no default; technical tunables have a neutral default (ADR 0007 §2). A reader that validates and returns typed config or precise errors. The example file, fully commented, placeholders only.
+- **Scope:** The `apigeeExplorer` configuration root (the only one): organisations and ordered environments, sources (`spaces`, `desiredState`), allowed fetch hosts, schedules, rate limits, API base URL, drift exclusions, refresh settings (enabled, minimum interval, allowed scopes, allowed caller subjects), dormancy windows / rules / exceptions, link URL templates, demo flag. Adopter values have no default; technical tunables have a neutral default (ADR 0007 §2). A reader that validates and returns typed config or precise errors. The example file, fully commented, placeholders only.
 - **Touches:** `plugins/apigee-explorer-backend/config.d.ts`, `plugins/apigee-explorer-common/src/config/`, `templates/app-config.example.yaml`
 - **Definition of done:**
   - Given `templates/app-config.example.yaml`, when loaded with the Backstage config loader and the plugin schema, then it validates and the reader returns the documented defaults.
@@ -257,10 +257,10 @@ backend or UI lot; UI lots depend on the API lot that feeds them; documentation 
 - **Scope:** A check, run in CI and in `scripts/local-check.sh`, that fails on forbidden patterns outside the allowed placeholders: GCP project ids and numbers in GCP contexts, domains other than the reserved example ones and the allow-listed documentation hosts, e-mail addresses, `*.iam.gserviceaccount.com` identities not written with placeholders, literal environment names in code paths; with a reviewed allow-list file.
 - **Touches:** `scripts/genericity-check.py`, `scripts/genericity-allowlist.txt`, `.github/workflows/ci.yml`, `scripts/local-check.sh`, `CONTRIBUTING.md`
 - **Definition of done:**
-  - Given a temporary file containing `my-team@some-project-123456.iam.gserviceaccount.com`, when the check runs, then it exits 1 naming the rule and suggesting `<service-account-email>`; with `<service-account>@<gcp-project-id>.iam.gserviceaccount.com`, it passes.
-  - Given `--project=acme-prod-1234`, `projects/123456789012` or `organizations/acme` in a workflow, doc or test, then the check fails; with `<gcp-project-id>`, `${{ inputs.project_id }}`, `${{ vars.GCP_PROJECT_ID }}` or `organizations/<apigee-org>`, it passes.
+  - Given a temporary file containing a service-account e-mail with a literal account and project (sample generated by the test, not committed in docs), when the check runs, then it exits 1 naming the rule and suggesting `<service-account-email>`; with `<service-account>@<gcp-project-id>.iam.gserviceaccount.com`, it passes.
+  - Given a literal project id after `--project=`, a literal project number after `projects/`, or a literal organisation after `organizations/` in a workflow, doc or test, then the check fails; with `<gcp-project-id>`, `${{ inputs.project_id }}`, `${{ vars.GCP_PROJECT_ID }}` or `organizations/<apigee-org>`, it passes.
   - Given a URL on a host that is neither a reserved example domain nor in the documentation allow-list (official docs hosts used as sources), then the check fails.
-  - Given TypeScript under `plugins/*/src` (excluding tests) comparing an environment name to a string literal (`=== 'prod'` and similar), then the check fails.
+  - Given TypeScript under `plugins/*/src` (excluding tests) comparing an environment name to a string literal, then the check fails.
   - Given the repository at the lot's head, then the check passes with an allow-list in which every entry has a reason, and the same command runs in the `check` job of `ci.yml` and in `scripts/local-check.sh`.
   - Given the check's own test suite, then each rule has a failing and a passing sample (tests seen red first).
   - CONTRIBUTING explains the rule, the placeholders and how to add an allow-list entry.
@@ -328,7 +328,7 @@ backend or UI lot; UI lots depend on the API lot that feeds them; documentation 
 - **Touches:** `plugins/apigee-explorer-common/src/engine/matrix.ts`, `plugins/apigee-explorer-common/src/api/`
 - **Definition of done:**
   - Given the fixture snapshot, then the matrix equals the expected one (golden file reviewed in the PR).
-  - Given a proxy deployed in dev (rev 7) and prod (rev 5), then the row carries `revisionSkew: true`.
+  - Given a proxy deployed at revision 7 in one configured environment and revision 5 in another, then the row carries `revisionSkew: true`.
   - Given 6,000 synthetic deployments, then `buildMatrix` completes within the test's time bound (guards against quadratic code).
   - Pure: no I/O, no clock.
   - DTO types exported for backend and frontend.
@@ -540,7 +540,7 @@ backend or UI lot; UI lots depend on the API lot that feeds them; documentation 
   - Axe check in component tests.
 - **Out of scope:** Fixing drift from the UI.
 
-### LOT-037: Refresh now: authenticated trigger endpoint (backend)
+### LOT-037: Refresh now: trigger endpoint authenticated by short-lived federated tokens (backend)
 
 - **Labels:** `type: feature` · `priority: high` · `difficulty: medium` (strong tier, reviewed by frontier) · `area: backend`
 - **Depends on:** LOT-008, LOT-011, LOT-017, LOT-033  ·  **Unblocks:** LOT-038, LOT-023, LOT-026, LOT-028
@@ -548,16 +548,19 @@ backend or UI lot; UI lots depend on the API lot that feeds them; documentation 
 - **Scope:** `POST /refresh?scope=<inventory|spaces|desired-state>[&environment=<name>]` on the backend plugin: checks the permission `apigee-explorer.refresh` server-side, coalesces with a run in progress, enforces a configurable minimum interval, triggers the existing collectors / sources and answers `202` with a run id; `GET /runs/:id` gives the status. It triggers a re-read from the configured sources and accepts no data. A registry lets later lots add scopes (`usage`, LOT-023).
 - **Touches:** `plugins/apigee-explorer-backend/src/refresh/`, `plugins/apigee-explorer-backend/src/router.ts`, `plugins/apigee-explorer-common/src/permissions.ts`, `plugins/apigee-explorer-backend/config.d.ts`
 - **Definition of done:**
-  - Given an external access token restricted to plugin `apigee-explorer` and permission `apigee-explorer.refresh`, when `POST /refresh?scope=desired-state` is called, then the answer is 202 with a run id, and `GET /runs/:id` ends `succeeded` with a newer `fetchedAt` on the source.
-  - Given a token or user with only `apigee-explorer.read`, then 403 and no run is created.
+  - Given a test JWKS issuer configured as a `jwks` external access entry (issuer, audience, `subjectPrefix`, `accessRestrictions` for plugin `apigee-explorer` and permission `apigee-explorer.refresh`) and a token whose subject is in `refresh.allowedSubjects`, when `POST /refresh?scope=desired-state` is called, then the answer is 202 with a run id, and `GET /runs/:id` ends `succeeded` with a newer `fetchedAt` on the source.
+  - Given a token from the same issuer with a subject not in `allowedSubjects` (another repository, another ref), then 403 and no run is created; given `allowedSubjects` empty, every external caller gets 403.
+  - Given an expired token, a token with another audience, another issuer, or a bad signature, then 401 in each case (four tests).
+  - Given a signed-in user allowed `apigee-explorer.refresh` by the permission policy, then 202; a user with only `apigee-explorer.read`, then 403.
   - Given two calls in quick succession, then both return the same run id and the collector stub ran once.
   - Given a call within the minimum interval after a finished run, then 429 with `Retry-After` and no run.
   - Given a non-empty body, then 400 and the collector stub did not run.
   - Given the request enumeration test of LOT-007, when a refresh of `inventory` runs, then only allow-listed `GET` requests are emitted and the client rate limit holds.
-  - Given `config.d.ts`, then `refresh.enabled`, `refresh.minIntervalSeconds`, `refresh.allowedScopes` exist with neutral defaults and no URL, token or host key exists under `apigeeExplorer.refresh`.
+  - Given `config.d.ts`, then `refresh.enabled`, `refresh.minIntervalSeconds`, `refresh.allowedScopes`, `refresh.allowedSubjects` exist; `allowedSubjects` has no default (adopter value); no URL, token, issuer or host key exists under `apigeeExplorer.refresh`.
   - OpenAPI updated.
-  - The package README shows the `backend.auth.externalAccess` entry with placeholders and `accessRestrictions`.
-  - Source cited for the scheduler trigger mechanism used.
+  - The package README shows, with placeholders only: the `jwks` external access entry for GitHub Actions OIDC (primary), the Google ID token alternative, and the static token as a fallback with its warning.
+  - Sources cited in the PR for: the GitHub OIDC JWKS URL and token lifetime, the claims Backstage validates on `jwks` entries, the scheduler trigger mechanism used.
+  - ADR 0003 amended (dated) with what the tests showed about `exp` validation and subject handling.
 - **Out of scope:** The UI button (LOT-038); the `usage` scope (registered by LOT-023); webhooks from Apigee; accepting pushed state.
 
 ### LOT-038: Refresh now: button in the Space tab (frontend)
@@ -572,6 +575,7 @@ backend or UI lot; UI lots depend on the API lot that feeds them; documentation 
   - Given a user without the permission, then the action is absent.
   - Given a mocked 429 with `Retry-After: 30`, then the action is disabled with the remaining time.
   - Given a coalesced response, then the UI follows the existing run.
+  - Given the package README, then the permission policy example grants `apigee-explorer.refresh` to a placeholder group reference (`group:default/<platform-team>`); no group, domain or user name is hard-coded in code or docs.
   - Axe check in component tests.
 - **Out of scope:** A refresh from the entity card; scheduling from the UI (configuration is GitOps only, ADR 0007).
 
@@ -656,6 +660,7 @@ backend or UI lot; UI lots depend on the API lot that feeds them; documentation 
   - Given each example in `schemas/examples/valid`, then exit 0; each in `invalid`, then exit 1 and the expected path is printed.
   - Given `--format json`, then the output parses and lists `{path, message}`.
   - Given the packed tarball installed in an empty project, then `npx apigee-explorer-validate --help` works (no Backstage dependency loaded at start-up).
+  - Given a `spaces.json` in which one proxy is named in two Spaces, then the CLI exits 0 and prints a `conflict` warning with both Space ids (what the resolver will report, ADR 0002 §7); with `--strict`, it exits 1.
   - Documented in `schemas/README.md`.
 - **Out of scope:** Generating the files (templates, LOT-026).
 
@@ -672,7 +677,8 @@ backend or UI lot; UI lots depend on the API lot that feeds them; documentation 
   - Given a template, then it has `permissions` minimal per job, pinned actions, a timeout, and no secret other than OIDC.
   - Given `zizmor`, then no template interpolates `github.event.*` or other untrusted context into a `run:` script.
   - Given each template, then every organisation, project, environment, identity (workload identity provider, service account), bucket, branch and path is a workflow input or a repository variable with a description; the genericity guard passes on `templates/`, and no literal value of that kind appears, defaults included.
-  - Given the refresh inputs set (Backstage backend base URL as a workflow input or repository variable, token from a secret), when the publish succeeded, then the step sends `POST <base-url>/api/apigee-explorer/refresh?scope=…` with `Authorization: Bearer` and no body; given them unset, the step is skipped. No URL or token is a literal in the template.
+  - Given the refresh inputs set (Backstage backend base URL and token audience as workflow inputs or repository variables), when the publish succeeded, then the step obtains the job's OIDC token for that audience and sends `POST <base-url>/api/apigee-explorer/refresh?scope=…` with `Authorization: Bearer` and no body; given them unset, the step is skipped. No URL, audience or token is a literal; no long-lived secret is needed on the primary path (the static-token fallback, if an adopter chooses it, reads a CI secret and is commented out by default).
+  - Given the steps that reach Google Cloud (bucket upload, reading state), then they use `google-github-actions/auth` with `workload_identity_provider`, `service_account` (optional, for impersonation) and `project_id` as inputs or variables, the job has `id-token: write`, and no service-account key input exists in the template.
   - `templates/github-actions/README.md`: inputs, outputs, where to adapt.
   - CodeRabbit path instruction for templates respected.
 - **Out of scope:** The Terraform / Pulumi adapters (LOT-035); templates for other CI systems (documented as a contribution path).
@@ -694,18 +700,20 @@ backend or UI lot; UI lots depend on the API lot that feeds them; documentation 
   - Sources of the provider resource names cited.
 - **Out of scope:** Supporting every IaC tool; running Terraform or Pulumi in this repository's CI.
 
-### LOT-027: `docs/iam-permissions.md`: minimal read-only permissions, checked against the client
+### LOT-027: `docs/iam-permissions.md`: identities and minimal permissions of the reference deployment, checked against the client
 
 - **Labels:** `type: docs` · `priority: high` · `difficulty: medium` (strong tier, reviewed by frontier) · `area: docs` · `area: backend`
 - **Depends on:** LOT-007, LOT-021  ·  **Unblocks:** LOT-028
 - **ADR:** [0003](adr/0003-apigee-data-access.md)
-- **Scope:** The exact list of IAM permissions the plugin needs, per method with its reference URL; a custom role definition (YAML) and the `gcloud` commands; the simple alternative (`roles/apigee.readOnlyAdmin` + what it over-grants); identity options (workload identity, attached service account, WIF). A test ties the document to the client's method allow-list.
+- **Scope:** Reference deployment (operator decision `deploy.reference`), placeholders only: (1) the Backstage runtime identity and the exact Apigee read permissions it needs, per method with its reference URL, as a custom role (YAML) with `gcloud` commands, plus the simple alternative (`roles/apigee.readOnlyAdmin` and what it over-grants); (2) the CI identity: Workload Identity Federation pool and provider for GitHub Actions with attribute conditions on repository and ref, the service account (if impersonation is used) and the minimal roles for what the templates do (publish to a bucket; nothing on Apigee); (3) the trust for refresh-now: which token the CI presents and what the adopter configures in Backstage. Other setups are listed as alternatives. A test ties the Apigee permission table to the client's method allow-list.
 - **Touches:** `docs/iam-permissions.md`, `plugins/apigee-explorer-backend/src/apigee/permissions.ts`, `templates/iam/`
 - **Definition of done:**
   - Given the client's allow-list of methods, when the doc test runs, then every method has exactly one row with a permission and a source URL, and the custom-role YAML contains exactly those permissions.
   - Given the document, then it states that no `keyvaluemapentries` permission is needed and that `roles/apigee.readOnlyAdmin` includes them.
   - Given `doc-links.py`, then every URL resolves.
   - Given the document, then it states that roles must be granted at project/organisation level (not on individual Apigee Spaces), quotes the `apis.list` caveat with its URL, and gives a verification command sequence whose expected output is `coverage: complete`.
+  - Given the document, then the CI section gives the WIF pool/provider setup with an attribute condition restricting repository and ref, states that the CI identity needs **no** Apigee role, and every project, pool, provider, repository and service account is a placeholder (genericity guard passes).
+  - Given the document, then it states which identity calls Apigee (the Backstage runtime identity through ADC, no key) and which never does (CI, users), and lists the alternatives outside the reference path without presenting them as tested.
   - ADR 0003 open questions on permissions answered in a dated amendment.
 - **Out of scope:** Terraform module for the role (example snippet only).
 
@@ -714,7 +722,7 @@ backend or UI lot; UI lots depend on the API lot that feeds them; documentation 
 - **Labels:** `type: docs` · `priority: high` · `difficulty: medium` (strong tier, reviewed by frontier) · `area: docs`
 - **Depends on:** LOT-006, LOT-012, LOT-016, LOT-026, LOT-027, LOT-035, LOT-037  ·  **Unblocks:** LOT-031, LOT-032
 - **ADR:** [0001](adr/0001-architecture-and-package-layout.md), [0002](adr/0002-contracts-first-schemas.md), [0003](adr/0003-apigee-data-access.md), [0005](adr/0005-entity-model-and-annotations.md), [0007](adr/0007-configuration-as-code-and-genericity.md)
-- **Scope:** Make the integration guide executable by a coding agent in an unknown company: inspect the target infrastructure (which IaC, where Apigee is declared, which CI), choose the Spaces source, generate the two workflows from the templates, create the read-only identity, configure Backstage (both frontend systems, backend, optional catalog module), verify with demo mode then real data. A checklist with a verification command per step, and explicit stop conditions. The guide teaches the GitOps model of ADR 0007: the adopter's values live in the adopter's repositories (app-config overlay or `$include`, `${VAR}` substitution, the two contract files), are changed by reviewed commits, and this repository is never forked or edited to set a value.
+- **Scope:** Make the integration guide executable by a coding agent in an unknown company: inspect the target infrastructure (which IaC, where Apigee is declared, which CI), choose the Spaces source, generate the two workflows from the templates, create the read-only identity, configure Backstage (both frontend systems, backend, optional catalog module), verify with demo mode then real data. A checklist with a verification command per step, and explicit stop conditions. The guide teaches the GitOps model of ADR 0007: the adopter's values live in the adopter's repositories (app-config overlay or `$include`, `${VAR}` substitution, the two contract files), are changed by reviewed commits, and this repository is never forked or edited to set a value. The first documented and tested path is the reference deployment (`deploy.reference`): Backstage on Google Cloud, Google OAuth sign-in, runtime identity through ADC, GitHub Actions through Workload Identity Federation; other setups are described as configuration variants.
 - **Touches:** `HOW_TO_INTEGRATE.md`, `AGENTS.md` (project section), `CLAUDE.md` (project sections), `.cursorrules`, `.github/copilot-instructions.md`
 - **Definition of done:**
   - Given a sample adopter repository fixture (Terraform + GitHub Actions, in `templates/examples/`), when a fresh agent session of another model follows HOW_TO_INTEGRATE with no other context, then it produces workflows that pass `actionlint`, files that pass the CLI, and an `app-config` fragment that passes the config schema; the transcript summary and deviations are posted on the PR.
@@ -722,8 +730,9 @@ backend or UI lot; UI lots depend on the API lot that feeds them; documentation 
   - Given the agent files, then each states: read-only, no secrets, stop conditions, where the contracts are, how to verify.
   - Given the guide and the agent files, then every example value is a placeholder (genericity guard passes), each placeholder is listed once with what to put there and in which adopter-side file, and the overlay / `$include` / `${VAR}` mechanisms are cited from the Backstage configuration docs.
   - Given the dry run, then the diff it produces touches only the sample adopter repository: no file of the plugin repository is modified.
-  - Given the guide, then a phase "Refresh after publish" explains the scheduled baseline, the external access token entry (`backend.auth.externalAccess` with `accessRestrictions`, placeholders only), the permission `apigee-explorer.refresh`, the CI secret, and the verification (`202` then a `succeeded` run).
+  - Given the guide, then a phase "Refresh after publish" explains the scheduled baseline, the primary trust (GitHub Actions OIDC token, `jwks` external access entry, audience, `refresh.allowedSubjects`, all placeholders), the Google ID token alternative, the static-token fallback with its warning, a short note for deployments behind Identity-Aware Proxy (not a tested path), the permission `apigee-explorer.refresh`, and the verification (`202` then a `succeeded` run).
   - Given the guide, then a section "Drift policy" states that every gap is a deviation, that items outside the IaC appear as `unmanaged`, and that the only way to silence one is a reasoned `drift.exclusions` entry in the adopter's configuration, still listed as `excluded`.
+  - Given the guide, then its phases follow the reference deployment in order (sign-in and permission policy with placeholder groups, runtime identity and Apigee read role, WIF for CI, contracts and workflows, Backstage configuration overlay, verification), and each step that differs on another setup says which configuration key or document section to use instead.
   - Dry run by another model recorded on the PR.
   - `doc-links.py` green.
   - The four agent entry files say the same thing (one source section, others point to it).

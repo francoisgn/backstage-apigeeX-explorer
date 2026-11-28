@@ -76,8 +76,20 @@ immediate execution"; the page says nothing about its authorisation
 `backend.auth.externalAccess` entries (`type: static` with `options.token` and `options.subject`, or `jwks`), sent
 as `Authorization: Bearer <token>`; without `accessRestrictions` such a token has "unlimited access to all
 functionality of all plugins"; `accessRestrictions` limit it to a `plugin` and, where permission checks are
-enabled, to named `permission`s
+enabled, to named `permission`s. A `jwks` entry has `options.url` ("an unauthenticated endpoint that returns the
+JWKS"), `issuer`, `algorithm`, `audience` and `subjectPrefix`; the resulting subject is `external:<sub>` (with the
+prefix inserted when set). The page describes issuer and audience checks; it does not describe a subject
+allow-list, nor state that `exp` is validated
 ([Service-to-service auth](https://backstage.io/docs/auth/service-to-service-auth)).
+GitHub Actions OIDC tokens: issuer `https://token.actions.githubusercontent.com`; `sub` is
+`repo:ORG/REPO:ref:refs/heads/BRANCH` or `repo:ORG/REPO:environment:NAME`; the audience defaults to the repository
+owner's URL and can be set when the token is requested; the job needs `id-token: write`
+([GitHub OIDC reference](https://docs.github.com/en/actions/reference/security/oidc)).
+
+**Reference deployment** (operator decision `deploy.reference`, `docs/DECISIONS.md`): Backstage on Google Cloud,
+users signed in with Backstage's Google OAuth provider (Workspace), **no Identity-Aware Proxy**; backend → Apigee
+with the runtime identity through ADC; GitHub Actions → Google Cloud with Workload Identity Federation. It is the
+first documented and tested path, never hard-coded (ADR 0007).
 
 **Backstage services.** The scheduler runs tasks "distributed through instances"; a global task runs "on one worker
 node at a time, without overlaps" ([Scheduler](https://backstage.io/docs/backend-system/core-services/scheduler)).
@@ -112,8 +124,8 @@ The database service gives each plugin a Knex client, "scoped per plugin", with 
 
 ### Credentials
 
-1. **ADC only** (chosen): workload identity on GKE, attached service account, or Workload Identity Federation; no
-   credential in `app-config.yaml`.
+1. **ADC only** (chosen): the runtime identity of the reference deployment (attached service account or workload
+   identity on Google Cloud), or Workload Identity Federation elsewhere; no credential in `app-config.yaml`.
 2. **Service-account key in config.** A long-lived secret in configuration; rejected. An adopter who must use a key
    file sets `GOOGLE_APPLICATION_CREDENTIALS`, which ADC already honours.
 3. **The signed-in user's Google token.** Every user would need Apigee roles and the scheduled collectors could not
@@ -164,12 +176,29 @@ The database service gives each plugin a Knex client, "scoped per plugin", with 
       **No request body is accepted** (a non-empty body is a 400): the endpoint never receives state, it triggers a
       re-read from the configured sources. Towards Apigee it runs the same `GET`-only collectors under the same
       rate limiter.
-    - Authentication is Backstage's: a signed-in user (button in the Space tab) or an external caller such as the
-      adopter's CI with an external access token. The token is declared by the adopter in **Backstage's**
-      `backend.auth.externalAccess`, restricted with `accessRestrictions` to plugin `apigee-explorer` and
-      permission `apigee-explorer.refresh`; this plugin's configuration holds no token.
-    - Authorisation: the permission `apigee-explorer.refresh`, distinct from `apigee-explorer.read`, checked
-      server-side on every call.
+    - Authentication is Backstage's, with **short-lived federated tokens, no static secret on the primary path**:
+      1. *Users* (button in the Space tab): the Backstage session of the Google OAuth sign-in.
+      2. *CI, primary*: the job's **GitHub Actions OIDC token presented directly to the backend**, validated by a
+         `backend.auth.externalAccess` entry of `type: jwks` in the adopter's Backstage configuration (GitHub's
+         issuer and JWKS URL, an adopter-specific `audience`, a `subjectPrefix`), with `accessRestrictions` to
+         plugin `apigee-explorer` and permission `apigee-explorer.refresh`.
+      3. *CI, documented alternative*: a Google-signed ID token obtained through Workload Identity Federation and
+         service-account impersonation, validated by a second `jwks` entry (Google's issuer, configurable audience).
+      4. *Fallback only*: a `static` external access token, documented with its drawbacks (long-lived secret,
+         rotation), never the default of a template.
+      5. *Behind Identity-Aware Proxy* (not the reference, not tested): the request must first pass IAP with a
+         Google ID token for the IAP audience; a short note in the integration guide, no lot.
+    - Authorisation, checked server-side on every call:
+      - users: the permission `apigee-explorer.refresh`, distinct from `apigee-explorer.read`, decided by the
+        adopter's permission policy; users and groups come from the adopter's own ingestion of their directory
+        into the catalog, and no group name exists in this repository;
+      - external callers: Backstage's `accessRestrictions`, **and** a subject allow-list enforced by the endpoint
+        itself (`apigeeExplorer.refresh.allowedSubjects`, patterns over the `external:…` subject, for example the
+        adopter's repository and branch or environment). This second check is mandatory: GitHub's issuer signs
+        tokens for every repository on GitHub, and Backstage documents no subject filter on `jwks` entries. With
+        an empty allow-list every external caller is refused.
+    - This plugin's configuration holds no token, issuer or URL; the trust (issuer, JWKS URL, audience) is
+      Backstage configuration in the adopter's repository.
     - Abuse control: a request for a scope that is already queued or running is coalesced (same run id returned);
       after a run, a minimum interval applies (`refresh.minIntervalSeconds`, 429 with `Retry-After`); scopes are
       limited by `refresh.allowedScopes` (`usage` is off unless listed, since it spends Analytics quota);
@@ -204,6 +233,13 @@ The database service gives each plugin a Knex client, "scoped per plugin", with 
   say): LOT-007 treats it as possibly partial too and LOT-027 documents what was observed.
 - HTTP path, response shape and permission of `organizations.environments.flowhooks.list`: the resource page read
   lists the method without its path. LOT-005 / LOT-007 record them from the method page.
+- Whether Backstage rejects an expired token on a `jwks` entry, and the exact subject string the plugin receives:
+  not stated on the page read. LOT-037 proves both with tests before the design ships; if expiry is not enforced,
+  the lot stops and the alternative (Google ID token) or an in-plugin verification is decided in a superseding ADR.
+- GitHub's JWKS URL and the lifetime of its OIDC tokens are not on the page read; LOT-037 cites them from GitHub's
+  OpenID configuration document.
+- *Closed 2026-11-28 by the operator:* Identity-Aware Proxy versus Google OAuth provider for the reference
+  deployment → Google OAuth provider, no IAP.
 - Whether a plugin can start one of its own scheduled tasks immediately through the scheduler service (the page
   shows `triggerTask` only on the test mock) or must call the documented trigger endpoint: LOT-037.
 - Whether `organizations.deployments.list` alone is reliable at 6,000 deployments (no pagination documented) or the

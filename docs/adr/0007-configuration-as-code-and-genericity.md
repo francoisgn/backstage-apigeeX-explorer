@@ -56,7 +56,8 @@ What Backstage offers (read 2026-11-28, [Writing configuration](https://backstag
    The engines and the UI treat environment names, Space ids and exception classes as opaque strings from
    configuration and contracts.
 4. **Placeholders.** Angle-bracket tokens (`<apigee-org>`, `<gcp-project-id>`, `<env-name>`,
-   `<service-account-email>`, `<space-id>`, `<owner-entity-ref>`), reserved example domains (`example.com`,
+   `<service-account-email>`, `<space-id>`, `<owner-entity-ref>`, `<github-org>/<repo>`, `<wif-provider>`,
+   `<token-audience>`, `<platform-team>`), reserved example domains (`example.com`,
    `example.org`, `*.example`, `*.invalid`, `*.test`), and in fixtures obviously synthetic names (`demo-org`,
    `env-a`, `proxy-001`, `space-alpha`). Workflow templates take every organisation, project, environment, identity
    and path as a workflow **input or variable**, never as a literal.
@@ -71,10 +72,10 @@ What Backstage offers (read 2026-11-28, [Writing configuration](https://backstag
    - drift: no tolerance and no built-in exclusion (operator decision `drift.policy`); an exclusion is an explicit
      entry of `apigeeExplorer.drift.exclusions[]` with a mandatory `reason`, reviewed in the adopter's repository,
      and excluded items stay visible (ADR 0004 §5);
-   - refresh: `apigeeExplorer.refresh.enabled`, `.minIntervalSeconds`, `.allowedScopes` are technical tunables; the
-     caller's token is not this plugin's configuration (it is Backstage's `backend.auth.externalAccess`, in the
-     adopter's repository and secret store), and the backend URL the adopter's CI calls is a workflow input
-     (ADR 0003 §11);
+   - refresh: `apigeeExplorer.refresh.enabled`, `.minIntervalSeconds`, `.allowedScopes` are technical tunables;
+     `.allowedSubjects` is an adopter value with no default (empty = no external caller). The trust itself (issuer,
+     JWKS URL, audience) is Backstage's `backend.auth.externalAccess` in the adopter's repository; the backend URL
+     and the token audience the adopter's CI uses are workflow inputs (ADR 0003 §11);
    - matrix columns: exactly `organizations[].environments`, in the configured order; no environment is discovered
      and shown unless listed (or `environments: all` is set explicitly).
 6. **How adopters override.** Their settings live in **their** Backstage repository: `app-config.yaml` plus overlays
@@ -89,7 +90,12 @@ What Backstage offers (read 2026-11-28, [Writing configuration](https://backstag
    only). The one write endpoint, "refresh now", changes no setting and accepts no data: it re-reads the configured
    sources (ADR 0003 §11). A configuration change takes effect at the next backend start (Backstage loads includes at start-up);
    contract files refresh on their schedule.
-8. **Enforcement.** A genericity guard (LOT-036) runs in CI and in `scripts/local-check.sh`: it fails on forbidden
+8. **Reference deployment, not a built-in one** (operator decision `deploy.reference`): Backstage on Google Cloud
+   with Google OAuth sign-in, runtime identity through ADC, GitHub Actions through Workload Identity Federation is
+   the first path documented in `HOW_TO_INTEGRATE.md` and exercised by the examples. Nothing in code assumes it:
+   every element of it is a configuration value or a template input, and other setups are variants of the same
+   keys. Permission policy examples use placeholder group references.
+9. **Enforcement.** A genericity guard (LOT-036) runs in CI and in `scripts/local-check.sh`: it fails on forbidden
    patterns outside the allowed placeholders (GCP project-id and project-number shapes in GCP contexts, domains
    other than the reserved ones and an allow-list of official documentation hosts, e-mail addresses, service
    account e-mails not written with placeholders, literal environment names in code paths), with a reviewed

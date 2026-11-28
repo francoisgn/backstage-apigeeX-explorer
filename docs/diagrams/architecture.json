@@ -19,7 +19,7 @@
   "id": "st",
   "x": 40,
   "y": 62,
-  "text": "read-only towards Apigee; adopters plug in through two JSON contracts produced by their own CI",
+  "text": "read-only towards Apigee; every adopter value is configuration; two JSON contracts come from the adopter's CI",
   "fontSize": 18,
   "strokeColor": "#757575"
  },
@@ -37,7 +37,7 @@
   "fillStyle": "solid",
   "strokeColor": "#f59e0b",
   "label": {
-   "text": "Adopter CI (GitHub Actions)\nfrom Terraform, Pulumi, …\ntemplates/github-actions",
+   "text": "Adopter CI (GitHub Actions)\nfrom Terraform, Pulumi, …\nidentity: OIDC, no key",
    "fontSize": 18
   }
  },
@@ -91,7 +91,7 @@
   "fillStyle": "solid",
   "strokeColor": "#4a9eed",
   "label": {
-   "text": "Frontend plugin\nSpace tab, entity card,\nmatrix, drift + usage badges",
+   "text": "Frontend plugin\nSpace tab, entity card,\ndeviations + usage badges",
    "fontSize": 18
   }
  },
@@ -109,13 +109,13 @@
   "fillStyle": "solid",
   "strokeColor": "#22c55e",
   "label": {
-   "text": "Backend plugin\nscheduled collectors,\nread-only REST API",
+   "text": "Backend plugin\nscheduled collectors,\nREST API, refresh now",
    "fontSize": 18
   }
  },
  {
   "type": "rectangle",
-  "id": "mgmt",
+  "id": "apigee",
   "x": 900,
   "y": 320,
   "width": 340,
@@ -127,7 +127,7 @@
   "fillStyle": "solid",
   "strokeColor": "#8b5cf6",
   "label": {
-   "text": "Apigee X Management API\ndeployments, KVM names,\ntarget servers, shared flows",
+   "text": "Apigee X (read-only)\nManagement API: inventory\nAnalytics stats API: traffic",
    "fontSize": 18
   }
  },
@@ -145,16 +145,35 @@
   "fillStyle": "solid",
   "strokeColor": "#06b6d4",
   "label": {
-   "text": "Software Catalog\n+ optional EntityProvider:\nSystem per Space, Resource",
+   "text": "Software Catalog\nSystem / API / Component\nentities + annotations",
    "fontSize": 18
   }
  },
  {
   "type": "rectangle",
-  "id": "db",
+  "id": "mod",
   "x": 420,
   "y": 520,
   "width": 320,
+  "height": 110,
+  "roundness": {
+   "type": 3
+  },
+  "backgroundColor": "#c3fae8",
+  "fillStyle": "solid",
+  "strokeColor": "#06b6d4",
+  "label": {
+   "text": "Catalog module (optional)\nEntityProvider: System per\nSpace, Resource per proxy",
+   "fontSize": 18
+  },
+  "strokeStyle": "dashed"
+ },
+ {
+  "type": "rectangle",
+  "id": "db",
+  "x": 900,
+  "y": 520,
+  "width": 340,
   "height": 110,
   "roundness": {
    "type": 3
@@ -168,28 +187,10 @@
   }
  },
  {
-  "type": "rectangle",
-  "id": "ana",
-  "x": 900,
-  "y": 520,
-  "width": 340,
-  "height": 110,
-  "roundness": {
-   "type": 3
-  },
-  "backgroundColor": "#eebefa",
-  "fillStyle": "solid",
-  "strokeColor": "#8b5cf6",
-  "label": {
-   "text": "Apigee Analytics (stats API)\ntraffic 7 / 30 / 90 days,\nerror rate, last call",
-   "fontSize": 18
-  }
- },
- {
   "type": "arrow",
   "id": "a1",
   "x": 360,
-  "y": 175,
+  "y": 165,
   "width": 60,
   "height": 0,
   "points": [
@@ -206,8 +207,44 @@
  },
  {
   "type": "arrow",
+  "id": "a9",
+  "x": 360,
+  "y": 210,
+  "width": 140,
+  "height": 110,
+  "points": [
+   [
+    0,
+    0
+   ],
+   [
+    40,
+    0
+   ],
+   [
+    40,
+    65
+   ],
+   [
+    140,
+    65
+   ],
+   [
+    140,
+    110
+   ]
+  ],
+  "endArrowhead": "arrow",
+  "label": {
+   "text": "refresh (OIDC)",
+   "fontSize": 16
+  },
+  "strokeStyle": "dashed"
+ },
+ {
+  "type": "arrow",
   "id": "a2",
-  "x": 580,
+  "x": 600,
   "y": 230,
   "width": 0,
   "height": 90,
@@ -265,7 +302,7 @@
   ],
   "endArrowhead": "arrow",
   "label": {
-   "text": "GET only",
+   "text": "GET only, ADC",
    "fontSize": 16
   }
  },
@@ -273,9 +310,9 @@
   "type": "arrow",
   "id": "a5",
   "x": 740,
-  "y": 400,
+  "y": 405,
   "width": 160,
-  "height": 175,
+  "height": 170,
   "points": [
    [
     0,
@@ -287,24 +324,20 @@
    ],
    [
     80,
-    175
+    170
    ],
    [
     160,
-    175
+    170
    ]
   ],
-  "endArrowhead": "arrow",
-  "label": {
-   "text": "ADC",
-   "fontSize": 16
-  }
+  "endArrowhead": "arrow"
  },
  {
   "type": "arrow",
   "id": "a6",
-  "x": 580,
-  "y": 430,
+  "x": 640,
+  "y": 520,
   "width": 0,
   "height": 90,
   "points": [
@@ -314,30 +347,45 @@
    ],
    [
     0,
-    90
+    -90
    ]
   ],
-  "endArrowhead": "arrow"
+  "endArrowhead": "arrow",
+  "label": {
+   "text": "inventory",
+   "fontSize": 16
+  }
  },
  {
   "type": "arrow",
   "id": "a7",
-  "x": 360,
-  "y": 540,
-  "width": 70,
-  "height": 108,
+  "x": 300,
+  "y": 520,
+  "width": 180,
+  "height": 90,
   "points": [
    [
     0,
     0
    ],
    [
-    70,
-    -108
+    0,
+    -45
+   ],
+   [
+    180,
+    -45
+   ],
+   [
+    180,
+    -90
    ]
   ],
   "endArrowhead": "arrow",
-  "strokeStyle": "dashed"
+  "label": {
+   "text": "annotations",
+   "fontSize": 16
+  }
  },
  {
   "type": "arrow",
@@ -358,5 +406,24 @@
   ],
   "endArrowhead": "arrow",
   "strokeStyle": "dashed"
+ },
+ {
+  "type": "arrow",
+  "id": "a10",
+  "x": 420,
+  "y": 575,
+  "width": 60,
+  "height": 0,
+  "points": [
+   [
+    0,
+    0
+   ],
+   [
+    -60,
+    0
+   ]
+  ],
+  "endArrowhead": "arrow"
  }
 ]
