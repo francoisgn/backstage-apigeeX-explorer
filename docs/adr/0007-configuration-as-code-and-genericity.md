@@ -95,11 +95,13 @@ What Backstage offers (read 2026-11-28, [Writing configuration](https://backstag
    the first path documented in `HOW_TO_INTEGRATE.md` and exercised by the examples. Nothing in code assumes it:
    every element of it is a configuration value or a template input, and other setups are variants of the same
    keys. Permission policy examples use placeholder group references.
-9. **Enforcement.** A genericity guard (LOT-036) runs in CI and in `scripts/local-check.sh`: it fails on forbidden
+9. **Enforcement.** A genericity guard (LOT-036), `scripts/genericity-check.py` (standard library, tested by
+   `scripts/tests/`), runs in the `check` job of `ci.yml` and in `scripts/local-check.sh`: it fails on forbidden
    patterns outside the allowed placeholders (GCP project-id and project-number shapes in GCP contexts, domains
    other than the reserved ones and an allow-list of official documentation hosts, e-mail addresses, service
-   account e-mails not written with placeholders, literal environment names in code paths), with a reviewed
-   allow-list file. The example configuration is tested to contain only placeholders or documented technical
+   account e-mails not written with placeholders, literal environment names compared in `plugins/*/src`), with a
+   reviewed allow-list file, `scripts/genericity-allowlist.txt` (a reason per entry; a stale entry fails). The
+   vendored `.harness/` and the files `.harness/lock` lists are not scanned: they belong to the harness repository. The example configuration is tested to contain only placeholders or documented technical
    defaults (LOT-006).
 
 ## Consequences
@@ -114,6 +116,9 @@ What Backstage offers (read 2026-11-28, [Writing configuration](https://backstag
 
 ## Open questions
 
-- The exact shapes the guard can match without false positives (a GCP project id is 6 to 30 lowercase characters,
-  which also matches ordinary words): LOT-036 scopes each pattern to its context (keys, URLs, `gcloud` flags) and
-  cites the format from the Google Cloud documentation.
+- Settled by LOT-036: the guard scopes each pattern to its context (`--project`, `projects/`, `organizations/`,
+  documented keys, URLs) and counts a project id only in the documented shape (6 to 30 characters, lowercase
+  letters, digits and hyphens, starting with a letter, not ending with a hyphen:
+  [Creating and managing projects](https://docs.cloud.google.com/resource-manager/docs/creating-managing-projects));
+  the script's header cites the source of every rule. Bare host names outside URLs and e-mails, and the owner part
+  of `github.com` URLs, are not checked yet.

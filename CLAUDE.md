@@ -27,7 +27,8 @@ vendored in `.harness/`. Status: pre-alpha, the code is built in lots (`docs/LOT
 
 ## Build and tests
 - `bash scripts/local-check.sh` (`--quick` for changed paths): replays `.github/workflows/ci.yml` locally (markdownlint,
-  actionlint, JSON validity of `schemas/*.json`, README check, harness checks). A missing tool gives INCOMPLETE, never green.
+  actionlint, JSON validity of `schemas/*.json`, README check, the genericity guard `scripts/genericity-check.py` and
+  its tests, harness checks). A missing tool gives INCOMPLETE, never green.
 - Node steps (install, `tsc`, lint, test) run in both `ci.yml` and `scripts/local-check.sh` only once a root
   `package.json` exists (the scaffold lot). Backstage upgrades go through `backstage-cli versions:bump`, not Dependabot.
 - Linux container is enough; nothing here needs a Mac.
