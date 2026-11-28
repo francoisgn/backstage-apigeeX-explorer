@@ -11,7 +11,11 @@ url-host  *  docs.npmjs.com  # npm official documentation (provenance, publishin
 url-host  *  yarnpkg.com  # Yarn official documentation
 url-host  *  zod.dev  # Zod official documentation (contracts library, ADR 0002)
 url-host  .coderabbit.yaml  docs.coderabbit.ai  # CodeRabbit configuration reference cited by its configuration file
-url-host  *  github.com  # public repositories cited as sources and this project's own upstream links (no adopter org)
+# GitHub: one entry per owner (the text is github.com/<owner>), so no adopter organisation slips in.
+url-host  *  github.com/francoisgn  # this project's upstream and its Belayline harness (issue forms, badges, links)
+url-host  docs/adr/0001-*  github.com/backstage  # Backstage source repository, cited in ADR 0001
+url-host  docs/adr/0006-*  github.com/changesets  # Changesets, the release tool cited in ADR 0006
+url-host  scripts/genericity-check.py  github.com/google-github-actions  # source of the project_id input format
 # Fixed public identifiers that are product facts, not adopter values.
 url-host  *  apigee.googleapis.com  # Apigee API service endpoint, technical default of apigeeExplorer.apigee.baseUrl (ADR 0007 §5)
 url-host  docs/adr/0003-*  www.googleapis.com  # OAuth scope identifier .../auth/cloud-platform, a documented constant

@@ -21,6 +21,13 @@ SAMPLE_EMAIL = "jane" + ".roe" + AT + "corp-" + "mail.net"
 SAMPLE_HOST = "portal" + ".intranet-" + "zq.net"
 SAMPLE_NUMBER = "4821" + "93017" + "55"
 SAMPLE_ORG = "zq" + "-apis"
+COMPANY = "zq" + "corp"                                  # a made-up company token
+COMPANY_DOMAIN = COMPANY + ".net"
+
+
+def url(authority, path=""):
+    """A URL assembled at run time, so this file never holds the scheme and a literal host together."""
+    return "https:" + "/" + "/" + authority + path
 
 
 class GuardCase(unittest.TestCase):
@@ -136,10 +143,10 @@ class GcpProjectNumber(GuardCase):
         self.assert_fails("gcp-project-number", "<gcp-project-number>")
 
     def test_placeholder_and_github_projects_url_pass(self):
-        self.allowlist.write_text("url-host  **  github.com  # test: an allowed documentation host\n",
+        self.allowlist.write_text("url-host  **  github.com/some-owner  # test: an allowed GitHub owner\n",
                                   encoding="utf-8")
         self.write("docs/a.md", "resource: projects/<gcp-project-number>/serviceAccounts\n"
-                                "board: https://github.com/orgs/some-owner/projects/3\n")
+                                "board: " + url("github.com", "/orgs/some-owner/projects/3") + "\n")
         self.assert_passes()
 
 
@@ -161,7 +168,8 @@ class Organization(GuardCase):
 class UrlHost(GuardCase):
     def test_host_neither_reserved_nor_allowed_fails_without_printing_credentials(self):
         secret = "s3cr" + "etvalue"
-        self.write("docs/a.md", f"See https://user:{secret}{AT}{SAMPLE_HOST}:8443/wiki?token={secret} for details.\n")
+        self.write("docs/a.md", "See " + url("user:" + secret + AT + SAMPLE_HOST + ":8443", "/wiki?token=" + secret)
+                   + " for details.\n")
         out = self.assert_fails("url-host", "example.com")
         self.assertIn(SAMPLE_HOST, out)
         self.assertNotIn(secret, out)
@@ -269,6 +277,188 @@ class Scope(GuardCase):
         self.write("README.md", "# Demo\n\nNothing company-specific: see https://example.com.\n")
         out = self.assert_passes()
         self.assertIn("OK", out)
+
+
+
+# Review round 1 (PR #46): each class below was seen red against the first version of the script.
+
+class PartialPlaceholders(GuardCase):
+    """A value passes only when it is ENTIRELY placeholder; a literal remainder is checked like a literal."""
+
+    def test_literal_remainder_fails(self):
+        cases = {
+            "url-host": [url("${ENV}.api." + COMPANY_DOMAIN), url("<env>-apigee." + COMPANY_DOMAIN),
+                         url(COMPANY + "-<env>.net")],
+            "gcp-project-id": ["--project=" + COMPANY + "-apigee-${ENV}", "projects/" + COMPANY + "-apigee-<env>/x"],
+            "org-name": ["GET /v1/organizations/" + COMPANY + "-<env>/apis"],
+            "sa-email": ["deployer-<env>" + AT + COMPANY + "-<env>-1234" + SA_DOMAIN,
+                         "<service-account>" + AT + COMPANY + "-<env>" + SA_DOMAIN],
+            "email": ["<first>.<last>" + AT + COMPANY_DOMAIN, "${USER}" + AT + COMPANY_DOMAIN],
+        }
+        for rule, samples in cases.items():
+            for sample in samples:
+                with self.subTest(sample=sample):
+                    self.write("docs/a.md", f"value: {sample}\n")
+                    self.assert_fails(rule)
+
+    def test_entire_placeholders_pass(self):
+        self.write("docs/a.md", """\
+            https://<env>.<domain>/x https://${HOST}:8443/x https://<env>-apigee.example.com/x
+            --project=<gcp-project-id> projects/<gcp-project-id>-<suffix>/x organizations/<apigee-org>-<env>/apis
+            <service-account>@<gcp-project-id>.iam.gserviceaccount.com
+            <project-number>-compute@developer.gserviceaccount.com
+            service-<project-number>@gcp-sa-apigee.iam.gserviceaccount.com
+            <gcp-project-id>@appspot.gserviceaccount.com
+            <first>.<last>@example.com ${USER}@example.org <user>@<domain>
+            """)
+        self.assert_passes()
+
+
+class ProjectContexts(GuardCase):
+    def test_project_keys_gcloud_verbs_and_query_fail(self):
+        samples = [
+            "GCP_PROJECT_ID: " + SAMPLE_PROJECT,
+            "GOOGLE_CLOUD_PROJECT=" + SAMPLE_PROJECT,
+            "project: " + SAMPLE_PROJECT,
+            '"projectId": "' + SAMPLE_PROJECT + '"',
+            "gcloud projects describe " + SAMPLE_PROJECT,
+            "gcloud projects add-iam-policy-binding " + SAMPLE_PROJECT + " --member=x",
+            "gcloud config set project " + SAMPLE_PROJECT,
+            "GET /v1/x?project=" + SAMPLE_PROJECT + "&y=1",
+        ]
+        for sample in samples:
+            with self.subTest(sample=sample):
+                self.write("docs/a.md", sample + "\n")
+                self.assert_fails("gcp-project-id", "<gcp-project-id>")
+
+    def test_project_number_key_fails(self):
+        self.write("docs/a.yml", "projectNumber: " + SAMPLE_NUMBER + "\n")
+        self.assert_fails("gcp-project-number")
+
+    def test_organization_flag_fails(self):
+        self.write("docs/a.md", "gcloud apigee apis list --organization=" + SAMPLE_ORG + "\n")
+        self.assert_fails("org-name", "<apigee-org>")
+
+
+class FalsePositives(GuardCase):
+    def test_code_identifiers_relative_paths_and_ssh_remotes_pass(self):
+        self.allowlist.write_text("url-host  **  github.com/some-owner  # test: an allowed GitHub owner\n",
+                                  encoding="utf-8")
+        self.write("plugins/apigee-explorer-backend/config.d.ts", """\
+            export interface Config {
+              apigeeExplorer: { projectId: string; projectNumber?: number; project_id: undefined };
+            }
+            """)
+        self.write("plugins/p/src/a.ts", "const req = { projectId: project, parent: projectNumber };\n")
+        self.write("scripts/tool.py", "call(project_id=project_id, projectId=args.project)\n")
+        self.write("docs/a.md", """\
+            See ./organizations/listing and docs/projects/my-service/README.md.
+            Config keys: `projectId: string`, `project_id: undefined`, `maxProjects: 200000`.
+            """ + "git clone git" + AT + "github.com:some-owner/repo.git\n")
+        self.assert_passes()
+
+    def test_ssh_remote_with_unknown_owner_fails_as_a_host(self):
+        self.write("docs/a.md", "git clone git" + AT + "github.com:" + COMPANY + "/repo.git\n")
+        out = self.assert_fails("url-host")
+        self.assertIn("github.com/" + COMPANY, out)
+        self.assertNotIn("[email]", out)
+
+
+class GithubOwner(GuardCase):
+    def test_owner_not_allowed_fails_and_allowed_owner_passes(self):
+        self.allowlist.write_text("url-host  **  github.com/backstage  # test: Backstage upstream\n",
+                                  encoding="utf-8")
+        self.write("docs/a.md", url("github.com", "/backstage/backstage") + "\n"
+                   + url("github.com", "/" + COMPANY + "/internal-repo") + "\n"
+                   + url("github.com", "/orgs/" + COMPANY + "/projects/3") + "\n"
+                   + "https://github.com/<github-org>/<repo>\n")
+        out = self.assert_fails("url-host")
+        self.assertIn("docs/a.md:2", out)
+        self.assertIn("docs/a.md:3", out)
+        self.assertNotIn("docs/a.md:1", out)
+        self.assertNotIn("docs/a.md:4", out)
+
+
+class EnvironmentForms(GuardCase):
+    def test_other_comparison_forms_fail(self):
+        samples = [
+            "switch (env) {\n  case 'prod':\n    return 1;\n}\n",
+            "if (['prod', 'qa'].includes(envName)) {}\n",
+            "if (envName.startsWith('prod')) {}\n",
+            "if (env.toLowerCase() === 'prod') {}\n",
+            "if (\n  env.name ===\n  'prod'\n) {}\n",
+        ]
+        for sample in samples:
+            with self.subTest(sample=sample):
+                self.write("plugins/p/src/a.ts", sample)
+                self.assert_fails("env-literal")
+
+    def test_process_env_and_other_switches_pass(self):
+        self.write("plugins/p/src/a.ts", """\
+            if (process.env.DEPLOY_ENV === 'local') {}
+            switch (kind) {
+              case 'proxy':
+                break;
+            }
+            if (['a', 'b'].includes(kind)) {}
+            """)
+        self.assert_passes()
+
+
+class MoreSchemes(GuardCase):
+    def test_other_schemes_and_protocol_relative_fail(self):
+        samples = ["grpc:" + "//" + "api." + COMPANY_DOMAIN + ":443",
+                   "gs:" + "//" + COMPANY + "-bucket/state",
+                   "jdbc:postgresql:" + "//" + "db." + COMPANY_DOMAIN + "/x",
+                   '<script src="' + "//" + "cdn." + COMPANY_DOMAIN + '/a.js">']
+        for sample in samples:
+            with self.subTest(sample=sample):
+                self.write("docs/a.md", sample + "\n")
+                self.assert_fails("url-host")
+
+    def test_placeholder_bucket_and_comments_pass(self):
+        self.write("docs/a.md", "gs://<state-bucket>/drift.json grpc://localhost:50051\n")
+        self.write("plugins/p/src/a.ts", "//comment without a space\n// another one\n")
+        self.assert_passes()
+
+
+class Mutants(GuardCase):
+    """Each test kills a mutant that survived the first suite (review round 1, point 7)."""
+
+    def test_reserved_suffix_needs_a_dot(self):
+        self.write("docs/a.md", url("evil" + "example.com") + "\n")
+        self.assert_fails("url-host")
+
+    def test_userinfo_with_at_sign_never_leaks(self):
+        secret = "pa" + AT + "ss" + "word9"
+        self.write("docs/a.md", url("user:" + secret + AT + SAMPLE_HOST, "/x") + "\n")
+        out = self.assert_fails("url-host")
+        self.assertIn(SAMPLE_HOST, out)
+        self.assertNotIn("ssword9", out)
+
+    def test_non_documentation_ip_fails(self):
+        self.write("docs/a.md", url("10.20" + ".30.40", "/x") + "\n")
+        self.assert_fails("url-host")
+
+
+class SkipScope(GuardCase):
+    def test_lock_rows_outside_vendored_dirs_do_not_exempt(self):
+        self.write(".harness/lock", "version\t0.0.0\nfile\tabc\tdocs/x.md\nfile\tdef\t.claude/y.md\n")
+        self.write("docs/x.md", SAMPLE_EMAIL + "\n")
+        self.write(".claude/y.md", SAMPLE_EMAIL + "\n")
+        out = self.assert_fails("email")
+        self.assertIn("docs/x.md:1", out)
+        self.assertNotIn(".claude/y.md", out.split("== genericity-check summary ==")[0])
+
+    def test_build_dirs_only_at_repo_or_package_root(self):
+        self.write("docs/dist/notes.md", SAMPLE_EMAIL + "\n")
+        self.write("plugins/p/src/coverage/a.ts", SAMPLE_EMAIL + "\n")
+        self.write("dist/x.js", SAMPLE_EMAIL + "\n")
+        self.write("plugins/p/dist/x.js", SAMPLE_EMAIL + "\n")
+        out = self.assert_fails("email")
+        self.assertIn("docs/dist/notes.md:1", out)
+        self.assertIn("plugins/p/src/coverage/a.ts:1", out)
+        self.assertNotIn("dist/x.js:1", out)
 
 
 if __name__ == "__main__":

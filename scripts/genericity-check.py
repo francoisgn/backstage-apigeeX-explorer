@@ -3,35 +3,46 @@
 
 Enforces the operator decision `repo.genericity` (docs/DECISIONS.md) as ADR 0007 §9 specifies (LOT-036, issue #13).
 Rules (each value is scoped to a context, so ordinary words are not taken for identifiers):
-  sa-email            a Google service-account identity (`…gserviceaccount.com`) whose account or project is literal.
-                      Formats: https://docs.cloud.google.com/iam/docs/service-account-types
-  email               any other e-mail address outside the reserved example domains (RFC 2606 §2-3, RFC 6761 §6).
-  url-host            a URL whose host is neither reserved (RFC 2606, RFC 6761; loopback; RFC 5737 / RFC 3849
-                      documentation addresses) nor a placeholder, unless the allow-list names the host for that path.
-  gcp-project-id      a literal project id after `--project`, `gcloud config set project`, `projects/`, or a
-                      `CLOUDSDK_CORE_PROJECT`, `projectId` or `project_id` key. Only values with the documented shape
-                      count: 6 to 30 characters, lowercase letters, digits and hyphens, starting with a letter, not
-                      ending with a hyphen (https://docs.cloud.google.com/resource-manager/docs/creating-managing-projects).
-                      Flag and keys: https://docs.cloud.google.com/sdk/gcloud/reference (`--project`),
+  sa-email            a Google service-account identity (`…gserviceaccount.com`) whose account or project is not
+                      entirely placeholder. Formats: https://docs.cloud.google.com/iam/docs/service-account-types and
+                      https://docs.cloud.google.com/iam/docs/service-agents. Google-fixed domains and affixes pass
+                      around a placeholder: `<n>-compute@developer.gserviceaccount.com`,
+                      `<id>@appspot.gserviceaccount.com`, `<n>@cloudservices.gserviceaccount.com`,
+                      `service-<n>@gcp-sa-<svc>.iam.gserviceaccount.com`.
+  email               any other e-mail address whose domain is not reserved (RFC 2606 §2-3, RFC 6761 §6).
+  url-host            a URL (any `scheme://`, or a quoted `//host.tld`) or an SSH remote (`user@host:path`) whose host
+                      is not reserved (RFC 2606, RFC 6761; loopback; RFC 5737 / RFC 3849 documentation addresses)
+                      nor entirely placeholder, unless the allow-list names it for that path. On github.com and
+                      raw.githubusercontent.com the text is `host/owner`: each owner is allowed one by one.
+  gcp-project-id      a project id after `--project`, `gcloud config set project`, `gcloud projects <verb>`, a
+                      `projects/` resource path, or any key whose name contains `project` (`GCP_PROJECT_ID`,
+                      `projectId`, `project_id`, `?project=`). Only values with the documented shape count: 6 to 30
+                      characters, lowercase letters, digits and hyphens, starting with a letter, not ending with a
+                      hyphen (https://docs.cloud.google.com/resource-manager/docs/creating-managing-projects).
+                      Flag: https://docs.cloud.google.com/sdk/gcloud/reference (`--project`); keys, e.g.
                       https://docs.cloud.google.com/sdk/docs/properties (`CLOUDSDK_CORE_PROJECT`),
-                      https://docs.cloud.google.com/resource-manager/docs/cloud-platform-resource-hierarchy (`projectId`),
                       https://github.com/google-github-actions/auth (`project_id` input).
-  gcp-project-number  an all-digit value in the same contexts (the project number, same sources).
-  org-name            a literal segment after `organizations/` or `--organization`: an Apigee organisation
-                      (`organizations/{org}`, Apigee API) or a Google Cloud organisation ID (`organizations/<number>`,
-                      resource-hierarchy page above).
+  gcp-project-number  an all-digit value after the flag, the gcloud commands, `projects/`, or a `*project*num*` key.
+  org-name            a value after `organizations/` or `--organization` that is not entirely placeholder: an Apigee
+                      organisation (`organizations/{org}`) or a Google Cloud organisation ID (`organizations/<number>`,
+                      https://docs.cloud.google.com/resource-manager/docs/cloud-platform-resource-hierarchy).
   env-literal         in TypeScript under `plugins/*/src` (tests excluded), an environment name compared to a string
-                      literal (ADR 0007 §3: environment names are opaque strings from configuration).
-Placeholders that always pass: `<angle-bracket>` tokens, `${VAR}` / `$VAR` / `${{ expr }}`, `{uri-template}`, `*`,
-`-`, ALL_CAPS tokens (the Google documentation's placeholder style, e.g. `--project=PROJECT_ID`) and the synthetic
-names `my-org` (AGENTS.md) and `demo-org` (ADR 0007 §4).
-`/projects/` and `/organizations/` inside a URL count only on a `*.googleapis.com` host (a GitHub project board is
-not a Google Cloud project).
+                      literal (`===`, `!==`, `.startsWith('…')`, `['…'].includes(env)`, `switch (env) { case '…' }`,
+                      across line breaks): ADR 0007 §3, environment names are opaque strings from configuration.
+A value passes only when it is ENTIRELY placeholder: `<angle-bracket>` tokens, `${VAR}` / `$VAR` / `$(cmd)` /
+`${{ expr }}`, `{uri-template}`, `*`, joined only by `-`, `.`, `_`, `:` or `/`; ALL_CAPS tokens (the Google
+documentation's placeholder style, `--project=PROJECT_ID`); the synthetic names `my-org` (AGENTS.md) and `demo-org`
+(ADR 0007 §4). Otherwise the placeholders are read as `x` and the literal remainder is checked (`<env>.corp.net`
+fails, `<env>.example.com` passes).
+Scope of the path contexts: `projects/` and `organizations/` count at the start of a token or after an API version
+(`/v1/`) or `googleapis.com/`, not inside a relative path (`docs/projects/…`), and inside a URL only on a
+`*.googleapis.com` host. In code files (`.ts`, `.js`, `.py`…) an unquoted key value is an identifier, not a literal;
+TypeScript type keywords (`string`, `undefined`…) are never values.
 Allow-list (`scripts/genericity-allowlist.txt`): one line per exception, `rule-id  path-glob  exact-text  # reason`;
-the glob uses fnmatch (`*` also matches `/`); exact-text is the matched text as printed (the host for url-host). An
-entry without a reason, with an unknown rule or that matches nothing (stale) fails the check.
-Not scanned (listed in the summary): the vendored harness `.harness/` and the files `.harness/lock` lists, drawings
-and binaries, lockfiles, build output and dependencies, and the allow-list itself.
+the glob uses fnmatch (`*` also matches `/`); exact-text is the matched text as printed. An entry without a reason,
+with an unknown rule or that matches nothing (stale) fails the check.
+Not scanned (listed in the summary): `.harness/` (vendored harness), the `.claude/` files that `.harness/lock` lists,
+drawings and binaries, lockfiles, build output at the repository or package root, and the allow-list itself.
 Secrets are out of scope (gitleaks): a URL finding prints its host only, never its credentials, path or query.
 Usage: genericity-check.py [--root <dir>] [--allowlist <file>]
 Exit: 0 OK; 1 FAILED (findings or allow-list errors); 2 INCOMPLETE (a file could not be read or decoded).
@@ -57,53 +68,38 @@ HINTS = {
 }
 RULES = tuple(HINTS)
 
+# --- placeholders -----------------------------------------------------------------------------------------------
 SYNTHETIC = {"my-org", "demo-org"}
-PROJECT_ID = re.compile(r"^[a-z][a-z0-9-]{4,28}[a-z0-9]$")
 ALL_CAPS = re.compile(r"^[A-Z][A-Z0-9_]*$")
 GH_EXPR = re.compile(r"\$\{\{.*?\}\}")
-VALUE = r"""["']?(?P<v>[^\s"'`,;()\[\]/:?&#=|]+)"""
-PROJECT_CONTEXTS = [
-    re.compile(r"--project(?:=|\s+)" + VALUE),
-    re.compile(r"\bgcloud\s+config\s+set\s+(?:core/)?project\s+" + VALUE),
-    re.compile(r"(?<![\w.-])projects/" + VALUE),
-    re.compile(r"""\b(?:CLOUDSDK_CORE_PROJECT|projectId|project_id)["']?\s*[:=]\s*""" + VALUE),
-]
-ORG_CONTEXTS = [
-    re.compile(r"(?<![\w.-])organizations/" + VALUE),
-    re.compile(r"--organization(?:=|\s+)" + VALUE),
-]
-HOST = re.compile(r"\[[0-9A-Fa-f:.]+\]|[A-Za-z0-9._~-]+")
-URL = re.compile(r"""\b(?:https?|wss?|ftp)://(?P<rest>[^\s"'`<>()\[\]]*)""", re.I)
-EMAIL = re.compile(r"(?<![\w.%+\[\]-])(?P<local>[A-Za-z0-9._%+\[\]-]+)@"
-                   r"(?P<domain>[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,})\b")
-SA = re.compile(r"(?P<local>[A-Za-z0-9._%+\-<>{}$\[\]]+)@(?P<domain>[A-Za-z0-9.\-<>{}$]*gserviceaccount\.com)\b")
-# Google-owned service-account domains that carry no project (service-account-types page above).
-SA_FIXED_DOMAIN = re.compile(r"^(?:appspot|developer|cloudservices|system|gcp-sa-[a-z0-9-]+\.iam)\.gserviceaccount\.com$")
+PLACEHOLDER = re.compile(r"<[^<>\s]*>|\$\{[^{}]*\}|\$\([^()]*\)|\$[A-Za-z_][A-Za-z0-9_]*|\{[^{}\s]*\}")
+TYPE_WORDS = {"string", "number", "boolean", "undefined", "null", "true", "false", "any", "unknown", "never",
+              "object", "void", "bigint"}
+
+
+def entirely_placeholder(value):
+    v = value.strip("\"'`")
+    if v in SYNTHETIC or ALL_CAPS.match(v) or (v and set(v) <= set("*-")):
+        return True
+    rest = PLACEHOLDER.sub("", v).replace("*", "")
+    return rest != v and re.fullmatch(r"[-._:/]*", rest) is not None
+
+
+def as_literal(value):
+    """The value with each placeholder read as `x`, to check what is left."""
+    return PLACEHOLDER.sub("x", value.strip("\"'`"))
+
+
+# --- hosts ------------------------------------------------------------------------------------------------------
 RESERVED_SLD = ("example.com", "example.net", "example.org")          # RFC 2606 §3
 RESERVED_TLD = ("test", "example", "invalid", "localhost")            # RFC 2606 §2, RFC 6761 §6
 DOC_NETS = [ipaddress.ip_network(n) for n in
             ("192.0.2.0/24", "198.51.100.0/24", "203.0.113.0/24",   # RFC 5737
              "2001:db8::/32")]                                       # RFC 3849
-
-ENV_SEGMENT = re.compile(r"^(?:env|environment|envName|environmentName|envId|environmentId)$"
-                         r"|(?:Env|Environment|EnvName|EnvironmentName|_env|_environment)$")
-IDENT = r"[A-Za-z_$][\w$]*(?:\??\.[A-Za-z_$][\w$]*)*"
-LITERAL = r"""(?P<q>['"`])(?P<lit>[^'"`\\\n]*)(?P=q)"""
-CMP = r"\s*(?:===|!==|==|!=)\s*"
-ENV_LEFT = re.compile(r"(?P<id>" + IDENT + r")" + CMP + LITERAL)
-ENV_RIGHT = re.compile(LITERAL + CMP + r"(?P<id>" + IDENT + r")")
-PLUGIN_SRC = re.compile(r"^plugins/[^/]+/src/.+\.(?:ts|tsx|mts|cts)$")
-TEST_FILE = re.compile(r"(?:\.(?:test|spec)\.[cm]?tsx?$|(?:^|/)__(?:tests|fixtures|mocks)__/|(?:^|/)setupTests\.)")
-
-BINARY_EXT = (".svg", ".excalidraw", ".png", ".jpg", ".jpeg", ".gif", ".ico", ".webp", ".pdf", ".woff", ".woff2",
-              ".ttf", ".otf", ".zip", ".gz", ".tgz", ".jar")
-LOCKFILES = {"yarn.lock", "package-lock.json", "npm-shrinkwrap.json", "pnpm-lock.yaml"}
-BUILD_DIRS = {"dist", "dist-types", "node_modules", "coverage", "__pycache__"}
-
-
-def is_placeholder(value):
-    v = value.strip("\"'`")
-    return (not v or v[0] in "<{*-$" or "<" in v or "${" in v or v in SYNTHETIC or bool(ALL_CAPS.match(v)))
+HOST_NAME = re.compile(r"\[[0-9a-f:.]+\]|(?:" + PLACEHOLDER.pattern + r"|[a-z0-9._~-])+")
+OWNER_HOSTS = {"github.com", "www.github.com", "raw.githubusercontent.com"}
+SCHEME_URL = re.compile(r"""(?<![\w+.-])[A-Za-z][A-Za-z0-9+.-]*://(?P<rest>[^\s"'`()\[\]]*)""")
+RELATIVE_URL = re.compile(r"""(?<=["'(=])//(?P<rest>[A-Za-z0-9<$][^\s"'`()\[\]]*)""")
 
 
 def reserved_host(host):
@@ -118,80 +114,234 @@ def reserved_host(host):
     return ip.is_loopback or any(ip in n for n in DOC_NETS)
 
 
+def split_host(hostport):
+    if hostport.startswith("["):
+        return hostport.split("]", 1)[0] + "]"
+    head, sep, tail = hostport.rpartition(":")
+    return head if sep and (tail.isdigit() or not tail or entirely_placeholder(tail)) else hostport
+
+
+def host_finding(hostport, path):
+    """The url-host text to report for this host and path, or None when it is reserved or placeholder."""
+    name = HOST_NAME.match(split_host(hostport).lower())
+    host = name.group(0).rstrip(".") if name else ""
+    if not host or entirely_placeholder(host) or reserved_host(as_literal(host)):
+        return None
+    if host in OWNER_HOSTS:
+        segments = [s for s in re.split(r"[/?#]", path) if s][:2]
+        if segments and segments[0] in ("orgs", "users") and len(segments) > 1:
+            segments = segments[1:]
+        if segments:
+            owner = segments[0].removesuffix(".git")
+            if entirely_placeholder(owner):
+                return None
+            return f"{host}/{owner.lower()}"
+    return host
+
+
 def url_spans(line):
-    """(start, end, host) of each URL on the line; host is None for a placeholder host."""
+    """(start, end, host, finding) for each URL of the line; host is '' when it is a placeholder."""
     spans = []
-    for m in URL.finditer(line):
-        authority = re.split(r"[/?#]", m.group("rest"), maxsplit=1)[0]
-        hostport = authority.rsplit("@", 1)[-1]
-        if not hostport or any(c in hostport for c in "<>{}$*%\\"):
-            host = None
-        else:
-            name = HOST.match(hostport)
-            host = name.group(0).rstrip(".").lower() if name else None
-        spans.append((m.start(), m.end(), host))
+    for pattern in (SCHEME_URL, RELATIVE_URL):
+        for m in pattern.finditer(line):
+            rest = m.group("rest")
+            cut = re.search(r"[/?#]", rest)
+            authority, path = (rest[:cut.start()], rest[cut.start():]) if cut else (rest, "")
+            if ">" in authority and "<" not in authority:
+                authority = authority.split(">", 1)[0]        # an autolink: <https://example.com>
+            hostport = authority.rsplit("@", 1)[-1]
+            if pattern is RELATIVE_URL and "." not in hostport:
+                continue
+            finding = host_finding(hostport, path)
+            host = split_host(hostport).lower()
+            spans.append((m.start(), m.end(), "" if entirely_placeholder(host) else host, finding))
     return spans
 
 
-def scan_line(path, line):
-    """Yields (rule, text) for each finding on one line."""
-    line = GH_EXPR.sub("<expr>", line)
-    spans = url_spans(line)
-
-    def in_foreign_url(pos):
-        return any(s <= pos < e and not (h or "").endswith("googleapis.com") for s, e, h in spans)
-
-    for _, _, host in spans:
-        if host and not reserved_host(host):
-            yield "url-host", host
-
-    sa_spans = []
-    for m in SA.finditer(line):
-        sa_spans.append((m.start(), m.end()))
-        local, domain = m.group("local"), m.group("domain")
-        project_ok = SA_FIXED_DOMAIN.match(domain) or is_placeholder(domain.split(".")[0])
-        if not (is_placeholder(local) and project_ok):
-            yield "sa-email", m.group(0)
-    for m in EMAIL.finditer(line):
-        if any(s <= m.start() < e for s, e in sa_spans) or m.group("domain").endswith("gserviceaccount.com"):
-            continue
-        if any(s <= m.start() < e for s, e, _ in spans):
-            continue  # URL userinfo: the url-host rule reports the host only, never the credentials
-        if not reserved_host(m.group("domain").lower()):
-            yield "email", m.group(0)
-
-    for pattern in PROJECT_CONTEXTS:
-        for m in pattern.finditer(line):
-            v = m.group("v")
-            if is_placeholder(v) or in_foreign_url(m.start()):
-                continue
-            if v.isdigit():
-                yield "gcp-project-number", v
-            elif PROJECT_ID.match(v):
-                yield "gcp-project-id", v
-    for pattern in ORG_CONTEXTS:
-        for m in pattern.finditer(line):
-            v = m.group("v")
-            if not is_placeholder(v) and not in_foreign_url(m.start()):
-                yield "org-name", v
-
-    if PLUGIN_SRC.match(path) and not TEST_FILE.search(path):
-        for pattern in (ENV_LEFT, ENV_RIGHT):
-            for m in pattern.finditer(line):
-                if env_comparison(line, m):
-                    yield "env-literal", m.group("lit")
+# --- identities -------------------------------------------------------------------------------------------------
+EMAIL = re.compile(r"(?<![\w.%+\[\]<>{}$-])(?P<local>[A-Za-z0-9._%+\[\]<>{}$-]+)@"
+                   r"(?P<domain>[A-Za-z0-9<>{}$-]+(?:\.[A-Za-z0-9<>{}$-]+)*\.[A-Za-z]{2,})\b")
+SA_FIXED = [  # Google-owned service-account domains: the affix Google fixes around the placeholder in the local part
+    (re.compile(r"^developer\.gserviceaccount\.com$"), re.compile(r"^(?P<core>.+)-compute$")),
+    (re.compile(r"^(?:appspot|cloudservices)\.gserviceaccount\.com$"), re.compile(r"^(?P<core>.+)$")),
+    (re.compile(r"^gcp-sa-(?:[a-z0-9-]|<[^<>]*>)+\.iam\.gserviceaccount\.com$"),
+     re.compile(r"^(?:service-p|service-|lh-)?(?P<core>.+)$")),
+]
 
 
-def env_comparison(line, m):
-    if not m.group("lit") or "${" in m.group("lit"):
-        return False
+def sa_is_placeholder(local, domain):
+    for domain_re, local_re in SA_FIXED:
+        if domain_re.match(domain.lower()):
+            m = local_re.match(local)
+            return bool(m) and entirely_placeholder(m.group("core"))
+    owner = domain[:-len(".iam.gserviceaccount.com")] if domain.endswith(".iam.gserviceaccount.com") else \
+        domain[:-len(".gserviceaccount.com")]
+    return entirely_placeholder(local) and entirely_placeholder(owner)
+
+
+# --- project and organisation contexts --------------------------------------------------------------------------
+PROJECT_ID = re.compile(r"^[a-z][a-z0-9-]{4,28}[a-z0-9]$")
+VALUE = r"""(?P<q>["']?)(?P<v>(?:\{[^{}\s]*\}|[^\s"'`,;()\[\]{}/:?&#=|])+)"""
+PATH_START = (r"(?:(?<=/v1/)|(?<=/v2/)|(?<=/v3/)|(?<=/v1beta1/)|(?<=/v1alpha1/)|(?<=/v2beta1/)"
+              r"|(?<=googleapis\.com/)|(?<![\w./~-]))")
+PROJECT_CONTEXTS = [  # (pattern, kind): kind "path" checks the resource shape, "key" the key's name
+    (re.compile(r"--project(?:=|\s+)" + VALUE), "flag"),
+    (re.compile(r"\bgcloud\s+config\s+set\s+(?:core/)?project\s+" + VALUE), "flag"),
+    (re.compile(r"\bgcloud\s+(?:alpha\s+|beta\s+)?projects\s+[a-z][a-z-]*\s+" + VALUE), "flag"),
+    (re.compile(PATH_START + r"projects/" + VALUE), "path"),
+    (re.compile(r"""(?<![\w-])(?P<key>[\w-]*[Pp][Rr][Oo][Jj][Ee][Cc][Tt][\w-]*)["']?\s*[:=]\s*""" + VALUE), "key"),
+]
+ORG_CONTEXTS = [
+    (re.compile(PATH_START + r"organizations/" + VALUE), "path"),
+    (re.compile(r"--organization(?:=|\s+)" + VALUE), "flag"),
+]
+CODE_EXT = (".ts", ".tsx", ".mts", ".cts", ".js", ".jsx", ".mjs", ".cjs", ".py")
+
+
+def context_value(m, kind, line, code):
+    """The literal value of a context match, or None when it is a placeholder, a flag, a type or an identifier."""
+    v = m.group("v")
+    if v.startswith("-") or v in TYPE_WORDS or entirely_placeholder(v):
+        return None
+    if kind == "key" and code and not m.group("q"):
+        return None                                   # an identifier in code, not a literal
+    if kind == "path":
+        token = re.match(r"[^\s\"'`()\[\]]*", line[m.start():]).group(0).rstrip(".,;:")
+        if re.search(r"\.[A-Za-z]{1,5}$", token) and "googleapis.com" not in line:
+            return None                               # a file path, not a resource name
+    return v
+
+
+# --- environment literals ---------------------------------------------------------------------------------------
+ENV_SEGMENT = re.compile(r"^(?:env|environment|envName|environmentName|envId|environmentId)$"
+                         r"|(?:Env|Environment|EnvName|EnvironmentName|_env|_environment|_ENV|_ENVIRONMENT)$")
+IDENT = r"(?<![\w$.])(?P<id>[A-Za-z_$][\w$]*(?:\??\.[A-Za-z_$][\w$]*)*)"
+CALLS = r"(?:\s*\.\s*(?:toLowerCase|toUpperCase|toLocaleLowerCase|toLocaleUpperCase|trim|toString)\(\s*\))*"
+LITERAL = r"""(?P<q>['"`])(?P<lit>[^'"`\\\n]*)(?P=q)"""
+CMP = r"\s*(?:===|!==|==|!=)\s*"
+ENV_FORMS = [
+    re.compile(IDENT + CALLS + CMP + LITERAL),
+    re.compile(LITERAL + CMP + IDENT + CALLS),
+    re.compile(IDENT + CALLS + r"\s*\.\s*(?:startsWith|endsWith|includes|indexOf|localeCompare|match)\s*\(\s*"
+               + LITERAL),
+]
+ENV_ARRAY = re.compile(r"\[(?P<list>[^\[\]]*)\]\s*\.\s*(?:includes|indexOf)\s*\(\s*" + IDENT)
+ENV_SWITCH = re.compile(r"\bswitch\s*\(\s*" + IDENT + CALLS + r"\s*\)\s*\{")
+CASE = re.compile(r"\bcase\s+" + LITERAL + r"\s*:")
+ANY_LITERAL = re.compile(LITERAL)
+PLUGIN_SRC = re.compile(r"^plugins/[^/]+/src/.+\.(?:ts|tsx|mts|cts)$")
+TEST_FILE = re.compile(r"(?:\.(?:test|spec)\.[cm]?tsx?$|(?:^|/)__(?:tests|fixtures|mocks)__/|(?:^|/)setupTests\.)")
+
+
+def env_identifier(text, m):
     ident = m.group("id")
-    if ident.startswith("process.") or re.search(r"\btypeof\s*$", line[:m.start("id")]):
+    if ident.startswith("process.") or re.search(r"\btypeof\s*$", text[:m.start("id")]):
         return False
     segments = re.split(r"\??\.", ident)
     if segments[-1] in ("name", "id") and len(segments) > 1:
         segments = segments[:-1]
     return bool(ENV_SEGMENT.search(segments[-1]))
+
+
+def env_literals(text):
+    """(offset, literal) of each environment name compared to a literal in a TypeScript source."""
+    found = []
+    for pattern in ENV_FORMS:
+        for m in pattern.finditer(text):
+            if env_identifier(text, m):
+                found.append((m.start("lit"), m.group("lit")))
+    for m in ENV_ARRAY.finditer(text):
+        if env_identifier(text, m):
+            found += [(m.start("list") + lit.start("lit"), lit.group("lit"))
+                      for lit in ANY_LITERAL.finditer(m.group("list"))]
+    for m in ENV_SWITCH.finditer(text):
+        if not env_identifier(text, m):
+            continue
+        depth, end = 1, m.end()
+        while end < len(text) and depth:
+            depth += {"{": 1, "}": -1}.get(text[end], 0)
+            end += 1
+        found += [(m.end() + c.start("lit"), c.group("lit")) for c in CASE.finditer(text[m.end():end])]
+    return [(o, lit) for o, lit in found if lit and "${" not in lit]
+
+
+# --- scanning ---------------------------------------------------------------------------------------------------
+def scan_line(path, line):
+    """Yields (rule, text) for each finding on one line."""
+    line = GH_EXPR.sub("<expr>", line)
+    spans = url_spans(line)
+    code = path.endswith(CODE_EXT)
+
+    def in_foreign_url(pos):
+        return any(s <= pos < e and not host.endswith("googleapis.com") for s, e, host, _ in spans)
+
+    for _, _, _, finding in spans:
+        if finding:
+            yield "url-host", finding
+
+    for m in EMAIL.finditer(line):
+        if any(s <= m.start() < e for s, e, _, _ in spans):
+            continue  # URL userinfo: the url-host rule reports the host only, never the credentials
+        local, domain = m.group("local"), m.group("domain")
+        if domain.lower().endswith("gserviceaccount.com"):
+            if not sa_is_placeholder(local, domain):
+                yield "sa-email", m.group(0)
+            continue
+        if line[m.end():m.end() + 1] == ":":             # SSH remote, user@host:owner/repo
+            finding = host_finding(domain, "/" + re.match(r"[^\s\"'`]*", line[m.end() + 1:]).group(0))
+            if finding:
+                yield "url-host", finding
+            continue
+        if not entirely_placeholder(domain) and not reserved_host(as_literal(domain).lower()):
+            yield "email", m.group(0)
+
+    for pattern, kind in PROJECT_CONTEXTS:
+        for m in pattern.finditer(line):
+            v = context_value(m, kind, line, code)
+            if v is None or in_foreign_url(m.start()):
+                continue
+            literal = as_literal(v)
+            if literal.isdigit():
+                if kind != "key" or re.search(r"(?i)num", m.group("key")):
+                    yield "gcp-project-number", v
+            elif PROJECT_ID.match(literal):
+                yield "gcp-project-id", v
+    for pattern, kind in ORG_CONTEXTS:
+        for m in pattern.finditer(line):
+            v = context_value(m, kind, line, code)
+            if v is not None and not in_foreign_url(m.start()):
+                yield "org-name", v
+
+
+def scan_text(path, text):
+    """Yields (line number, rule, text) for each distinct finding of a file."""
+    seen = set()
+    for no, line in enumerate(text.splitlines(), 1):
+        for rule, found in scan_line(path, line):
+            if (no, rule, found) not in seen:
+                seen.add((no, rule, found))
+                yield no, rule, found
+    if PLUGIN_SRC.match(path) and not TEST_FILE.search(path):
+        for offset, lit in sorted(env_literals(text)):
+            no = text.count("\n", 0, offset) + 1
+            if (no, "env-literal", lit) not in seen:
+                seen.add((no, "env-literal", lit))
+                yield no, "env-literal", lit
+
+
+# --- files and allow-list ---------------------------------------------------------------------------------------
+BINARY_EXT = (".svg", ".excalidraw", ".png", ".jpg", ".jpeg", ".gif", ".ico", ".webp", ".pdf", ".woff", ".woff2",
+              ".ttf", ".otf", ".zip", ".gz", ".tgz", ".jar", ".pyc")
+LOCKFILES = {"yarn.lock", "package-lock.json", "npm-shrinkwrap.json", "pnpm-lock.yaml"}
+BUILD_DIR = re.compile(r"^(?:(?:plugins|packages)/[^/]+/)?(?:dist|dist-types|coverage|node_modules)/")
+SKIP_ORDER = [
+    ".harness/ (vendored Belayline harness)",
+    ".claude/ files listed in .harness/lock (harness-managed copies)",
+    "drawings and binaries (*.svg, *.excalidraw, images, fonts, archives, *.pyc)",
+    "lockfiles (yarn.lock, package-lock.json, npm-shrinkwrap.json, pnpm-lock.yaml)",
+    "build output at the repository or package root (dist/, dist-types/, coverage/, node_modules/)",
+    "the allow-list itself",
+]
 
 
 def list_files(root):
@@ -206,42 +356,33 @@ def list_files(root):
 
 
 def harness_managed(root):
+    """The `.claude/` copies the harness sync wrote (a lock row elsewhere exempts nothing)."""
     lock = root / ".harness" / "lock"
     if not lock.is_file():
         return set()
     paths = set()
     for row in lock.read_text(encoding="utf-8").splitlines():
         cols = row.split("\t")
-        if len(cols) == 3 and cols[0] == "file":
+        if len(cols) == 3 and cols[0] == "file" and cols[2].startswith(".claude/"):
             paths.add(cols[2])
     return paths
 
 
 def skip_reason(path, managed, allowlist_rel):
-    parts = path.split("/")
     if path.startswith(".harness/"):
-        return ".harness/ (vendored Belayline harness)"
+        return SKIP_ORDER[0]
     if path in managed:
-        return "files listed in .harness/lock (harness-managed copies)"
-    if path == allowlist_rel:
-        return "the allow-list itself"
+        return SKIP_ORDER[1]
     if path.lower().endswith(BINARY_EXT):
-        return "drawings and binaries (*.svg, *.excalidraw, images, fonts, archives)"
-    if parts[-1] in LOCKFILES:
-        return "lockfiles (yarn.lock, package-lock.json, npm-shrinkwrap.json, pnpm-lock.yaml)"
-    if any(p in BUILD_DIRS for p in parts[:-1]):
-        return "build output, caches and dependencies (dist/, dist-types/, coverage/, __pycache__/, node_modules/)"
+        return SKIP_ORDER[2]
+    if path.rsplit("/", 1)[-1] in LOCKFILES:
+        return SKIP_ORDER[3]
+    if BUILD_DIR.match(path):
+        return SKIP_ORDER[4]
+    if path == allowlist_rel:
+        return SKIP_ORDER[5]
     return None
 
-
-SKIP_ORDER = [
-    ".harness/ (vendored Belayline harness)",
-    "files listed in .harness/lock (harness-managed copies)",
-    "drawings and binaries (*.svg, *.excalidraw, images, fonts, archives)",
-    "lockfiles (yarn.lock, package-lock.json, npm-shrinkwrap.json, pnpm-lock.yaml)",
-    "build output, caches and dependencies (dist/, dist-types/, coverage/, __pycache__/, node_modules/)",
-    "the allow-list itself",
-]
 
 ENTRY = re.compile(r"^(?P<rule>\S+)\s+(?P<glob>\S+)\s+(?P<text>\S+)\s+#\s*(?P<reason>\S.*)$")
 
@@ -309,10 +450,9 @@ def main(argv=None):
             unreadable.append(f"{path}: {exc.__class__.__name__}")
             continue
         scanned += 1
-        for no, line in enumerate(text.splitlines(), 1):
-            for rule, found in scan_line(path, line):
-                if not allowed(entries, rule, path, found):
-                    findings.append(f"{path}:{no}: [{rule}] {found} -> {HINTS[rule]}")
+        for no, rule, found in scan_text(path, text):
+            if not allowed(entries, rule, path, found):
+                findings.append(f"{path}:{no}: [{rule}] {found} -> {HINTS[rule]}")
 
     if not unreadable:
         errors += [f"{allow_path.name}:{e['no']}: stale entry (matches nothing): {e['rule']}  {e['glob']}  {e['text']}"
