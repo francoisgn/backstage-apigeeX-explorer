@@ -59,6 +59,10 @@ jobs:
 
       - name: Bump
         id: bump
+        env:
+          # Yarn 4 defaults to immutable installs on CI (https://yarnpkg.com/configuration/yarnrc, enableImmutableInstalls);
+          # versions:bump runs a bare `yarn install` that must be allowed to rewrite yarn.lock. The next step re-checks it.
+          YARN_ENABLE_IMMUTABLE_INSTALLS: "false"
         run: |
           before="$(jq -r .version backstage.json)"
           yarn backstage-cli versions:bump --release "$RELEASE"
@@ -88,7 +92,9 @@ jobs:
           [[ "$TO" =~ ^[0-9A-Za-z.-]+$ ]] || { echo "::error::unexpected version '$TO'"; exit 1; }
           branch="chore/backstage-bump-$TO"
           if git ls-remote --exit-code --heads origin "$branch" >/dev/null 2>&1; then
-            if [ "$(gh pr list --head "$branch" --state open --json number --jq length)" != 0 ]; then
+            # Own statement: a failed lookup fails the step (errexit) instead of reading as "a PR exists".
+            open_prs="$(gh pr list --head "$branch" --state open --json number --jq length)"
+            if [ "$open_prs" != 0 ]; then
               echo "::notice::branch $branch already has an open PR: no second one"
               exit 0
             fi

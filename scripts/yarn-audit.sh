@@ -17,8 +17,9 @@ cat "$out"
 if [ "$rc" = 0 ]; then
   exit 0
 fi
-# Network errors as Yarn 4 prints them: an unhandled `[RequestError]` with the Node error code, or YN0035.
-if grep -Eq "As \[RequestError\]|code: 'E(CONN[A-Z]*|NOTFOUND|AI_AGAIN|TIMEDOUT|HOSTUNREACH|NETUNREACH)'|YN0035" "$out"; then
+# Network errors as Yarn 4 prints them: an unhandled `[RequestError]` with the Node error code, the handled stack
+# (`RequestError: read ECONNRESET`, no code line), or YN0035.
+if grep -Eq "As \[RequestError\]|RequestError: |code: 'E(CONN[A-Z]*|NOTFOUND|AI_AGAIN|TIMEDOUT|HOSTUNREACH|NETUNREACH)'|YN0035" "$out"; then
   echo "yarn-audit: the registry could not be reached: audit not done (INCOMPLETE, not OK)" >&2
   exit 75
 fi

@@ -28,6 +28,10 @@ UNREACHABLE = (
     "As [RequestError]: read ECONNRESET\n    at ClientRequest.<anonymous> (yarn.cjs:146:14258) {\n"
     "  code: 'ECONNRESET',\n"
 )
+# Yarn 4.13.0 catches the error and prints error.stack: no "As [RequestError]", no inspected `code:` line.
+HANDLED = "➤ YN0001: RequestError: read ECONNRESET\n    at ClientRequest.<anonymous> (yarn.cjs:146:14258)\n"
+# An advisory whose text mentions a request must still be a finding.
+ADVISORY_WITH_WORDS = "└─ got\n   ├─ Severity: high\n   └─ Issue: UNIX socket redirect, read the request\n"
 OFFLINE = "➤ YN0001: Error: getaddrinfo ENOTFOUND registry.example.com\n  code: 'ENOTFOUND'\n"
 
 
@@ -70,6 +74,12 @@ class AuditCase(unittest.TestCase):
     def test_unreachable_registry_is_incomplete_not_ok(self):
         self.assertEqual(self.run_audit(UNREACHABLE, 1).returncode, 75)
         self.assertEqual(self.run_audit(OFFLINE, 1).returncode, 75)
+
+    def test_handled_request_error_stack_is_incomplete(self):
+        self.assertEqual(self.run_audit(HANDLED, 1).returncode, 75)
+
+    def test_advisory_text_is_still_a_finding(self):
+        self.assertEqual(self.run_audit(ADVISORY_WITH_WORDS, 1).returncode, 1)
 
     def test_other_failure_is_a_failure(self):
         self.assertEqual(self.run_audit("some other error\n", 1).returncode, 1)

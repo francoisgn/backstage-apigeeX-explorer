@@ -32,10 +32,11 @@ Where they surface and how they are fixed (ADR 0006, `docs/adr/0006-dependency-a
 | Other npm production packages | The same weekly Trivy scan, and Dependabot security updates. | The weekly grouped Dependabot PR (minor and patch), a major one by one, a security PR at once. |
 | GitHub Actions | Dependabot (weekly, grouped); the Semgrep rules `p/github-actions`. | The Dependabot PR; actions stay pinned by SHA. |
 
-**Known gap: development-only dependencies are scanned by no channel.** `@backstage/cli` and the rest of the build,
-lint and test toolchain are `devDependencies`. Trivy "suppresses dependencies for development and testing" (it reads
-164 of the 1820 entries of `yarn.lock`, the production closure of the workspaces' `dependencies`), the audit uses
-`--environment production`, and Dependabot ignores `@backstage/*`. A vulnerability there reaches nobody until a
+**Known gap: development-only `@backstage/*` dependencies are scanned by no channel.** `@backstage/cli` and the other
+`@backstage/*` build, lint and test packages are `devDependencies`. Trivy "suppresses dependencies for development and
+testing" (it reads 164 of the 1820 entries of `yarn.lock`, the production closure of the workspaces' `dependencies`),
+the audit uses `--environment production`, and Dependabot ignores `@backstage/*`. Other development dependencies
+(`jest`, `jsdom` and the like) are covered by Dependabot, version and security updates. A vulnerability there reaches nobody until a
 `versions:bump` happens to move it. They are not shipped to adopters, but they run in this repository's CI and on
 contributors' machines. Closing the gap is a decision (for example Trivy `--include-dev-deps`, which would also
 report build-tool advisories no PR can clear), not part of this policy yet.
