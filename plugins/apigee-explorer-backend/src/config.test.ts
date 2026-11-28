@@ -57,7 +57,12 @@ async function load(
 }
 
 function write(name: string, content: string): string {
-  const file = path.join(tmp, name);
+  // Fixture names are plain file names: keep them inside the temporary directory.
+  const base = path.basename(name);
+  if (base !== name) throw new Error(`fixture name must be a plain file name: ${name}`);
+  // The guard above is the sanitizer; Semgrep's pattern rule cannot see it, and only literal test names reach here.
+  // nosemgrep: javascript.lang.security.audit.path-traversal.path-join-resolve-traversal.path-join-resolve-traversal
+  const file = path.join(tmp, base);
   fs.writeFileSync(file, content);
   return file;
 }
