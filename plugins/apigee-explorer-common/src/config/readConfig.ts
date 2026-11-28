@@ -378,7 +378,7 @@ function readRules(
         const env = r.string(e, ep);
         if (env === undefined) return;
         if (environments.size > 0 && !environments.has(env)) {
-          r.add(ep, `unknown environment; configured: ${[...environments].join(', ')}`);
+          r.add(ep, 'unknown environment: not in apigeeExplorer.organizations[i].environments');
         }
         envs.push(env);
       });
@@ -415,7 +415,7 @@ function readExceptions(
         if (!ruleIds.has(id)) {
           r.add(
             sp,
-            `unknown rule id; defined rules: ${[...ruleIds].join(', ') || 'none'} (or "all")`,
+            'unknown rule id: not in apigeeExplorer.dormancy.rules[i].id (or use "all")',
           );
         }
         skip.push(id);

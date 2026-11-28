@@ -334,7 +334,7 @@ describe('readApigeeExplorerConfig', () => {
           },
         }),
         `${ROOT}.dormancy.rules[0].environments[0]`,
-        'env-a, env-b',
+        'not in apigeeExplorer.organizations[i].environments',
       );
     });
 
@@ -349,7 +349,7 @@ describe('readApigeeExplorerConfig', () => {
           },
         }),
         `${ROOT}.dormancy.exceptions.batch.skipRules[0]`,
-        'r',
+        'not in apigeeExplorer.dormancy.rules[i].id',
       );
     });
 
@@ -589,6 +589,29 @@ describe('readApigeeExplorerConfig', () => {
         const text = JSON.stringify(issuesOf(raw));
         expect(text).not.toContain(SECRET);
       }
+    });
+
+    it('never lists configured environments or rule ids when it reports an unknown reference', () => {
+      const issues = issuesOf({
+        organizations: [{ name: 'demo-org', environments: [SECRET] }],
+        dormancy: {
+          rules: [
+            {
+              id: `${SECRET}-rule`,
+              windowDays: 7,
+              maxRequests: 0,
+              severity: 'low',
+              environments: ['unknown-env'],
+            },
+          ],
+          exceptions: { x: { skipRules: ['unknown-rule'] } },
+        },
+      });
+      expect(issues.map(i => i.path)).toEqual([
+        `${ROOT}.dormancy.rules[0].environments[0]`,
+        `${ROOT}.dormancy.exceptions.x.skipRules[0]`,
+      ]);
+      expect(JSON.stringify(issues)).not.toContain(SECRET);
     });
 
     it('does not throw on a value whose conversion methods are hostile', () => {
