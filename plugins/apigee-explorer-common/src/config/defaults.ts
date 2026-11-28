@@ -12,8 +12,8 @@ export const APIGEE_EXPLORER_CONFIG_DEFAULTS = {
   apigee: {
     // The documented Apigee API service endpoint (ADR 0003, ADR 0007 §5).
     baseUrl: 'https://apigee.googleapis.com',
-    // Client-side limits kept under the documented quotas (ADR 0003 §4).
-    rateLimits: { managementPerMinute: 300, analyticsPerMinute: 15 },
+    // Client-side limits of ADR 0003 §4 (Management 600 per minute, Analytics 30 per minute).
+    rateLimits: { managementPerMinute: 600, analyticsPerMinute: 30 },
   },
   // Frequencies of ADR 0003 §5; the `spaces` source follows the desired-state cadence.
   schedules: {

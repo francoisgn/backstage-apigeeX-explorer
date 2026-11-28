@@ -37,13 +37,14 @@ export interface ConfigIssue {
 }
 
 /**
- * An Apigee organisation and its ordered environments (the matrix columns, in this order).
+ * An Apigee organisation and its ordered environments (the matrix columns, in this order), or `'all'` when the
+ * adopter explicitly asks for every environment of the organisation (ADR 0007 §5).
  *
  * @public
  */
 export interface OrganizationConfig {
   name: string;
-  environments: string[];
+  environments: string[] | 'all';
 }
 
 /**

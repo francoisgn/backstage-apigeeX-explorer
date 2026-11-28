@@ -50,6 +50,10 @@ const MISSING_HINT =
 const CREDENTIAL_KEY =
   /token|secret|passw(or)?d|credential|private[-_]?key|api[-_]?key|(^|[-_])key$|[a-z0-9]Key$/i;
 
+// A list or source emptied by an unset `${VAR}` fails a "at least one" or "exactly one" rule: say where to look.
+const EMPTY_HINT =
+  ' (if a value comes from an environment variable (${VAR}), check that the variable is set)';
+
 type Obj = Record<string, unknown>;
 
 function isObj(v: unknown): v is Obj {
@@ -167,7 +171,7 @@ function readOrganizations(
   const list = r.array(raw, path);
   if (!list) return [];
   if (list.length === 0) {
-    r.add(path, 'must hold at least one organisation');
+    r.add(path, `must hold at least one organisation${EMPTY_HINT}`);
     return [];
   }
   const names = new Set<string>();
@@ -184,14 +188,25 @@ function readOrganizations(
       if (names.has(name)) r.add(`${p}.name`, `duplicate organisation ${name}`);
       names.add(name);
     }
-    const environments: string[] = [];
+    let environments: string[] | 'all' = [];
     if (o.environments === undefined) r.add(`${p}.environments`, MISSING_HINT);
-    else {
+    else if (typeof o.environments === 'string') {
+      // Explicit opt-in to every environment of the organisation (ADR 0007 §5); never implied.
+      if (o.environments === 'all') environments = 'all';
+      else {
+        r.add(
+          `${p}.environments`,
+          `must be a list of environment names, or "all" (got ${describe(o.environments)})`,
+        );
+      }
+    } else {
+      const envList: string[] = [];
+      environments = envList;
       const envs = r.array(o.environments, `${p}.environments`);
       if (envs && envs.length === 0) {
         r.add(
           `${p}.environments`,
-          'must hold at least one environment name (the matrix columns, in this order)',
+          `must hold at least one environment name (the matrix columns, in this order)${EMPTY_HINT}`,
         );
       }
       const seen = new Set<string>();
@@ -202,7 +217,7 @@ function readOrganizations(
           r.add(`${p}.environments[${j}]`, `duplicate environment ${env}`);
         }
         seen.add(env);
-        environments.push(env);
+        envList.push(env);
       });
     }
     if (name !== undefined) out.push({ name, environments });
@@ -217,7 +232,7 @@ function readSource(r: Reader, raw: unknown, path: string) {
   const hasUrl = o.url !== undefined;
   const hasPath = o.path !== undefined;
   if (hasUrl === hasPath) {
-    r.add(path, 'must set exactly one of url or path');
+    r.add(path, `must set exactly one of url or path${EMPTY_HINT}`);
     return undefined;
   }
   const value = r.string(hasUrl ? o.url : o.path, `${path}.${hasUrl ? 'url' : 'path'}`);
@@ -267,7 +282,7 @@ function readExclusions(r: Reader, raw: unknown, path: string): DriftExclusion[]
       else r.add(`${p}.acknowledgeAll`, `must be a boolean (got ${describe(o.acknowledgeAll)})`);
     }
     if ((o.name === undefined) === (o.pattern === undefined)) {
-      r.add(p, 'must set exactly one of name or pattern');
+      r.add(p, `must set exactly one of name or pattern${EMPTY_HINT}`);
     } else {
       const key = o.name !== undefined ? 'name' : 'pattern';
       const value = r.string(o[key], `${p}.${key}`);
@@ -515,7 +530,12 @@ export function readApigeeExplorerConfig(raw: unknown): ApigeeExplorerConfigResu
   config.organizations = r.run('organizations', [], () =>
     readOrganizations(r, root.organizations, config.demo),
   );
-  const envNames = new Set(config.organizations.flatMap(o => o.environments));
+  // With `environments: all` somewhere the names are not known here: rule environments are not cross-checked.
+  const envNames = new Set(
+    config.organizations.some(o => o.environments === 'all')
+      ? []
+      : config.organizations.flatMap(o => o.environments as string[]),
+  );
 
   config.sources = r.run('sources', {}, () => {
     const out: ApigeeExplorerConfig['sources'] = {};
@@ -615,7 +635,7 @@ export function readApigeeExplorerConfig(raw: unknown): ApigeeExplorerConfigResu
       const windows: number[] = [];
       const list = r.array(o.windows, `${p}.windows`);
       if (list && list.length === 0) {
-        r.add(`${p}.windows`, `must hold at least one window, each an integer from 1 to ${MAX_WINDOW_DAYS}`);
+        r.add(`${p}.windows`, `must hold at least one window, each an integer from 1 to ${MAX_WINDOW_DAYS}${EMPTY_HINT}`);
       }
       list?.forEach((w, i) => {
         const v = r.int(w, `${p}.windows[${i}]`, 1, MAX_WINDOW_DAYS);

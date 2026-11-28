@@ -182,7 +182,8 @@ from the example. Add the plugin packages with the package manager (exact comman
 default and use placeholders there; replace each with the value of this platform and never guess one. Technical tunables
 show their neutral default. Lists (`organizations`, `environments`, `rules`, `exclusions`, `allowedFetchHosts`,
 `allowedScopes`, `allowedSubjects`, `windows`) must be defined in a single config file, because Backstage replaces a list
-as a whole when files are merged. There is no credential key: the backend uses its runtime identity. A wrong or missing
+as a whole when files are merged. Never write an environment variable (`${VAR}`) as one item of a list: Backstage drops
+an unset one without a trace. `environments: all` is an explicit opt-in to every environment. There is no credential key: the backend uses its runtime identity. A wrong or missing
 key is logged at backend start-up by its exact name and the plugin still starts; the reader marks the affected section invalid so the features that depend on it are not started.
 
 > 🚧 Planned, see [docs/LOTS.md](docs/LOTS.md): package names, install commands and the frontend route are defined by

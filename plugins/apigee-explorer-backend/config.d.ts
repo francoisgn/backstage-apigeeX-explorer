@@ -7,7 +7,7 @@ export interface Config {
    * Merging config files: objects merge deeply; a list (`organizations`, `rules`, ...) from a later file replaces
    * the whole list of an earlier one, so define a list in one file only (ADR 0007 §6).
    *
-   * Without this section the plugin starts and reports "not configured".
+   * Without this section the plugin starts and logs one warning (the API status arrives with LOT-011).
    */
   apigeeExplorer?: {
     /**
@@ -23,16 +23,16 @@ export interface Config {
        * @default "https://apigee.googleapis.com"
        */
       baseUrl?: string;
-      /** Client-side request limits, kept under the documented quotas. */
+      /** Client-side request limits (ADR 0003 §4). */
       rateLimits?: {
         /**
          * Management API requests per minute.
-         * @default 300
+         * @default 600
          */
         managementPerMinute?: number;
         /**
          * Analytics API requests per minute.
-         * @default 15
+         * @default 30
          */
         analyticsPerMinute?: number;
       };
@@ -41,12 +41,13 @@ export interface Config {
     /**
      * Apigee organisations and their ordered environments. Adopter value, no default; required unless `demo` is
      * true. The environments are the matrix columns, in this order. Define the whole list in one file.
+     * Do not write an environment variable as one item of a list: Backstage drops an unset one without a trace.
      */
     organizations?: Array<{
       /** Apigee organisation name. */
       name: string;
-      /** Environment names, at least one, in column order. */
-      environments: string[];
+      /** Environment names, at least one, in column order; or the string "all", an explicit opt-in. */
+      environments: string[] | 'all';
     }>;
 
     /** Where the two contract documents are read from: exactly one of `url` or `path` each. */

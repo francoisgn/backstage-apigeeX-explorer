@@ -9,13 +9,15 @@
 #     `allowedFetchHosts`, `allowedScopes`, `allowedSubjects` and `windows` are lists: define each one in a single
 #     file, never half in one and half in another. Maps (`exceptions`, `links`, `schedules`) merge per key.
 #   - ${VAR} reads an environment variable; when the variable is not set the whole value becomes undefined and the
-#     plugin reports the missing key at start-up.
+#     plugin reports the missing key at start-up. Exception: an unset ${VAR} written as ONE ITEM of a list is dropped
+#     by Backstage without a trace, so never write `${VAR}` as a list item (an environment name, a host, a subject);
+#     put the list in a file, or write the whole list from a variable you control.
 #
 # The plugin reads no credential from configuration: it reaches Apigee with the runtime identity of the backend
 # (Application Default Credentials). A key named token, secret, password or similar is rejected at start-up.
 #
 # A configuration change takes effect at the next backend start. Without an `apigeeExplorer` section the plugin
-# starts and answers "not configured".
+# starts and logs one warning (the status shown by the plugin API arrives with the backend API lot).
 
 apigeeExplorer:
   # Serve synthetic data and require no organisation (zero-configuration trial). Default false.
@@ -25,13 +27,14 @@ apigeeExplorer:
   apigee:
     # Base URL of the Apigee API. Change it only to point at a stub or a private endpoint.
     baseUrl: https://apigee.googleapis.com
-    # Client-side requests per minute, kept under the documented quotas.
+    # Client-side requests per minute.
     rateLimits:
-      managementPerMinute: 300
-      analyticsPerMinute: 15
+      managementPerMinute: 600
+      analyticsPerMinute: 30
 
   # YOUR Apigee organisations and their environments. No default: nothing is discovered.
   # The environments are the matrix columns, in this order. At least one organisation, and one environment each.
+  # `environments: all` (a string instead of a list) is an explicit opt-in to every environment of the organisation.
   organizations:
     - name: <apigee-org>
       environments:

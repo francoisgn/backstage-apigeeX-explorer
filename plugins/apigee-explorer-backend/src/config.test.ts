@@ -252,4 +252,43 @@ describe('apigeeExplorer configuration', () => {
       configured: false,
     });
   });
+
+  it('puts the environment-variable hint on a list or source emptied by an unset ${VAR}', async () => {
+    const file = write(
+      'emptied.yaml',
+      [
+        'apigeeExplorer:',
+        '  organizations:',
+        '    - name: demo-org',
+        '      environments: ["${APIGEE_EXPLORER_TEST_UNSET}"]',
+        '  sources:',
+        '    spaces:',
+        '      url: ${APIGEE_EXPLORER_TEST_UNSET}',
+        '',
+      ].join('\n'),
+    );
+    const result = readApigeeExplorerConfig(rawSection(await load([file])));
+    if (!result.configured) throw new Error('not configured');
+    for (const p of [
+      'apigeeExplorer.organizations[0].environments',
+      'apigeeExplorer.sources.spaces',
+    ]) {
+      expect(result.issues.find(i => i.path === p)?.message).toContain(
+        'environment variable',
+      );
+    }
+  });
+
+  it('documents a loader limit: an unset ${VAR} among several list items is dropped without trace', async () => {
+    const file = write(
+      'dropped.yaml',
+      'apigeeExplorer:\n  organizations:\n    - name: demo-org\n      environments: [env-a, "${APIGEE_EXPLORER_TEST_UNSET}"]\n',
+    );
+    const configs = await load([file]);
+    // The Backstage loader removes the item before the plugin sees it, so no reader can report it
+    // (https://backstage.io/docs/conf/writing); the example and HOW_TO_INTEGRATE.md tell adopters to avoid it.
+    expect(rawSection(configs)).toEqual({
+      organizations: [{ name: 'demo-org', environments: ['env-a'] }],
+    });
+  });
 });

@@ -40,7 +40,7 @@ describe('readApigeeExplorerConfig', () => {
       demo: false,
       apigee: {
         baseUrl: 'https://apigee.googleapis.com',
-        rateLimits: { managementPerMinute: 300, analyticsPerMinute: 15 },
+        rateLimits: { managementPerMinute: 600, analyticsPerMinute: 30 },
       },
       organizations: [{ name: 'demo-org', environments: ['env-a', 'env-b'] }],
       sources: {},
@@ -173,6 +173,57 @@ describe('readApigeeExplorerConfig', () => {
         `${ROOT}.organizations[0].environments`,
         'at least one',
       );
+    });
+
+    it('keeps environments: all explicit and does not discover names', () => {
+      const result = read({
+        organizations: [{ name: 'demo-org', environments: 'all' }],
+      });
+      expect(result.issues).toEqual([]);
+      expect(result.config.organizations[0].environments).toBe('all');
+    });
+
+    it('rejects any other string for environments and names the allowed forms', () => {
+      expectIssue(
+        { organizations: [{ name: 'demo-org', environments: 'every' }] },
+        `${ROOT}.organizations[0].environments`,
+        '"all"',
+      );
+    });
+
+    it('does not check rule environments against names when an organisation uses all', () => {
+      expect(
+        issuesOf({
+          organizations: [{ name: 'demo-org', environments: 'all' }],
+          dormancy: {
+            rules: [
+              {
+                id: 'r',
+                windowDays: 7,
+                maxRequests: 0,
+                severity: 'low',
+                environments: ['anything'],
+              },
+            ],
+          },
+        }),
+      ).toEqual([]);
+    });
+
+    it('adds the environment-variable hint to the empty-list and exactly-one messages', () => {
+      for (const [raw, path] of [
+        [
+          { organizations: [{ name: 'demo-org', environments: [] }] },
+          `${ROOT}.organizations[0].environments`,
+        ],
+        [valid({ sources: { spaces: {} } }), `${ROOT}.sources.spaces`],
+        [
+          valid({ drift: { exclusions: [{ resourceType: 't', reason: 'r' }] } }),
+          `${ROOT}.drift.exclusions[0]`,
+        ],
+      ] as const) {
+        expectIssue(raw, path, '${VAR}');
+      }
     });
 
     it('rejects a duplicated environment', () => {

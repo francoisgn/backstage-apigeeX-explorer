@@ -31,7 +31,7 @@ export const apigeeExplorerPlugin = createBackendPlugin({
         );
         if (!result.configured) {
           logger.warn(
-            'apigeeExplorer is not configured: the plugin starts and reports "not configured"',
+            'apigeeExplorer is not configured: the plugin starts and does nothing until the section exists',
           );
         } else {
           for (const issue of result.issues) {
