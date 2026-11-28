@@ -135,5 +135,7 @@ The import boundaries of the Consequences are enforced by `scripts/eslint-import
 `.eslintrc.js`: `no-restricted-imports` (static imports, `export … from`) and `no-restricted-syntax` (`import()`, `require()` and
 `import x = require()`, with a string literal or an expression-free template literal as specifier). Not caught: a
 specifier computed at run time (variable, template with an expression, concatenation), `require.resolve`,
-`module.require`. `plugins/apigee-explorer/src/importBoundary.test.ts` proves the frontend rule fails on each form.
+`module.require`. `plugins/apigee-explorer/src/importBoundary.test.ts` proves the frontend rule fails on each form. `-common` forbids every `@backstage/plugin-*` except `-common` (role
+`common-library`; frontend plugins have no name suffix, `-react` is `web-library`, `-node` is `node-library`), proved by
+`plugins/apigee-explorer-common/src/importBoundary.test.ts`.
 
