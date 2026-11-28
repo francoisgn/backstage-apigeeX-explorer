@@ -35,10 +35,10 @@ Where they surface and how they are fixed (ADR 0006, `docs/adr/0006-dependency-a
 **Known gap: development-only `@backstage/*` dependencies are scanned by no channel.** `@backstage/cli` and the other
 `@backstage/*` build, lint and test packages are `devDependencies`. Trivy "suppresses dependencies for development and
 testing" (it reads 164 of the 1820 entries of `yarn.lock`, the production closure of the workspaces' `dependencies`),
-the audit uses `--environment production`, and Dependabot ignores `@backstage/*`. Other development dependencies
-(`jest`, `jsdom` and the like) are covered by Dependabot, version and security updates. A vulnerability there reaches nobody until a
-`versions:bump` happens to move it. They are not shipped to adopters, but they run in this repository's CI and on
-contributors' machines. Closing the gap is a decision (for example Trivy `--include-dev-deps`, which would also
+the audit uses `--environment production`, and Dependabot ignores `@backstage/*`. A vulnerability in a development-only
+`@backstage/*` package reaches nobody until a `versions:bump` happens to move it. These packages are not shipped to
+adopters, but they run in this repository's CI and on contributors' machines. Other development dependencies (`jest`,
+`jsdom` and the like) are outside this gap: Dependabot covers them, version and security updates. Closing the gap is a decision (for example Trivy `--include-dev-deps`, which would also
 report build-tool advisories no PR can clear), not part of this policy yet.
 
 - The weekly scan is the one regular CVE check. A guard job (`scan-coverage`) fails it if `yarn.lock`, or the
