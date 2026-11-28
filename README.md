@@ -133,6 +133,8 @@ yarn install --immutable && yarn tsc && yarn lint && yarn test && yarn build
 bash scripts/local-check.sh        # the repository checks, the same as CI
 ```
 
+`scripts/local-check.sh` needs no `yarn` launcher: without one, its Node step runs the committed release through `node`.
+
 To see how the plugin will be configured, read [`templates/app-config.example.yaml`](templates/app-config.example.yaml):
 every key is commented, adopter values are placeholders, technical tunables show their neutral default.
 
