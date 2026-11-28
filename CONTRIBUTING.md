@@ -53,6 +53,39 @@ decision that is hard to reverse (a schema shape, a storage choice, an API contr
   examples or the PR.
 - Never invent an Apigee, Backstage or Google Cloud API, field or permission: cite the official documentation.
 
+## Genericity: nothing company-specific
+
+The repository is used as is by every adopter (`docs/DECISIONS.md` › `repo.genericity`,
+[ADR 0007](docs/adr/0007-configuration-as-code-and-genericity.md)): no real project id or number, organisation,
+environment, host, URL, service account, e-mail, team or company name, in code, tests, fixtures, templates or docs.
+Every such value is configuration, and examples use placeholders:
+
+- angle-bracket tokens: `<gcp-project-id>`, `<gcp-project-number>`, `<apigee-org>`, `<env-name>`,
+  `<service-account-email>` (or `<service-account>@<gcp-project-id>.iam.gserviceaccount.com`), `<email>`, `<host>`;
+- in workflows, inputs and variables: `${{ inputs.project_id }}`, `${{ vars.GCP_PROJECT_ID }}`;
+- reserved domains and addresses: `example.com`, `example.org`, `example.net`, `*.example`, `*.test`, `*.invalid`,
+  `localhost` (RFC 2606, RFC 6761), `192.0.2.0/24` (RFC 5737);
+- synthetic fixture names: `my-org`, `demo-org`, `env-a`, `proxy-001`, `space-alpha`.
+
+`scripts/genericity-check.py` enforces it in CI and in `scripts/local-check.sh` (its own tests:
+`python3 -m unittest discover -s scripts/tests`). Each finding prints `file:line`, the rule, the matched text and the
+placeholder to use; replace the value. A value passes only when it is entirely placeholder: a URL host
+`<env>.corp.net` or a project id `acme-${ENV}` still fails on its literal part. Only a legitimate exception (an
+official documentation host cited as a source, a fixed public identifier) goes in `scripts/genericity-allowlist.txt`,
+one line per exception:
+
+```text
+rule-id  path-glob  exact-text  # reason
+url-host  docs/*  backstage.io  # Backstage official documentation
+```
+
+The rules are `sa-email`, `email`, `url-host`, `gcp-project-id`, `gcp-project-number`, `org-name` and `env-literal`
+(environment names compared to literals in `plugins/*/src`); the script's header gives each one's scope and
+sources. For `github.com` the text is `github.com/<owner>`: each owner is allowed on its own. An entry without a
+reason, or one that no longer matches anything, fails the check. The vendored `.harness/` and Yarn release
+(`.yarn/releases/`), the `.claude/` files `.harness/lock` lists, drawings, lockfiles and build output at the repository or package root are not scanned; the
+summary lists them.
+
 ## Working in a fork
 
 Changed the plugin, a schema, a template or the playbook in your fork? Open a **Fork change** issue here with the

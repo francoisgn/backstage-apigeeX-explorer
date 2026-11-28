@@ -28,7 +28,8 @@ vendored in `.harness/`. Status: pre-alpha, the code is built in lots (`docs/LOT
 
 ## Build and tests
 - `bash scripts/local-check.sh` (`--quick` for changed paths): replays `.github/workflows/ci.yml` locally (markdownlint,
-  actionlint, JSON validity of `schemas/*.json`, README check, harness checks). A missing tool gives INCOMPLETE, never green.
+  actionlint, JSON validity of `schemas/*.json`, README check, the genericity guard
+  `scripts/genericity-check.py` and its tests, harness checks). A missing tool gives INCOMPLETE, never green.
 - Node `^24.15.0 || ^26.13.0` (`engines` in `package.json`; run `node scripts/check-node-version.cjs` first, the root `preinstall` repeats it
   but Yarn 4 hides its message in a build log). From the root, the same commands as the `node`
   job of `ci.yml` and the Node step of `scripts/local-check.sh`:
