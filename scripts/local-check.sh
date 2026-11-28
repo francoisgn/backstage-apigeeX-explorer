@@ -135,7 +135,7 @@ finish() {
 }
 
 # >>> steps
-# Mirrors .github/workflows/ci.yml (job "Repository checks", then the dormant "node" job) and, from harness.yml, the
+# Mirrors .github/workflows/ci.yml (jobs "Repository checks" and "Node") and, from harness.yml, the
 # cheap local steps of the `docs` job. Keep the names and commands in step with the workflows.
 step "Markdown (tables, anchors)" "npx" "*.md */*.md */*/*.md .markdownlint-cli2.jsonc" <<'CMD'
 npx --yes markdownlint-cli2@0.18.1
@@ -168,17 +168,21 @@ python3 .harness/scripts/decisions-check.py
 python3 .harness/scripts/job-timeout.py
 CMD
 
-# Dormant until a root package.json exists (same guard as the `node` job of ci.yml).
-if [ -f package.json ]; then
-  step "Node (install, tsc, lint, test)" "node yarn" "package.json yarn.lock plugins/* packages/*" <<'CMD'
-yarn install --immutable
-yarn tsc
-yarn lint:all
-yarn test:all
-CMD
+# The Node checks are independent after the install, as in ci.yml (`if: ${{ !cancelled() }}`): one failure does not
+# hide the others. Empty paths: the step also validates changes to this script and reads everything.
+step "Node (install, tsc, lint, test, build)" "node yarn" "" <<'CMD'
+rc=0
+if node scripts/check-node-version.cjs; then
+  yarn install --immutable || rc=1
 else
-  record skipped "Node (install, tsc, lint, test) (no root package.json yet)"
+  rc=1
 fi
+yarn tsc || rc=1
+yarn lint || rc=1
+yarn test || rc=1
+yarn build || rc=1
+exit "$rc"
+CMD
 # <<< steps
 
 finish

@@ -20,17 +20,27 @@ Skills: `/intent`, `/lot-start`, `/lot-finish`, `/local-check`, `/review-round`,
 ## The project
 Apache-2.0 Backstage plugin to explore, audit and clean up Apigee X platforms at scale: Spaces grouping, a
 cross-environment matrix, IaC drift against a desired state exported by the adopter's CI, dormant endpoints from Apigee
-Analytics, action links. Four packages planned (ADR 0001, accepted): `plugins/apigee-explorer` (frontend),
-`plugins/apigee-explorer-backend` (New Backend System), `plugins/apigee-explorer-common` (contracts and pure engines)
-and the optional `plugins/catalog-backend-module-apigee-explorer` (EntityProvider). Public contract for adopters: `schemas/`, `templates/`,
+Analytics, action links. Four packages (ADR 0001, yarn workspace `plugins/*`): `plugins/apigee-explorer` (frontend,
+new frontend system), `plugins/apigee-explorer-backend` (New Backend System), `plugins/apigee-explorer-common`
+(isomorphic contracts and pure engines) and `plugins/catalog-backend-module-apigee-explorer` (optional catalog module). Public contract for adopters: `schemas/`, `templates/`,
 `HOW_TO_INTEGRATE.md`, `docs/iam-permissions.md`. `templates/` at the root is the adopters' directory; the harness is
 vendored in `.harness/`. Status: pre-alpha, the code is built in lots (`docs/LOTS.md`). Layout: see README.
 
 ## Build and tests
 - `bash scripts/local-check.sh` (`--quick` for changed paths): replays `.github/workflows/ci.yml` locally (markdownlint,
   actionlint, JSON validity of `schemas/*.json`, README check, harness checks). A missing tool gives INCOMPLETE, never green.
-- Node steps (install, `tsc`, lint, test) run in both `ci.yml` and `scripts/local-check.sh` only once a root
-  `package.json` exists (the scaffold lot). Backstage upgrades go through `backstage-cli versions:bump`, not Dependabot.
+- Node `^24.15.0 || ^26.13.0` (`engines` in `package.json`; run `node scripts/check-node-version.cjs` first, the root `preinstall` repeats it
+  but Yarn 4 hides its message in a build log). From the root, the same commands as the `node`
+  job of `ci.yml` and the Node step of `scripts/local-check.sh`:
+  `yarn install --immutable && yarn tsc && yarn lint && yarn test && yarn build`. `yarn lint` also enforces the import
+  boundaries of ADR 0001 (per-package `.eslintrc.js` through `scripts/eslint-import-boundary.cjs`: static imports, `export … from`,
+  `import()`, `require()` and `import x = require()` of a forbidden package, with a string literal or an
+  expression-free template literal as specifier; a computed specifier, `require.resolve` and `module.require` are not seen); `yarn test` runs every package's tests (check the count, 0
+  tests is not green). Yarn is the release committed in `.yarn/releases` (`yarnPath`), no Corepack needed.
+- Per package: `yarn workspace <name> test|lint|build` (names in each `plugins/*/package.json`, unscoped for now, DEC-1).
+  The Backstage release in use is `backstage.json`; upgrades go through `yarn backstage-cli versions:bump`, not
+  Dependabot. `yarn new` is the Backstage CLI generator: check what it generates against ADR 0001 (New Backend System,
+  new frontend system), never keep a legacy `createRouter` wiring.
 - Linux container is enough; nothing here needs a Mac.
 
 ## Project conventions
