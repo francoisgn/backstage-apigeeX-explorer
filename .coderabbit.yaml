@@ -13,6 +13,13 @@ reviews:
     auto_pause_after_reviewed_commits: 2  # default 5: "Pause automatic reviews after this many reviewed commits
                                           # since the last pause. Set to 0 to disable." Backstop if the line above
                                           # is turned back on.
+  # Vendored Belayline harness (owned by harness-sync.sh, reviewed upstream): never reviewed here. Also keeps a PR that
+  # syncs the harness under CodeRabbit's 100-file limit. Syntax: "!" excludes (reviews.path_filters,
+  # https://docs.coderabbit.ai/reference/configuration).
+  path_filters:
+    - "!.harness/**"
+    - "!.claude/skills/**"
+    - "!.claude/agents/**"
   # Per-path review instructions: https://docs.coderabbit.ai/reference/configuration (reviews.path_instructions)
   path_instructions:
     - path: "**"
