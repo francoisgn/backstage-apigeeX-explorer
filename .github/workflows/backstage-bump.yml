@@ -30,6 +30,8 @@ permissions: {}
 jobs:
   bump:
     name: versions:bump and draft PR
+    # Only from the default branch: a manual run from another branch would bump that branch and target it.
+    if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
@@ -38,6 +40,7 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
       RELEASE: ${{ inputs.release || 'main' }}
+      BASE_BRANCH: ${{ github.event.repository.default_branch }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -83,8 +86,12 @@ jobs:
           [[ "$TO" =~ ^[0-9A-Za-z.-]+$ ]] || { echo "::error::unexpected version '$TO'"; exit 1; }
           branch="chore/backstage-bump-$TO"
           if git ls-remote --exit-code --heads origin "$branch" >/dev/null 2>&1; then
-            echo "::notice::branch $branch already exists: no second PR (finish or close it first)"
-            exit 0
+            if [ "$(gh pr list --head "$branch" --state open --json number --jq length)" != 0 ]; then
+              echo "::notice::branch $branch already has an open PR: no second one"
+              exit 0
+            fi
+            echo "::error::branch $branch exists with no open PR (a closed bump?): delete it or open a PR from it, then run again"
+            exit 1
           fi
           gh auth setup-git
           git config user.name "github-actions[bot]"
@@ -93,9 +100,9 @@ jobs:
           git add -A
           git commit -m "chore: bump Backstage $FROM to $TO (versions:bump)"
           git push origin "HEAD:refs/heads/$branch"
-          gh pr create --draft --base "${GITHUB_REF_NAME}" --head "$branch" \
+          gh pr create --draft --base "$BASE_BRANCH" --head "$branch" \
             --title "chore: bump Backstage $FROM to $TO" \
-            --body "Closes nothing: scheduled upgrade (ADR 0006, issue #9).
+            --body "Scheduled upgrade (ADR 0006, workflow backstage-bump.yml).
 
           Problem: Backstage packages must move together with one release.
           Change: \`yarn backstage-cli versions:bump --release $RELEASE\` ($FROM to $TO): \`backstage.json\`, package ranges and \`yarn.lock\`.
