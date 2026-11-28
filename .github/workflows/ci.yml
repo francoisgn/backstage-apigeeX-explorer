@@ -1,0 +1,105 @@
+name: CI
+
+# Project checks, in ONE Linux job (budget: .harness/docs/CI-BUDGET.md §2, CI-BASELINE.md §5): every step runs even if
+# the previous one failed, so one run gives every finding. `scripts/local-check.sh` replays the same steps locally.
+# Nothing on a draft: it runs on the move to "Ready" (ready_for_review) and on pushes to master.
+# Division of work with harness.yml (do not pay twice): this file runs markdownlint, actionlint, the JSON and README
+# checks; the `docs` job of harness.yml runs zizmor, links, decisions and job timeouts, the `security` job SAST, SCA
+# and secrets.
+# The `node` job below is dormant: it starts doing something only when a root package.json exists (the Backstage
+# yarn workspace arrives with a later lot, see docs/LOTS.md). Adjust its steps to the scaffold when it lands.
+on:
+  push:
+    branches: [master]
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  # Cancel superseded runs on PRs, never on the protected branch
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions: {}
+
+jobs:
+  check:
+    name: Repository checks
+    if: github.event.pull_request.draft != true
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Markdown (tables, anchors)
+        if: ${{ !cancelled() }}
+        run: npx --yes markdownlint-cli2@0.18.1
+
+      - name: Workflows (actionlint)
+        if: ${{ !cancelled() }}
+        run: docker run --rm -v "$PWD":/repo -w /repo rhysd/actionlint:1.7.7 -color
+
+      - name: JSON validity (schemas, settings)
+        if: ${{ !cancelled() }}
+        run: |
+          shopt -s nullglob globstar
+          files=(schemas/**/*.json .github/*.json .harness/config.json)
+          for f in "${files[@]}"; do
+            echo "jq empty $f"
+            jq empty "$f"
+          done
+
+      - name: README meets the harness standard
+        if: ${{ !cancelled() }}
+        run: python3 .harness/scripts/readme-check.py --root .
+
+      - name: Diagrams up to date with their sources
+        if: ${{ !cancelled() }}
+        run: python3 .harness/scripts/diagrams-render.py --check
+
+  # Dormant until a root package.json exists. Steps are guarded one by one (hashFiles is not available in a job-level if).
+  node:
+    name: Node (install, tsc, lint, test)
+    if: github.event.pull_request.draft != true
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Not active yet
+        if: ${{ hashFiles('package.json') == '' }}
+        run: echo "No root package.json yet, the Node steps are skipped (see docs/LOTS.md)."
+
+      - name: Enable Corepack (Yarn)
+        if: ${{ hashFiles('package.json') != '' }}
+        run: corepack enable
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        if: ${{ hashFiles('package.json') != '' }}
+        with:
+          node-version: 22
+          cache: yarn
+
+      - name: Install
+        if: ${{ hashFiles('package.json') != '' }}
+        run: yarn install --immutable
+
+      - name: Type check
+        if: ${{ hashFiles('package.json') != '' && !cancelled() }}
+        run: yarn tsc
+
+      - name: Lint
+        if: ${{ hashFiles('package.json') != '' && !cancelled() }}
+        run: yarn lint:all
+
+      - name: Test
+        if: ${{ hashFiles('package.json') != '' && !cancelled() }}
+        run: yarn test:all

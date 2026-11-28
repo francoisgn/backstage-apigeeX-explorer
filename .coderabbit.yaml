@@ -1,0 +1,53 @@
+# CodeRabbit settings seeded by the Belayline harness: created once, then the project's own (never rewritten).
+# Harness rule: one automatic review per ready head, not one per push (.harness/docs/REVIEW-SERVICE.md §3), so the
+# bot and the agent do not loop on each other. A later head is reviewed on request: `@coderabbitai review`, posted by
+# the operator, or by the agent when `.harness/config.json` › `coderabbit.agent_requests_review` is true
+# (/review-round step 7).
+# Keys, defaults and meanings: https://docs.coderabbit.ai/reference/configuration (read 2026-11-15).
+language: en-US            # default en-US: set the project's language (e.g. fr-FR)
+reviews:
+  auto_review:
+    enabled: true          # default true: "Review PRs automatically."
+    drafts: false          # default false: "Include draft PRs." A draft is never reviewed, like the CI.
+    auto_incremental_review: false  # default true: "Re-run the review on each push." Off: no review per push.
+    auto_pause_after_reviewed_commits: 2  # default 5: "Pause automatic reviews after this many reviewed commits
+                                          # since the last pause. Set to 0 to disable." Backstop if the line above
+                                          # is turned back on.
+  # Vendored Belayline harness (owned by harness-sync.sh, reviewed upstream): never reviewed here. Also keeps a PR that
+  # syncs the harness under CodeRabbit's 100-file limit. Syntax: "!" excludes (reviews.path_filters,
+  # https://docs.coderabbit.ai/reference/configuration).
+  path_filters:
+    - "!.harness/**"
+    - "!.claude/skills/**"
+    - "!.claude/agents/**"
+  # Per-path review instructions: https://docs.coderabbit.ai/reference/configuration (reviews.path_instructions)
+  path_instructions:
+    - path: "**"
+      instructions: |
+        Genericity rule (docs/DECISIONS.md, repo.genericity): flag any hard-coded company-specific value (GCP project
+        id, Apigee organization or environment name, host, URL other than official docs or example.com, service
+        account, team, person or company name) and any setting that is not a configuration key with a neutral
+        default or placeholder. Adopters override values from their own YAML (GitOps); they never edit this repo.
+    - path: "schemas/**"
+      instructions: |
+        These JSON Schemas are the public contract with adopters. Require JSON Schema draft 2020-12 (`$schema`, `$id`,
+        `title`), strictness where it protects the consumer (`additionalProperties`, `required`, formats, enums), and
+        backward compatibility: a new field is optional or has a default; removing, renaming or tightening a field is a
+        breaking change that needs a version bump and an ADR. Every schema needs a valid example.
+    - path: "plugins/**-backend/**"
+      instructions: |
+        Backstage backend plugin on the New Backend System (createBackendPlugin, service refs; no legacy
+        createRouter wiring). Apigee and Apigee Analytics access is read-only: flag any create, update, deploy or delete
+        call. No secret in code, config examples, logs or error messages; credentials come from the runtime identity.
+        Validate every input, enforce Backstage permissions on routes, bound pagination and Analytics queries.
+    - path: "templates/github-actions/**"
+      instructions: |
+        Workflows copied into adopters' repositories. Every action pinned by full commit SHA with the tag in a comment;
+        `permissions: {}` at the top and the least privilege per job; `timeout-minutes` on every job; authentication
+        to Google Cloud through workload identity federation, never a long-lived service account key; no
+        `${{ ... }}` of untrusted event data inside `run:`; `persist-credentials: false`.
+    - path: "**/*.md"
+      instructions: |
+        Docs are for humans and for coding agents. Check that commands and file paths exist, links resolve, and nothing
+        states an Apigee, Backstage or Google Cloud fact without a source. Planned-but-unbuilt content must be marked as
+        planned. No company name, project id, hostname or secret in examples. Do not flag style preferences.

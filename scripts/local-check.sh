@@ -1,0 +1,184 @@
+#!/usr/bin/env bash
+# Local check: runs what CI runs, before every push (Belayline harness, CI-BASELINE.md §3, skill /local-check).
+# Usage: scripts/local-check.sh [--quick | --full]
+#   --full   (default) every step, as CI runs them
+#   --quick  only the steps whose paths changed against the integration branch (LOCAL_CHECK_BASE, otherwise
+#            origin/HEAD, origin/main or origin/master); with no base found, every step runs
+# Ends with a summary: what ran, what was skipped and why, then "Result: OK | FAILED | INCOMPLETE".
+# Exit codes: 0 OK; 1 FAILED (a step failed); 2 INCOMPLETE (a step could not run: missing tool, other host, or no
+# step declared; never reported as green); 64 usage error.
+# Never pushes, needs no secret; writes nothing outside the repository but the tools' own caches.
+#
+# The steps live between the "steps" markers, one per CI step, with the CI step's name and command:
+#   step "<CI step name>" "<tools>" "<paths>" <<'CMD'
+#   <the command, as in the workflow's run:>
+#   CMD
+# <tools>: commands that must exist (`docker` also needs a running daemon); `os:<uname -s>` (os:Darwin) limits the
+#          step to that host, it is skipped elsewhere and the result is INCOMPLETE.
+# <paths>: space-separated globs of the files the step checks, used by --quick ("" = the step always runs).
+set -uo pipefail
+
+usage() { printf 'usage: %s [--quick | --full]\n' "$0" >&2; exit 64; }
+MODE=full
+[ $# -le 1 ] || usage
+case "${1:-}" in
+  "" | --full) ;;
+  --quick) MODE=quick ;;
+  -h | --help) sed -n '2,/^set /p' "$0" | sed '$d; s/^# \{0,1\}//'; exit 0 ;;
+  *) usage ;;
+esac
+ROOT="$(git rev-parse --show-toplevel 2>/dev/null)" || { echo "local-check: not inside a git repository" >&2; exit 64; }
+cd "$ROOT" || exit 64
+
+LINES=()
+MISSING=()
+COUNT=0
+FAILED=0
+INCOMPLETE=0
+NOTE=""
+CHANGED=()
+if [ "$MODE" = quick ]; then
+  BASE="${LOCAL_CHECK_BASE:-}"
+  if [ -z "$BASE" ]; then
+    for ref in "$(git symbolic-ref -q --short refs/remotes/origin/HEAD 2>/dev/null)" origin/main origin/master; do
+      if [ -n "$ref" ] && git rev-parse -q --verify "$ref^{commit}" >/dev/null; then BASE="$ref"; break; fi
+    done
+  fi
+  if [ -n "$BASE" ] && MERGE_BASE="$(git merge-base "$BASE" HEAD 2>/dev/null)"; then
+    # Committed, staged and unstaged changes since the merge base, plus untracked files; --no-renames so that a
+    # rename lists its source path too (git diff detects renames by default, diff.renames=true). -z: paths come
+    # NUL-terminated and unquoted (without it, core.quotePath quotes a name such as schemas/café.json, and a name
+    # with a newline splits), so they are kept verbatim in an array; read -d '' also works in bash 3.2 (macOS).
+    while IFS= read -r -d '' file; do
+      CHANGED+=("$file")
+    done < <(git diff --name-only -z --no-renames "$MERGE_BASE"; git ls-files -z --others --exclude-standard)
+    NOTE="quick: changes since $BASE"
+  else
+    NOTE="quick: no base branch found (set LOCAL_CHECK_BASE), every step runs"
+    MODE=full
+  fi
+fi
+
+record() { LINES+=("$(printf '  %-9s %s' "$1" "$2")"); }
+
+# Does a changed file match one of the globs of $1?
+# shellcheck disable=SC2329 # called by step
+touches() {
+  local pats pat file
+  read -ra pats <<<"$1"
+  for pat in ${pats[@]+"${pats[@]}"}; do
+    for file in ${CHANGED[@]+"${CHANGED[@]}"}; do
+      # shellcheck disable=SC2053 # $pat is a glob on purpose
+      [[ -n $file && $file == $pat ]] && return 0
+    done
+  done
+  return 1
+}
+
+# shellcheck disable=SC2329 # called from the steps region, empty in the skeleton
+step() {
+  local name="$1" tools="$2" paths="$3" cmd tool host="" list missing=() rc
+  cmd="$(cat)"
+  COUNT=$((COUNT + 1))
+  if [ "$MODE" = quick ] && [ -n "$paths" ] && ! touches "$paths"; then
+    record skipped "$name (quick: no change in $paths)"
+    return 0
+  fi
+  read -ra list <<<"$tools"
+  for tool in ${list[@]+"${list[@]}"}; do
+    case "$tool" in
+      os:*) [ "$(uname -s)" = "${tool#os:}" ] || host="${tool#os:}" ;;
+      docker)
+        if ! command -v docker >/dev/null 2>&1; then missing+=(docker)
+        elif ! docker info >/dev/null 2>&1; then missing+=("docker daemon"); fi ;;
+      *) command -v "$tool" >/dev/null 2>&1 || missing+=("$tool") ;;
+    esac
+  done
+  if [ -n "$host" ]; then
+    INCOMPLETE=1
+    record skipped "$name (needs a $host host, this one is $(uname -s))"
+    return 0
+  fi
+  if [ ${#missing[@]} -gt 0 ]; then
+    INCOMPLETE=1
+    MISSING+=("${missing[@]}")
+    record missing "$name (tool not found: ${missing[*]})"
+    return 0
+  fi
+  printf '\n==> %s\n' "$name"
+  bash --noprofile --norc -e -c "$cmd"
+  rc=$?
+  if [ "$rc" = 0 ]; then record ok "$name"; else FAILED=1; record FAILED "$name (exit $rc)"; fi
+}
+
+finish() {
+  if [ "$COUNT" = 0 ]; then
+    INCOMPLETE=1
+    record missing "no step declared: fill in the steps region of $0 (skill /local-check)"
+  fi
+  printf '\n== local-check summary (%s) ==\n' "$MODE"
+  [ -z "$NOTE" ] || printf '  %s\n' "$NOTE"
+  printf '%s\n' ${LINES[@]+"${LINES[@]}"}
+  if [ "$FAILED" = 1 ]; then
+    echo "Result: FAILED"
+    exit 1
+  elif [ "$INCOMPLETE" = 1 ]; then
+    if [ ${#MISSING[@]} -gt 0 ]; then
+      echo "Result: INCOMPLETE (missing: $(printf '%s\n' "${MISSING[@]}" | sort -u | paste -sd, - | sed 's/,/, /g'))"
+    else
+      echo "Result: INCOMPLETE (steps not run, see above)"
+    fi
+    exit 2
+  fi
+  echo "Result: OK"
+  exit 0
+}
+
+# >>> steps
+# Mirrors .github/workflows/ci.yml (job "Repository checks", then the dormant "node" job) and, from harness.yml, the
+# cheap local steps of the `docs` job. Keep the names and commands in step with the workflows.
+step "Markdown (tables, anchors)" "npx" "*.md */*.md */*/*.md .markdownlint-cli2.jsonc" <<'CMD'
+npx --yes markdownlint-cli2@0.18.1
+CMD
+
+step "Workflows (actionlint)" "docker" ".github/workflows/*" <<'CMD'
+docker run --rm -v "$PWD":/repo -w /repo rhysd/actionlint:1.7.7 -color
+CMD
+
+step "JSON validity (schemas, settings)" "jq" "schemas/* .github/*.json .harness/config.json" <<'CMD'
+shopt -s nullglob globstar
+files=(schemas/**/*.json .github/*.json .harness/config.json)
+for f in "${files[@]}"; do
+  echo "jq empty $f"
+  jq empty "$f"
+done
+CMD
+
+step "README meets the harness standard" "python3" "README.md docs/* .harness/config.json" <<'CMD'
+python3 .harness/scripts/readme-check.py --root .
+CMD
+
+step "Diagrams up to date with their sources" "python3" "docs/diagrams/*" <<'CMD'
+python3 .harness/scripts/diagrams-render.py --check
+CMD
+
+step "Docs (harness docs job): relative links, decisions, job timeouts" "python3" "*.md */*.md */*/*.md docs/DECISIONS.md .github/workflows/*" <<'CMD'
+python3 .harness/scripts/doc-links.py
+python3 .harness/scripts/decisions-check.py
+python3 .harness/scripts/job-timeout.py
+CMD
+
+# Dormant until a root package.json exists (same guard as the `node` job of ci.yml).
+if [ -f package.json ]; then
+  step "Node (install, tsc, lint, test)" "node yarn" "package.json yarn.lock plugins/* packages/*" <<'CMD'
+yarn install --immutable
+yarn tsc
+yarn lint:all
+yarn test:all
+CMD
+else
+  record skipped "Node (install, tsc, lint, test) (no root package.json yet)"
+fi
+# <<< steps
+
+finish

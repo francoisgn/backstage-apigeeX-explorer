@@ -1,0 +1,429 @@
+[
+ {
+  "type": "cameraUpdate",
+  "width": 1280,
+  "height": 680,
+  "x": 0,
+  "y": 0
+ },
+ {
+  "type": "text",
+  "id": "t",
+  "x": 40,
+  "y": 20,
+  "text": "Apigee X explorer for Backstage: PLANNED architecture (0.1.0, not shipped yet)",
+  "fontSize": 30
+ },
+ {
+  "type": "text",
+  "id": "st",
+  "x": 40,
+  "y": 62,
+  "text": "read-only towards Apigee; every adopter value is configuration; two JSON contracts come from the adopter's CI",
+  "fontSize": 18,
+  "strokeColor": "#757575"
+ },
+ {
+  "type": "rectangle",
+  "id": "ci",
+  "x": 40,
+  "y": 120,
+  "width": 320,
+  "height": 110,
+  "roundness": {
+   "type": 3
+  },
+  "backgroundColor": "#fff3bf",
+  "fillStyle": "solid",
+  "strokeColor": "#f59e0b",
+  "label": {
+   "text": "Adopter CI (GitHub Actions)\nfrom Terraform, Pulumi, …\nidentity: OIDC, no key",
+   "fontSize": 18
+  }
+ },
+ {
+  "type": "rectangle",
+  "id": "files",
+  "x": 420,
+  "y": 120,
+  "width": 320,
+  "height": 110,
+  "roundness": {
+   "type": 3
+  },
+  "backgroundColor": "#fff3bf",
+  "fillStyle": "solid",
+  "strokeColor": "#f59e0b",
+  "label": {
+   "text": "spaces.json\ndesired-state.json\nJSON Schema contracts",
+   "fontSize": 18
+  }
+ },
+ {
+  "type": "rectangle",
+  "id": "common",
+  "x": 900,
+  "y": 120,
+  "width": 340,
+  "height": 110,
+  "roundness": {
+   "type": 3
+  },
+  "backgroundColor": "#b2f2bb",
+  "fillStyle": "solid",
+  "strokeColor": "#22c55e",
+  "label": {
+   "text": "apigee-explorer-common\nZod contracts, pure engines:\ndrift, dormancy, matrix",
+   "fontSize": 18
+  }
+ },
+ {
+  "type": "rectangle",
+  "id": "fe",
+  "x": 40,
+  "y": 320,
+  "width": 320,
+  "height": 110,
+  "roundness": {
+   "type": 3
+  },
+  "backgroundColor": "#a5d8ff",
+  "fillStyle": "solid",
+  "strokeColor": "#4a9eed",
+  "label": {
+   "text": "Frontend plugin\nSpace tab, entity card,\ndeviations + usage badges",
+   "fontSize": 18
+  }
+ },
+ {
+  "type": "rectangle",
+  "id": "be",
+  "x": 420,
+  "y": 320,
+  "width": 320,
+  "height": 110,
+  "roundness": {
+   "type": 3
+  },
+  "backgroundColor": "#b2f2bb",
+  "fillStyle": "solid",
+  "strokeColor": "#22c55e",
+  "label": {
+   "text": "Backend plugin\nscheduled collectors,\nREST API, refresh now",
+   "fontSize": 18
+  }
+ },
+ {
+  "type": "rectangle",
+  "id": "apigee",
+  "x": 900,
+  "y": 320,
+  "width": 340,
+  "height": 110,
+  "roundness": {
+   "type": 3
+  },
+  "backgroundColor": "#eebefa",
+  "fillStyle": "solid",
+  "strokeColor": "#8b5cf6",
+  "label": {
+   "text": "Apigee X (read-only)\nManagement API: inventory\nAnalytics stats API: traffic",
+   "fontSize": 18
+  }
+ },
+ {
+  "type": "rectangle",
+  "id": "cat",
+  "x": 40,
+  "y": 520,
+  "width": 320,
+  "height": 110,
+  "roundness": {
+   "type": 3
+  },
+  "backgroundColor": "#c3fae8",
+  "fillStyle": "solid",
+  "strokeColor": "#06b6d4",
+  "label": {
+   "text": "Software Catalog\nSystem / API / Component\nentities + annotations",
+   "fontSize": 18
+  }
+ },
+ {
+  "type": "rectangle",
+  "id": "mod",
+  "x": 420,
+  "y": 520,
+  "width": 320,
+  "height": 110,
+  "roundness": {
+   "type": 3
+  },
+  "backgroundColor": "#c3fae8",
+  "fillStyle": "solid",
+  "strokeColor": "#06b6d4",
+  "label": {
+   "text": "Catalog module (optional)\nEntityProvider: System per\nSpace, Resource per proxy",
+   "fontSize": 18
+  },
+  "strokeStyle": "dashed"
+ },
+ {
+  "type": "rectangle",
+  "id": "db",
+  "x": 900,
+  "y": 520,
+  "width": 340,
+  "height": 110,
+  "roundness": {
+   "type": 3
+  },
+  "backgroundColor": "#ffd8a8",
+  "fillStyle": "solid",
+  "strokeColor": "#f59e0b",
+  "label": {
+   "text": "Backstage database\nsnapshots, daily usage,\nlast seen, drift reports",
+   "fontSize": 18
+  }
+ },
+ {
+  "type": "arrow",
+  "id": "a1",
+  "x": 360,
+  "y": 165,
+  "width": 60,
+  "height": 0,
+  "points": [
+   [
+    0,
+    0
+   ],
+   [
+    60,
+    0
+   ]
+  ],
+  "endArrowhead": "arrow"
+ },
+ {
+  "type": "arrow",
+  "id": "a9",
+  "x": 360,
+  "y": 210,
+  "width": 140,
+  "height": 110,
+  "points": [
+   [
+    0,
+    0
+   ],
+   [
+    40,
+    0
+   ],
+   [
+    40,
+    65
+   ],
+   [
+    140,
+    65
+   ],
+   [
+    140,
+    110
+   ]
+  ],
+  "endArrowhead": "arrow",
+  "label": {
+   "text": "refresh (OIDC)",
+   "fontSize": 16
+  },
+  "strokeStyle": "dashed"
+ },
+ {
+  "type": "arrow",
+  "id": "a2",
+  "x": 600,
+  "y": 230,
+  "width": 0,
+  "height": 90,
+  "points": [
+   [
+    0,
+    0
+   ],
+   [
+    0,
+    90
+   ]
+  ],
+  "endArrowhead": "arrow",
+  "label": {
+   "text": "validated",
+   "fontSize": 16
+  }
+ },
+ {
+  "type": "arrow",
+  "id": "a3",
+  "x": 360,
+  "y": 375,
+  "width": 60,
+  "height": 0,
+  "points": [
+   [
+    0,
+    0
+   ],
+   [
+    60,
+    0
+   ]
+  ],
+  "endArrowhead": "arrow"
+ },
+ {
+  "type": "arrow",
+  "id": "a4",
+  "x": 740,
+  "y": 360,
+  "width": 160,
+  "height": 0,
+  "points": [
+   [
+    0,
+    0
+   ],
+   [
+    160,
+    0
+   ]
+  ],
+  "endArrowhead": "arrow",
+  "label": {
+   "text": "GET only, ADC",
+   "fontSize": 16
+  }
+ },
+ {
+  "type": "arrow",
+  "id": "a5",
+  "x": 740,
+  "y": 405,
+  "width": 160,
+  "height": 170,
+  "points": [
+   [
+    0,
+    0
+   ],
+   [
+    80,
+    0
+   ],
+   [
+    80,
+    170
+   ],
+   [
+    160,
+    170
+   ]
+  ],
+  "endArrowhead": "arrow"
+ },
+ {
+  "type": "arrow",
+  "id": "a6",
+  "x": 640,
+  "y": 520,
+  "width": 0,
+  "height": 90,
+  "points": [
+   [
+    0,
+    0
+   ],
+   [
+    0,
+    -90
+   ]
+  ],
+  "endArrowhead": "arrow",
+  "label": {
+   "text": "inventory",
+   "fontSize": 16
+  }
+ },
+ {
+  "type": "arrow",
+  "id": "a7",
+  "x": 300,
+  "y": 520,
+  "width": 180,
+  "height": 90,
+  "points": [
+   [
+    0,
+    0
+   ],
+   [
+    0,
+    -45
+   ],
+   [
+    180,
+    -45
+   ],
+   [
+    180,
+    -90
+   ]
+  ],
+  "endArrowhead": "arrow",
+  "label": {
+   "text": "annotations",
+   "fontSize": 16
+  }
+ },
+ {
+  "type": "arrow",
+  "id": "a8",
+  "x": 720,
+  "y": 320,
+  "width": 180,
+  "height": 105,
+  "points": [
+   [
+    0,
+    0
+   ],
+   [
+    180,
+    -105
+   ]
+  ],
+  "endArrowhead": "arrow",
+  "strokeStyle": "dashed"
+ },
+ {
+  "type": "arrow",
+  "id": "a10",
+  "x": 420,
+  "y": 575,
+  "width": 60,
+  "height": 0,
+  "points": [
+   [
+    0,
+    0
+   ],
+   [
+    -60,
+    0
+   ]
+  ],
+  "endArrowhead": "arrow"
+ }
+]
