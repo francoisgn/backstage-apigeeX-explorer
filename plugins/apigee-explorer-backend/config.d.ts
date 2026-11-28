@@ -1,0 +1,171 @@
+export interface Config {
+  /**
+   * Configuration of the Apigee explorer. The only configuration root of the plugin (ADR 0007 §1). Every key is
+   * backend-visible: the frontend reads nothing from configuration. There is no credential key: the backend uses
+   * the runtime identity (Application Default Credentials, ADR 0003 §2).
+   *
+   * Merging config files: objects merge deeply; a list (`organizations`, `rules`, ...) from a later file replaces
+   * the whole list of an earlier one, so define a list in one file only (ADR 0007 §6).
+   *
+   * Without this section the plugin starts and reports "not configured".
+   */
+  apigeeExplorer?: {
+    /**
+     * Serve synthetic data and require no organisation.
+     * @default false
+     */
+    demo?: boolean;
+
+    /** Apigee API access. Read-only; no credential here. */
+    apigee?: {
+      /**
+       * Base URL of the Apigee API.
+       * @default "https://apigee.googleapis.com"
+       */
+      baseUrl?: string;
+      /** Client-side request limits, kept under the documented quotas. */
+      rateLimits?: {
+        /**
+         * Management API requests per minute.
+         * @default 300
+         */
+        managementPerMinute?: number;
+        /**
+         * Analytics API requests per minute.
+         * @default 15
+         */
+        analyticsPerMinute?: number;
+      };
+    };
+
+    /**
+     * Apigee organisations and their ordered environments. Adopter value, no default; required unless `demo` is
+     * true. The environments are the matrix columns, in this order. Define the whole list in one file.
+     */
+    organizations?: Array<{
+      /** Apigee organisation name. */
+      name: string;
+      /** Environment names, at least one, in column order. */
+      environments: string[];
+    }>;
+
+    /** Where the two contract documents are read from: exactly one of `url` or `path` each. */
+    sources?: {
+      spaces?: { url?: string; path?: string };
+      desiredState?: { url?: string; path?: string };
+    };
+
+    /** Hosts the plugin may fetch documents from (host name, optional port). Adopter value, no default. */
+    allowedFetchHosts?: string[];
+
+    /** Collector schedules, in minutes. */
+    schedules?: {
+      inventory?: {
+        /** @default 30 */
+        frequencyMinutes?: number;
+        /** @default 10 */
+        timeoutMinutes?: number;
+      };
+      usage?: {
+        /** @default 360 */
+        frequencyMinutes?: number;
+        /** @default 30 */
+        timeoutMinutes?: number;
+      };
+      desiredState?: {
+        /** @default 30 */
+        frequencyMinutes?: number;
+        /** @default 10 */
+        timeoutMinutes?: number;
+      };
+      spaces?: {
+        /** @default 30 */
+        frequencyMinutes?: number;
+        /** @default 10 */
+        timeoutMinutes?: number;
+      };
+    };
+
+    /** Infrastructure-as-code drift. No built-in tolerance or exclusion. */
+    drift?: {
+      /**
+       * Age in hours after which the desired state is reported stale.
+       * @default 48
+       */
+      maxDesiredAgeHours?: number;
+      /**
+       * Explicit exclusions; each needs a `reason` and exactly one of `name` or `pattern`. A pattern that matches
+       * everything (`*`) also needs `acknowledgeAll: true`. Define the whole list in one file.
+       */
+      exclusions?: Array<{
+        resourceType: string;
+        environment?: string;
+        name?: string;
+        pattern?: string;
+        reason: string;
+        acknowledgeAll?: boolean;
+      }>;
+    };
+
+    /** "Refresh now" endpoint. The trust (issuer, audience) is Backstage's `backend.auth.externalAccess`. */
+    refresh?: {
+      /**
+       * Turn the endpoint on.
+       * @default false
+       */
+      enabled?: boolean;
+      /**
+       * Minimum seconds between two refreshes of the same scope and environment.
+       * @default 300
+       */
+      minIntervalSeconds?: number;
+      /**
+       * Scopes a request may name: inventory, spaces, desired-state, usage (`usage` spends Analytics quota).
+       * @default ["inventory","spaces","desired-state"]
+       */
+      allowedScopes?: string[];
+      /** Patterns over external caller subjects. Adopter value; empty means no external caller. */
+      allowedSubjects?: string[];
+    };
+
+    /** Dormancy classification. No rule and no exception class is built in. */
+    dormancy?: {
+      /**
+       * Usage windows in days, each from 1 to 90.
+       * @default [7,30,90]
+       */
+      windows?: number[];
+      /** Ordered rules; the first match wins. Define the whole list in one file. Empty: nothing is classified. */
+      rules?: Array<{
+        /** Status name; unique. */
+        id: string;
+        /** 1 to 90. */
+        windowDays: number;
+        maxRequests?: number;
+        minRequests?: number;
+        /** 0 to 1. */
+        minErrorRate?: number;
+        minDeployedDays?: number;
+        /** info, low, medium or high. */
+        severity: string;
+        /** Restrict to these environment names. */
+        environments?: string[];
+      }>;
+      /** Exception classes by name: rules to skip (rule ids, or "all"), optional window override (1 to 90). */
+      exceptions?: {
+        [className: string]: {
+          skipRules: string[] | 'all';
+          windowDaysOverride?: number;
+        };
+      };
+    };
+
+    /**
+     * Action-link URL templates by name: https, placeholders {organization}, {environment}, {proxy}, {revision}
+     * in the path and query only. Adopter value; none configured means no link is rendered.
+     */
+    links?: {
+      [name: string]: string;
+    };
+  };
+}

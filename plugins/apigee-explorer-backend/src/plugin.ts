@@ -2,7 +2,11 @@ import {
   coreServices,
   createBackendPlugin,
 } from '@backstage/backend-plugin-api';
-import { APIGEE_EXPLORER_PLUGIN_ID } from 'backstage-plugin-apigee-explorer-common';
+import {
+  APIGEE_EXPLORER_PLUGIN_ID,
+  formatConfigIssue,
+  readApigeeExplorerConfig,
+} from 'backstage-plugin-apigee-explorer-common';
 import { Router } from 'express';
 
 /**
@@ -14,8 +18,27 @@ export const apigeeExplorerPlugin = createBackendPlugin({
   pluginId: APIGEE_EXPLORER_PLUGIN_ID,
   register(env) {
     env.registerInit({
-      deps: { httpRouter: coreServices.httpRouter },
-      async init({ httpRouter }) {
+      deps: {
+        httpRouter: coreServices.httpRouter,
+        config: coreServices.rootConfig,
+        logger: coreServices.logger,
+      },
+      async init({ httpRouter, config, logger }) {
+        // An invalid section is logged by key and leaves only what depends on it off (ADR 0004 §6); the plugin
+        // itself always starts. The collectors that consume the result arrive in later lots.
+        const result = readApigeeExplorerConfig(
+          config.getOptional('apigeeExplorer'),
+        );
+        if (!result.configured) {
+          logger.warn(
+            'apigeeExplorer is not configured: the plugin starts and reports "not configured"',
+          );
+        } else {
+          for (const issue of result.issues) {
+            logger.error(`Invalid configuration, ${formatConfigIssue(issue)}`);
+          }
+        }
+
         const router = Router();
         router.get('/health', (_req, res) => {
           res.json({ status: 'ok' });

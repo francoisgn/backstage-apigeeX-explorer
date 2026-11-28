@@ -1,0 +1,172 @@
+/**
+ * Typed shape of the `apigeeExplorer` configuration root once validated (ADR 0007 §1). Adopter values have no
+ * default; technical tunables carry the neutral default of `defaults.ts`. The raw shape the adopter writes is
+ * declared for Backstage in `plugins/apigee-explorer-backend/config.d.ts`.
+ */
+
+/**
+ * The top-level keys of `apigeeExplorer`; an issue belongs to one of them, and `root` is the root object itself.
+ *
+ * @public
+ */
+export type ConfigSection =
+  | 'root'
+  | 'demo'
+  | 'apigee'
+  | 'organizations'
+  | 'sources'
+  | 'allowedFetchHosts'
+  | 'schedules'
+  | 'drift'
+  | 'refresh'
+  | 'dormancy'
+  | 'links';
+
+/**
+ * One validation failure: the exact configuration key and what is allowed there.
+ *
+ * @public
+ */
+export interface ConfigIssue {
+  /** Section of the key, so the plugin can leave only the affected part off (ADR 0004 §6). */
+  section: ConfigSection;
+  /** Exact key, for example `apigeeExplorer.organizations[0].environments`. */
+  path: string;
+  /** What is wrong and what is allowed. */
+  message: string;
+}
+
+/**
+ * An Apigee organisation and its ordered environments (the matrix columns, in this order).
+ *
+ * @public
+ */
+export interface OrganizationConfig {
+  name: string;
+  environments: string[];
+}
+
+/**
+ * Where a contract document is read from: exactly one of `url` or `path`.
+ *
+ * @public
+ */
+export type SourceConfig = { url: string } | { path: string };
+
+/**
+ * A scheduled collector's frequency and timeout.
+ *
+ * @public
+ */
+export interface ScheduleConfig {
+  frequencyMinutes: number;
+  timeoutMinutes: number;
+}
+
+/**
+ * An explicit, visible drift exclusion: a reason is mandatory (ADR 0004 §5).
+ *
+ * @public
+ */
+export interface DriftExclusion {
+  resourceType: string;
+  environment?: string;
+  /** Exactly one of `name` and `pattern` is set. */
+  name?: string;
+  pattern?: string;
+  reason: string;
+  /** Required `true` when the entry matches everything. */
+  acknowledgeAll?: boolean;
+}
+
+/**
+ * Scopes a refresh request can name (ADR 0003 §11).
+ *
+ * @public
+ */
+export type RefreshScope = 'inventory' | 'spaces' | 'desired-state' | 'usage';
+
+/**
+ * Severity of a dormancy rule (ADR 0004 §6).
+ *
+ * @public
+ */
+export type DormancySeverity = 'info' | 'low' | 'medium' | 'high';
+
+/**
+ * A dormancy rule; rules are evaluated in order, the id is the status name (ADR 0004 §6).
+ *
+ * @public
+ */
+export interface DormancyRule {
+  id: string;
+  windowDays: number;
+  maxRequests?: number;
+  minRequests?: number;
+  minErrorRate?: number;
+  minDeployedDays?: number;
+  severity: DormancySeverity;
+  environments?: string[];
+}
+
+/**
+ * A lifecycle exception class (ADR 0004 §6).
+ *
+ * @public
+ */
+export interface DormancyException {
+  skipRules: string[] | 'all';
+  windowDaysOverride?: number;
+}
+
+/**
+ * The validated configuration. A section that has an issue holds its neutral value (`organizations`: `[]`,
+ * `links`: `{}`) and is listed in `invalidSections`: the plugin leaves what depends on it off.
+ *
+ * @public
+ */
+export interface ApigeeExplorerConfig {
+  demo: boolean;
+  apigee: {
+    baseUrl: string;
+    rateLimits: { managementPerMinute: number; analyticsPerMinute: number };
+  };
+  organizations: OrganizationConfig[];
+  sources: { spaces?: SourceConfig; desiredState?: SourceConfig };
+  allowedFetchHosts: string[];
+  schedules: {
+    inventory: ScheduleConfig;
+    usage: ScheduleConfig;
+    desiredState: ScheduleConfig;
+    spaces: ScheduleConfig;
+  };
+  drift: { maxDesiredAgeHours: number; exclusions: DriftExclusion[] };
+  refresh: {
+    enabled: boolean;
+    minIntervalSeconds: number;
+    allowedScopes: RefreshScope[];
+    allowedSubjects: string[];
+  };
+  dormancy: {
+    windows: number[];
+    rules: DormancyRule[];
+    exceptions: Record<string, DormancyException>;
+  };
+  links: Record<string, string>;
+}
+
+/**
+ * Result of reading the configuration: either the plugin is not configured (no `apigeeExplorer` section), or the
+ * validated config with every issue found.
+ *
+ * @public
+ */
+export type ApigeeExplorerConfigResult =
+  | { configured: false }
+  | {
+      configured: true;
+      config: ApigeeExplorerConfig;
+      issues: ConfigIssue[];
+      /** Sections with at least one issue (`root` excluded: a stray key voids nothing). */
+      invalidSections: ConfigSection[];
+    };
