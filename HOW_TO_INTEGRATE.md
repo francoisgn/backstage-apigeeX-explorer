@@ -55,7 +55,7 @@ operator"). Anything you cannot establish is listed as **unknown** and asked abo
 **Inputs**: GCP project id(s) of the Apigee X organization(s).
 
 **Do**: list organizations, environments and environment groups with the Apigee API or `gcloud`, following the
-official reference ([Apigee API](https://cloud.google.com/apigee/docs/reference/apis/apigee/rest)). Record the
+official reference ([Apigee API](https://docs.cloud.google.com/apigee/docs/reference/apis/apigee/rest)). Record the
 organization name, the environment names and their purpose (dev, test, prod), the regions.
 
 **Outputs**: table of organization, environment, environment group.
@@ -176,8 +176,18 @@ from the example. Add the plugin packages with the package manager (exact comman
 **Stop and ask the operator if**: a configuration value is a secret (it goes to the secret store, never into
 `app-config.yaml`), or the install changes a shared package the plugin should not touch.
 
-> 🚧 Planned, see [docs/LOTS.md](docs/LOTS.md): package names, install commands, configuration keys and the frontend
-> route are defined by the scaffold and feature lots; none is documented here until it exists.
+**Configuration**: the plugin has one configuration root, `apigeeExplorer`, fully commented in
+`templates/app-config.example.yaml` (keys declared in `plugins/apigee-explorer-backend/config.d.ts`). Values you own
+(organisations, environments, sources, allowed fetch hosts, link templates, rules, exclusions, allowed subjects) have no
+default and use placeholders there; replace each with the value of this platform and never guess one. Technical tunables
+show their neutral default. Lists (`organizations`, `environments`, `rules`, `exclusions`, `allowedFetchHosts`,
+`allowedScopes`, `allowedSubjects`, `windows`) must be defined in a single config file, because Backstage replaces a list
+as a whole when files are merged. Never write an environment variable (`${VAR}`) as one item of a list: Backstage drops
+an unset one without a trace. `environments: all` is an explicit opt-in to every environment. There is no credential key: the backend uses its runtime identity. A wrong or missing
+key is logged at backend start-up by its exact name and the plugin still starts; the reader marks the affected section invalid so the features that depend on it are not started.
+
+> 🚧 Planned, see [docs/LOTS.md](docs/LOTS.md): package names, install commands and the frontend route are defined by
+> the scaffold and feature lots; none is documented here until it exists.
 
 ## Phase 6. Verify
 

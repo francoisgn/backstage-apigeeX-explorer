@@ -13,6 +13,7 @@
 #   step "<CI step name>" "<tools>" "<paths>" <<'CMD'
 #   <the command, as in the workflow's run:>
 #   CMD
+# A step that exits 75 (EX_TEMPFAIL) could not do its work (the registry is unreachable): INCOMPLETE, never OK.
 # <tools>: commands that must exist (`docker` also needs a running daemon); `os:<uname -s>` (os:Darwin) limits the
 #          step to that host, it is skipped elsewhere and the result is INCOMPLETE.
 # <paths>: space-separated globs of the files the step checks, used by --quick ("" = the step always runs).
@@ -108,7 +109,9 @@ step() {
   printf '\n==> %s\n' "$name"
   bash --noprofile --norc -e -c "$cmd"
   rc=$?
-  if [ "$rc" = 0 ]; then record ok "$name"; else FAILED=1; record FAILED "$name (exit $rc)"; fi
+  if [ "$rc" = 0 ]; then record ok "$name"
+  elif [ "$rc" = 75 ]; then INCOMPLETE=1; record incomplete "$name (exit 75: could not run, e.g. network)"
+  else FAILED=1; record FAILED "$name (exit $rc)"; fi
 }
 
 finish() {
@@ -162,6 +165,14 @@ step "Diagrams up to date with their sources" "python3" "docs/diagrams/*" <<'CMD
 python3 .harness/scripts/diagrams-render.py --check
 CMD
 
+step "Genericity guard" "python3 git" "" <<'CMD'
+python3 scripts/genericity-check.py
+CMD
+
+step "Genericity guard tests" "python3" "scripts/*.py scripts/*.sh scripts/tests/* .github/dependabot.yml" <<'CMD'
+python3 -m unittest discover -s scripts/tests -p 'test_*.py'
+CMD
+
 step "Docs (harness docs job): relative links, decisions, job timeouts" "python3" "*.md */*.md */*/*.md docs/DECISIONS.md .github/workflows/*" <<'CMD'
 python3 .harness/scripts/doc-links.py
 python3 .harness/scripts/decisions-check.py
@@ -170,7 +181,18 @@ CMD
 
 # The Node checks are independent after the install, as in ci.yml (`if: ${{ !cancelled() }}`): one failure does not
 # hide the others. Empty paths: the step also validates changes to this script and reads everything.
-step "Node (install, tsc, lint, test, build)" "node yarn" "" <<'CMD'
+# No `yarn` launcher on the machine (README, Quick start)? The release committed in .yarn/releases (yarnPath in
+# .yarnrc.yml) runs through `node`, as CI's `yarn` does once its launcher starts.
+step "Node (install, tsc, lint, test, build)" "node" "" <<'CMD'
+if ! command -v yarn >/dev/null 2>&1; then
+  release=(.yarn/releases/yarn-*.cjs)
+  if [ ! -f "${release[0]}" ]; then
+    echo "no yarn command and no release in .yarn/releases" >&2
+    exit 1
+  fi
+  echo "no yarn command: using node ${release[0]}"
+  yarn() { node "${release[0]}" "$@"; }
+fi
 rc=0
 if node scripts/check-node-version.cjs; then
   yarn install --immutable || rc=1
@@ -182,6 +204,12 @@ yarn lint || rc=1
 yarn test || rc=1
 yarn build || rc=1
 exit "$rc"
+CMD
+
+# Second opinion before a release (ADR 0006), in full mode, and in quick mode when the lockfile or a manifest changed; the weekly Trivy scan of harness.yml is the regular CVE check.
+# Needs the registry: unreachable gives INCOMPLETE (exit 75), never OK. Own step, own paths: the lockfile and manifests.
+step "Dependency audit (yarn npm audit)" "node yarn" "yarn.lock package.json plugins/*/package.json scripts/yarn-audit.sh" <<'CMD'
+bash scripts/yarn-audit.sh
 CMD
 # <<< steps
 

@@ -23,7 +23,9 @@ What an agent does here:
   configuration key with a neutral default or a placeholder (`example.com`, `my-org`, `<project-id>`), documented in
   `templates/app-config.example.yaml`. Adopters override it from their own YAML in their own repository, in GitOps;
   they never edit this repository's files to fit their company. A fork that needs a new knob proposes the variable
-  upstream (Fork change), not its value.
+  upstream (Fork change), not its value. `scripts/genericity-check.py` enforces it (CI and `scripts/local-check.sh`);
+  fix a finding with a placeholder, and allow-list only a justified exception, with its reason
+  (CONTRIBUTING.md › Genericity).
 - The adopter-facing files (`schemas/`, `templates/`, `HOW_TO_INTEGRATE.md`, `docs/iam-permissions.md`) are a public
   contract: change them backward compatibly and say so in the PR.
 

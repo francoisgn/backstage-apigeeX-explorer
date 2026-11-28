@@ -99,6 +99,27 @@ jobs:
     with:
       semgrep-configs: "p/default p/secrets p/github-actions p/typescript"
 
+  # Coverage guard of the weekly CVE check (ADR 0006, issue #9): the `security` job above runs Trivy, which exits 0 on a
+  # tree it could not read. This job is a second Trivy run (its own DB download, about a minute a week) that writes a JSON report and fails when yarn.lock, or the
+  # @backstage/* packages in it, were not analysed (scripts/trivy-coverage-check.py). Weekly only: no second scan per PR.
+  # Same Trivy image as the harness security.yml (aquasec/trivy:0.62.1); the DB download is the only network use.
+  scan-coverage:
+    if: (github.event_name == 'schedule' && github.event.schedule == '47 5 * * 1') || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Trivy report of the lockfile
+        run: |
+          docker run --rm -v "$PWD":/src -v "$RUNNER_TEMP":/out aquasec/trivy:0.62.1 fs /src \
+            --scanners vuln --list-all-pkgs --format json --output /out/trivy-report.json --no-progress --quiet
+      - name: yarn.lock and @backstage/* were analysed
+        run: python3 scripts/trivy-coverage-check.py "$RUNNER_TEMP/trivy-report.json"
+
   # AI review service (REVIEW-SERVICE.md): secret ANTHROPIC_API_KEY or CLAUDE_CODE_OAUTH_TOKEN; never required.
   # LEFT DISABLED on purpose: without the secret the review step fails on every ready PR (no skip), and CodeRabbit
   # already reviews here (do not pay twice, REVIEW-SERVICE.md §4). Enable after adding the secret.

@@ -1,5 +1,7 @@
 # backstage-apigeeX-explorer
 
+![backstage-apigeeX-explorer: explore, audit and clean up Apigee X platforms at scale. A hand-drawn cross-environment matrix of three proxies over dev, test and prod: green cells in sync, one red cell for IaC drift, grey dashed cells for dormant endpoints](docs/assets/banner.svg)
+
 [![CI](https://github.com/francoisgn/backstage-apigeeX-explorer/actions/workflows/ci.yml/badge.svg)](https://github.com/francoisgn/backstage-apigeeX-explorer/actions/workflows/ci.yml)
 ![Backstage](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Ffrancoisgn%2Fbackstage-apigeeX-explorer%2Fmaster%2Fbackstage.json&query=%24.version&label=Backstage&color=9BF0E1&logo=backstage&logoColor=black)
 ![TypeScript](https://img.shields.io/badge/TypeScript-plugin_code-3178C6?logo=typescript&logoColor=white)
@@ -32,10 +34,12 @@ coding agent in your company can integrate it by following [HOW_TO_INTEGRATE.md]
 
 ## Architecture
 
-![Planned architecture (target of 0.1.0, not shipped yet): the Backstage frontend plugin, the backend plugin on the New Backend System, Apigee X management and Analytics APIs, the adopter CI that produces spaces.json and the desired state](docs/diagrams/architecture.svg)
+![Planned architecture (target of 0.1.0, not shipped yet), left to right: Apigee X, the source of truth (Management API and Analytics stats), read by the scheduled collectors of the backend plugin, stored in the Backstage database, evaluated by the pure engines (matrix, drift, dormancy) of the common package, shown by the frontend plugin; below, the adopter CI publishes spaces.json and desired-state.json to the backend, and the optional catalog module feeds the Software Catalog whose entity pages host the frontend](docs/diagrams/architecture.svg)
 
-<!-- Source: docs/diagrams/architecture.json → `python3 .harness/scripts/diagrams-render.py` → .svg and .excalidraw
-     (scene editable on excalidraw.com). Commit the three files together. -->
+<!-- Source: docs/diagrams/architecture.json → `python3 .harness/scripts/diagrams-render.py` → .excalidraw (scene,
+     editable on excalidraw.com). The .svg is Excalidraw's own export of that scene (Excalifont embedded), stamped with
+     `python3 .harness/scripts/diagrams-render.py --stamp architecture`: after a change, render, export again, stamp.
+     Commit the three files together. Banner and social preview: docs/assets/*.excalidraw → Excalidraw export. -->
 
 ## Repository structure
 
@@ -54,10 +58,10 @@ backstage-apigeeX-explorer/
 │   ├── github-actions/
 │   │   ├── sync-spaces.yml                [ ] publishes spaces.json
 │   │   └── export-iac-state.yml           [ ] exports the desired state
-│   └── app-config.example.yaml            [ ] Backstage configuration
+│   └── app-config.example.yaml            [x] Backstage configuration (commented, placeholders only)
 ├── plugins/
 │   ├── apigee-explorer/                   [x] frontend plugin (empty, new frontend system)
-│   ├── apigee-explorer-backend/           [x] backend plugin (New Backend System, `GET /health` only)
+│   ├── apigee-explorer-backend/           [x] backend plugin (New Backend System, `GET /health`, validated configuration)
 │   ├── apigee-explorer-common/            [x] contracts and pure engines, shared (empty)
 │   └── catalog-backend-module-apigee-explorer/ [x] optional catalog module (empty)
 ├── package.json  backstage.json  .yarnrc.yml  tsconfig.json  [x] yarn workspace, Backstage release pinned
@@ -77,10 +81,10 @@ backstage-apigeeX-explorer/
 |---|---|---|---|
 | LOT-001 | Monorepo scaffold: yarn workspace and four empty packages | 🔴 blocked | #7 |
 | LOT-002 | CI: activate the Node job (install, tsc, lint, test, build, generated-file checks) | 🔴 blocked | #8 |
-| LOT-003 | Dependency and CVE automation: Dependabot rules, weekly Trivy coverage, monthly `versions:bump` | 🔴 blocked | #9 |
+| LOT-003 | Dependency and CVE automation: Dependabot rules, weekly Trivy coverage, monthly `versions:bump` | 🔵 in progress | #9, PR #57 |
 | LOT-004 | Contracts: `spaces` and `desired-state` schemas (Zod → JSON Schema), examples, conformance tests | 🔴 blocked | #10 |
 | LOT-005 | Domain model and synthetic Apigee organisation fixtures | 🔴 blocked | #11 |
-| LOT-006 | Plugin configuration: `config.d.ts`, validated reader, `templates/app-config.example.yaml` | 🔴 blocked | #12 |
+| LOT-006 | Plugin configuration: `config.d.ts`, validated reader, `templates/app-config.example.yaml` | 🟠 in review | #12 |
 | LOT-007 | Apigee Management API client: read-only, ADC, rate-limited, tested on recorded fixtures | 🔴 blocked | #14 |
 | LOT-008 | Snapshot store and scheduled inventory collector | 🔴 blocked | #15 |
 | LOT-009 | Spaces resolver (pure) | 🔴 blocked | #16 |
@@ -132,6 +136,11 @@ cd backstage-apigeeX-explorer
 yarn install --immutable && yarn tsc && yarn lint && yarn test && yarn build
 bash scripts/local-check.sh        # the repository checks, the same as CI
 ```
+
+`scripts/local-check.sh` needs no `yarn` launcher: without one, its Node step runs the committed release through `node`.
+
+To see how the plugin will be configured, read [`templates/app-config.example.yaml`](templates/app-config.example.yaml):
+every key is commented, adopter values are placeholders, technical tunables show their neutral default.
 
 No `yarn` command on your machine (`yarn: command not found`)? `yarnPath` in `.yarnrc.yml` only selects the committed
 release once a `yarn` launcher starts, it does not install one. Either use Corepack if you have it (`corepack enable`; the
