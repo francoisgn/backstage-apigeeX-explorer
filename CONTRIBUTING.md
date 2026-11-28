@@ -20,9 +20,10 @@ file is the way in for everyone. The project is **pre-alpha**: the code is built
    ```
    The Node step needs Node `^24.15.0 || ^26.13.0` (`engines` in `package.json`, set by the Backstage release pinned in
    `backstage.json`): `yarn install --immutable && yarn tsc && yarn lint && yarn test && yarn build`, from the root.
-   Check your Node first with `node scripts/check-node-version.cjs` (CI and `local-check.sh` run it before the
-   install): Yarn 4 does not enforce `engines`, so the root `preinstall` repeats the check but Yarn shows its message
-   only in the build log it points to.
+   Yarn 4 does not enforce `engines`, so the root `preinstall` runs `scripts/check-node-version.cjs`; on an unsupported
+   Node `yarn install` fails and prints its message in the terminal (`enableInlineBuilds: true` in `.yarnrc.yml`).
+   The message comes after the dependency build output, just above the `YN0009` line.
+   `node scripts/check-node-version.cjs` runs the same check alone (`local-check.sh` runs it before the install).
 5. **A draft PR**, `Closes #n` per issue, what was verified, what was not. "Ready for review"
    when everything is done and reviewed: the CI does not run on a draft.
 6. **Review**: a reviewer different from the author (a human, or another model for an agent). Answer every finding.
@@ -52,6 +53,39 @@ decision that is hard to reverse (a schema shape, a storage choice, an API contr
 - No secret, no personal data, no company name, project id or internal URL in the code, the tests, the logs, the
   examples or the PR.
 - Never invent an Apigee, Backstage or Google Cloud API, field or permission: cite the official documentation.
+
+## Genericity: nothing company-specific
+
+The repository is used as is by every adopter (`docs/DECISIONS.md` › `repo.genericity`,
+[ADR 0007](docs/adr/0007-configuration-as-code-and-genericity.md)): no real project id or number, organisation,
+environment, host, URL, service account, e-mail, team or company name, in code, tests, fixtures, templates or docs.
+Every such value is configuration, and examples use placeholders:
+
+- angle-bracket tokens: `<gcp-project-id>`, `<gcp-project-number>`, `<apigee-org>`, `<env-name>`,
+  `<service-account-email>` (or `<service-account>@<gcp-project-id>.iam.gserviceaccount.com`), `<email>`, `<host>`;
+- in workflows, inputs and variables: `${{ inputs.project_id }}`, `${{ vars.GCP_PROJECT_ID }}`;
+- reserved domains and addresses: `example.com`, `example.org`, `example.net`, `*.example`, `*.test`, `*.invalid`,
+  `localhost` (RFC 2606, RFC 6761), `192.0.2.0/24` (RFC 5737);
+- synthetic fixture names: `my-org`, `demo-org`, `env-a`, `proxy-001`, `space-alpha`.
+
+`scripts/genericity-check.py` enforces it in CI and in `scripts/local-check.sh` (its own tests:
+`python3 -m unittest discover -s scripts/tests`). Each finding prints `file:line`, the rule, the matched text and the
+placeholder to use; replace the value. A value passes only when it is entirely placeholder: a URL host
+`<env>.corp.net` or a project id `acme-${ENV}` still fails on its literal part. Only a legitimate exception (an
+official documentation host cited as a source, a fixed public identifier) goes in `scripts/genericity-allowlist.txt`,
+one line per exception:
+
+```text
+rule-id  path-glob  exact-text  # reason
+url-host  docs/*  backstage.io  # Backstage official documentation
+```
+
+The rules are `sa-email`, `email`, `url-host`, `gcp-project-id`, `gcp-project-number`, `org-name` and `env-literal`
+(environment names compared to literals in `plugins/*/src`); the script's header gives each one's scope and
+sources. For `github.com` the text is `github.com/<owner>`: each owner is allowed on its own. An entry without a
+reason, or one that no longer matches anything, fails the check. The vendored `.harness/` and Yarn release
+(`.yarn/releases/`), the `.claude/` files `.harness/lock` lists, drawings, lockfiles and build output at the repository or package root are not scanned; the
+summary lists them.
 
 ## Working in a fork
 

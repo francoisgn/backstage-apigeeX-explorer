@@ -1,0 +1,126 @@
+# Example configuration of the Apigee explorer plugin: copy it into YOUR Backstage repository (app-config.yaml, or an
+# overlay file, or a file pulled in with `$include`), and replace every <placeholder> with your own value.
+# Nothing company-specific is built into the plugin (ADR 0007): the values you own have no default, the technical
+# tunables have a neutral default. This file shows every key; a key left at its default may be removed.
+#
+# How Backstage merges several config files (https://backstage.io/docs/conf/writing):
+#   - objects are merged key by key, the last file passed with --config winning;
+#   - a list REPLACES the whole list of the earlier file. `organizations`, `environments`, `rules`, `exclusions`,
+#     `allowedFetchHosts`, `allowedScopes`, `allowedSubjects` and `windows` are lists: define each one in a single
+#     file, never half in one and half in another. Maps (`exceptions`, `links`, `schedules`) merge per key.
+#   - ${VAR} reads an environment variable (always a string); when the variable is not set the whole value becomes
+#     undefined. For a REQUIRED value the plugin then reports the missing key at start-up; an optional value silently
+#     falls back to its default. An unset ${VAR} written as ONE ITEM of a list is dropped by Backstage without a
+#     trace, so never write `${VAR}` as a list item (an environment name, a host, a subject). To set a whole list
+#     per deployment, write it in a file, or use an APP_CONFIG_ override whose value is a JSON array: those values
+#     are parsed as JSON (https://backstage.io/docs/conf/writing).
+#
+# The plugin reads no credential from configuration: it reaches Apigee with the runtime identity of the backend
+# (Application Default Credentials). A key named token, secret, password or similar is reported at start-up.
+#
+# A configuration change takes effect at the next backend start. Without an `apigeeExplorer` section the plugin
+# starts and logs one warning (the status shown by the plugin API arrives with the backend API lot).
+
+apigeeExplorer:
+  # 🚧 Planned (LOT-012): serve synthetic data and require no organisation (zero-configuration trial). Default false.
+  # Today this key only validates: when true, the organizations requirement is skipped and no synthetic data is served.
+  demo: false
+
+  # Apigee API access (read-only).
+  apigee:
+    # Base URL of the Apigee API. Change it only to point at a stub or a private endpoint.
+    baseUrl: https://apigee.googleapis.com
+    # Client-side requests per minute.
+    rateLimits:
+      managementPerMinute: 600
+      analyticsPerMinute: 30
+
+  # YOUR Apigee organisations and their environments. No default: nothing is discovered.
+  # The environments are the matrix columns, in this order. At least one organisation, and one environment each.
+  # `environments: all` (a string instead of a list) is an explicit opt-in to every environment of the organisation.
+  organizations:
+    - name: <apigee-org>
+      environments:
+        - <env-name-1>
+        - <env-name-2>
+
+  # Where the two contract documents are read from: exactly one of `url` or `path` per document.
+  # A URL is read through Backstage's URL reader, so its host must also be allowed below.
+  # sources:
+  #   spaces:
+  #     url: https://example.com/<path>/spaces.json
+  #   desiredState:
+  #     path: <path-to>/desired-state.json
+
+  # Hosts the plugin may fetch documents from (host name, optional port; no scheme, no path). No default.
+  # allowedFetchHosts:
+  #   - example.com
+
+  # Collector schedules in minutes (frequency, and the timeout of one run).
+  schedules:
+    inventory:
+      frequencyMinutes: 30
+      timeoutMinutes: 10
+    usage:
+      frequencyMinutes: 360
+      timeoutMinutes: 30
+    desiredState:
+      frequencyMinutes: 30
+      timeoutMinutes: 10
+    spaces:
+      frequencyMinutes: 30
+      timeoutMinutes: 10
+
+  # Drift against the desired state exported by your CI. No tolerance and no built-in exclusion.
+  drift:
+    # Hours after which the desired state is reported stale.
+    maxDesiredAgeHours: 48
+    # Explicit exclusions, each visible in the UI. `reason` is mandatory; give exactly one of `name` or `pattern`.
+    # A pattern that matches everything (`*`) is refused unless the entry says `acknowledgeAll: true`.
+    # exclusions:
+    #   - resourceType: <resource-type>
+    #     environment: <env-name-1>        # optional
+    #     pattern: <name-pattern>
+    #     reason: <why this is not managed as code>
+
+  # "Refresh now" endpoint. Off by default.
+  refresh:
+    enabled: false
+    # Minimum seconds between two refreshes of the same scope and environment.
+    minIntervalSeconds: 300
+    # inventory | spaces | desired-state | usage. `usage` spends Analytics quota: off unless you list it.
+    allowedScopes:
+      - inventory
+      - spaces
+      - desired-state
+    # Patterns over the subject of an external caller (your CI). No default: empty means no external caller.
+    # The token trust itself (issuer, audience) is Backstage's backend.auth.externalAccess.
+    # allowedSubjects:
+    #   - <subject-pattern>
+
+  # Dormancy: usage windows, and YOUR rules. With no rule, usage is shown and nothing is classified.
+  dormancy:
+    # Days, each from 1 to 90.
+    windows:
+      - 7
+      - 30
+      - 90
+    # Rules are tried in order, the first match gives the status. `id` is the status name and must be unique.
+    # Conditions: maxRequests, minRequests, minErrorRate (0 to 1); at least one is required.
+    # severity: info | low | medium | high. `environments` restricts the rule to names listed above.
+    # rules:
+    #   - id: <status-name>
+    #     windowDays: 90
+    #     maxRequests: 0
+    #     minDeployedDays: 90
+    #     severity: high
+    # Exception classes (the value of `lifecycleException` in spaces.json), by name.
+    # exceptions:
+    #   <class-name>:
+    #     skipRules: [<status-name>]       # rule ids, or "all"
+    #     windowDaysOverride: 90           # optional, 1 to 90
+
+  # Action links by name: https URL templates, placeholders {organization} {environment} {proxy} {revision}
+  # in the path and query only. None is built in: without a template no link is rendered.
+  # links:
+  #   <link-name>: https://<console-host>/<path>/{organization}/{environment}?proxy={proxy}

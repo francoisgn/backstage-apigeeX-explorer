@@ -28,9 +28,12 @@ vendored in `.harness/`. Status: pre-alpha, the code is built in lots (`docs/LOT
 
 ## Build and tests
 - `bash scripts/local-check.sh` (`--quick` for changed paths): replays `.github/workflows/ci.yml` locally (markdownlint,
-  actionlint, JSON validity of `schemas/*.json`, README check, harness checks). A missing tool gives INCOMPLETE, never green.
-- Node `^24.15.0 || ^26.13.0` (`engines` in `package.json`; run `node scripts/check-node-version.cjs` first, the root `preinstall` repeats it
-  but Yarn 4 hides its message in a build log). From the root, the same commands as the `node`
+  actionlint, JSON validity of `schemas/*.json`, README check, the genericity guard
+  `scripts/genericity-check.py` and its tests, harness checks); full mode ends with `scripts/yarn-audit.sh`
+  (`yarn npm audit`, needs the registry: unreachable is INCOMPLETE). A missing tool gives INCOMPLETE, never green.
+- Node `^24.15.0 || ^26.13.0` (`engines` in `package.json`; Yarn 4 does not enforce it, so the root `preinstall` runs
+  `scripts/check-node-version.cjs`, and `enableInlineBuilds: true` in `.yarnrc.yml` shows its message in the install
+  output). From the root, the same commands as the `node`
   job of `ci.yml` and the Node step of `scripts/local-check.sh`:
   `yarn install --immutable && yarn tsc && yarn lint && yarn test && yarn build`. `yarn lint` also enforces the import
   boundaries of ADR 0001 (per-package `.eslintrc.js` through `scripts/eslint-import-boundary.cjs`: static imports, `export … from`,
