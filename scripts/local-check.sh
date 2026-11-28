@@ -36,7 +36,7 @@ COUNT=0
 FAILED=0
 INCOMPLETE=0
 NOTE=""
-CHANGED=""
+CHANGED=()
 if [ "$MODE" = quick ]; then
   BASE="${LOCAL_CHECK_BASE:-}"
   if [ -z "$BASE" ]; then
@@ -46,8 +46,12 @@ if [ "$MODE" = quick ]; then
   fi
   if [ -n "$BASE" ] && MERGE_BASE="$(git merge-base "$BASE" HEAD 2>/dev/null)"; then
     # Committed, staged and unstaged changes since the merge base, plus untracked files; --no-renames so that a
-    # rename lists its source path too (git diff detects renames by default, diff.renames=true)
-    CHANGED="$({ git diff --name-only --no-renames "$MERGE_BASE"; git ls-files --others --exclude-standard; } | sort -u)"
+    # rename lists its source path too (git diff detects renames by default, diff.renames=true). -z: paths come
+    # NUL-terminated and unquoted (without it, core.quotePath quotes a name such as schemas/café.json, and a name
+    # with a newline splits), so they are kept verbatim in an array; read -d '' also works in bash 3.2 (macOS).
+    while IFS= read -r -d '' file; do
+      CHANGED+=("$file")
+    done < <(git diff --name-only -z --no-renames "$MERGE_BASE"; git ls-files -z --others --exclude-standard)
     NOTE="quick: changes since $BASE"
   else
     NOTE="quick: no base branch found (set LOCAL_CHECK_BASE), every step runs"
@@ -63,10 +67,10 @@ touches() {
   local pats pat file
   read -ra pats <<<"$1"
   for pat in ${pats[@]+"${pats[@]}"}; do
-    while IFS= read -r file; do
+    for file in ${CHANGED[@]+"${CHANGED[@]}"}; do
       # shellcheck disable=SC2053 # $pat is a glob on purpose
       [[ -n $file && $file == $pat ]] && return 0
-    done <<<"$CHANGED"
+    done
   done
   return 1
 }

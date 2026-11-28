@@ -69,8 +69,9 @@ into the engine" (`.harness/docs/ESSENTIALS.md`).
      [FlowHook](https://docs.cloud.google.com/apigee/docs/reference/apis/apigee/rest/v1/organizations.environments.flowhooks)
      (`flowHookPoint`, `sharedFlow`), deployments and KVM lists (ADR 0003). KVM entries and the content of keystores
      and truststores (keys, certificates) are never read and therefore not compared: `keyStore`, `keyAlias` and
-     `trustStore` are the resource ids the target server refers to, and `commonName` the expected certificate name,
-     as `TlsInfo` returns them.
+     `trustStore` are the resource identifiers (strings) the target server refers to, `commonName.value` the
+     expected certificate common name (a string) and `commonName.wildcardMatch` a boolean (whether that name is
+     matched as a wildcard), as `TlsInfo` and `CommonName` define them.
    - **Findings**, per resource and environment. The first three are **deviations**:
 
      | Kind | Deviation | Meaning |
@@ -165,8 +166,8 @@ into the engine" (`.harness/docs/ESSENTIALS.md`).
      first matching rule is more severe than the verdict without the exception (a rule id is always more severe than
      `active`, `exempt` or `unknown`), the verdict is `exempt` and names the rule the exception silenced. If, with the
      exception applied, evaluation stops on a rule left undecided by coverage, the verdict stays `unknown` only when
-     it was `unknown` without the exception; otherwise (a skipped rule matched before it) the verdict is `exempt` and
-     names that skipped rule, never `unknown`.
+     it was `unknown` without the exception; otherwise (a rule matched before it without the exception) the verdict
+     is `exempt` and names the rule the exception silenced, never `unknown`.
    - Configuration is validated at start-up (window over 90, duplicate rule id, unknown rule in `skipRules`): the
      backend refuses to start the usage collector with a precise message, the rest of the plugin keeps working.
 

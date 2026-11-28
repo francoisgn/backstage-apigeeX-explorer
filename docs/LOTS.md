@@ -458,11 +458,13 @@ backend or UI lot; UI lots depend on the API lot that feeds them; documentation 
 - **Labels:** `type: feature` · `priority: medium` · `difficulty: medium` (strong tier, reviewed by frontier) · `area: backend`
 - **Depends on:** LOT-011, LOT-033, DEC-4  ·  **Unblocks:** LOT-028, LOT-030
 - **ADR:** [0001](adr/0001-architecture-and-package-layout.md), [0005](adr/0005-entity-model-and-annotations.md)
-- **Scope:** `catalogModuleApigeeExplorer`: an `EntityProvider` that reads `/inventory` from the backend plugin with a plugin-to-plugin token and applies a `full` mutation per organisation, on a schedule.
+- **Scope:** `catalogModuleApigeeExplorer`: an `EntityProvider` that reads `/inventory` from the backend plugin with a plugin-to-plugin token and, as one provider instance per configured organisation (`getProviderName` `apigee-explorer:<organization>`, ADR 0005 §3), applies a `full` mutation holding only that organisation's entities, on a schedule.
 - **Touches:** `plugins/catalog-backend-module-apigee-explorer`
 - **Definition of done:**
   - Given the demo inventory, when the provider runs in a test backend with the catalog, then the catalog contains one `System` per Space and one `Resource` per assigned proxy with the annotations of ADR 0005.
   - Given a failing `/inventory`, then `applyMutation` is not called.
+  - Given two configured organisations A and B, then two provider instances are registered with distinct names `apigee-explorer:A` and `apigee-explorer:B`; when B's instance applies its `full` mutation, every entity of A is still in the catalog, and when B's `/inventory` fails, B's previous entities stay while A refreshes.
+  - Given organisation B removed from the configuration (or renamed) and the backend restarted with the default `catalog.orphanProviderStrategy`, then B's entities are removed and every entity of A remains.
   - Given a second run with one proxy removed, then the mutation no longer contains it.
   - Given the emitted entities, then each validates against the Backstage entity schemas and carries both `managed-by` location annotations.
   - Given two organisations that both contain Space `payments` and proxy `orders`, then two `System` and two `Resource` entities are emitted, in namespaces named after each organisation, and each `Resource` has `spec.system: system:<its organisation>/payments` (ADR 0005 §3).
@@ -499,9 +501,9 @@ backend or UI lot; UI lots depend on the API lot that feeds them; documentation 
   - Given the fixture organisation and example desired state, then the report equals the golden report (one case per finding kind and per compared attribute).
   - Given any observed resource not declared in the desired state, inside or outside `coverage`, and not excluded, then a finding `unmanaged` exists for it (property test over generated inputs).
   - Given desired and observed differing in exactly one compared attribute of one item (each attribute of ADR 0004 §5 in turn, including a target server `port`, `tls.enabled`, a flow hook's shared flow, a proxy `revision`), then exactly one `changed` finding names that attribute with `expected` and `actual`.
-  - Given desired == observed on every declared attribute and no observed resource that is not declared, then every finding is `in-sync` and the deviation count is 0; given in addition one observed resource that is not declared, then the declared resources stay `in-sync` and that resource alone is `unmanaged` (deviation count 1).
+  - Given a valid, current desired state (neither stale nor invalid), desired == observed on every declared attribute and no observed resource that is not declared, then every finding is `in-sync` and the deviation count is 0; given in addition one observed resource that is not declared, then the declared resources stay `in-sync` and that resource alone is `unmanaged` (deviation count 1).
   - Given an exclusion matching an unmanaged resource, then the finding is `excluded` with the exclusion's reason, it is present in the report, and it is not counted as a deviation.
-  - Given a stale desired state, then every item finding is `unknown` and `report.deviations` contains `desired-state-stale`; the deviation count is at least 1.
+  - Given a stale desired state, even one equal to the observed resources, then every item finding is `unknown` and `report.deviations` contains `desired-state-stale`; given an invalid one, likewise with `desired-state-invalid` (ADR 0004 §5); the deviation count is at least 1.
   - Given a snapshot with `coverage: partial`, then no `missing` finding exists for unobserved proxies and `report.deviations` contains `inventory-incomplete`.
   - Given a declared proxy without `revision` deployed at any revision, then the finding is `in-sync` on presence and lists `revision` under `notDeclared`.
   - Pure: no I/O, no clock (`now` is an argument).
@@ -555,7 +557,7 @@ backend or UI lot; UI lots depend on the API lot that feeds them; documentation 
   - Given a token from the same issuer with a subject not in `allowedSubjects` (another repository, another ref), then 403 and no run is created; given `allowedSubjects` empty, every external caller gets 403.
   - Given an expired token, a token with another audience, another issuer, or a bad signature, then 401 in each case (four tests).
   - Given a signed-in user allowed `apigee-explorer.refresh` by the permission policy, then 202; a user with only `apigee-explorer.read`, then 403.
-  - Given two calls in quick succession for the same scope (and the same `environment`, or none), then both return the same run id and the collector stub ran once; given a call for another scope while a run is in progress (for example `desired-state` during `inventory`), then it gets its own run id and both collectors run (a run never stands in for a scope it does not re-read).
+  - Given a first call whose run is held active (the collector stub blocks until released) when a second call for the same scope (and the same `environment`, or none) arrives, then both return the same run id and, once released, the collector stub ran once; given a call for another scope while a run is in progress (for example `desired-state` during `inventory`), then it gets its own run id and both collectors run (a run never stands in for a scope it does not re-read).
   - Given a call within the minimum interval after a finished run of the same scope and `environment`, then 429 with `Retry-After` and no run; given the same scope for another `environment`, then 202 and a new run.
   - Given a non-empty body, then 400 and the collector stub did not run.
   - Given the request enumeration test of LOT-007, when a refresh of `inventory` runs, then only allow-listed `GET` requests are emitted and the client rate limit holds.

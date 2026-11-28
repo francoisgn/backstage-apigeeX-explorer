@@ -97,9 +97,11 @@ jobs:
           BASE=$(jq -r '.integration_branch // empty' .harness/config.json 2>/dev/null || true)
           BASE=${BASE:-$DEFAULT_BRANCH}
           BRANCH="chore/harness-sync-$TAG"
-          # Any PR ever opened from this branch: open → nothing to do; closed or merged → the operator already
-          # decided on this version, no new PR. None → create it (or resume after a failed `gh pr create`).
-          PR_STATE=$(gh pr list --repo "$GITHUB_REPOSITORY" --head "$BRANCH" --state all --json state --jq '.[0].state // ""')
+          # Every PR ever opened from this branch, not only the first listed: any open → nothing to do; else any
+          # closed or merged → the operator already decided on this version, no new PR. None → create it (or
+          # resume after a failed `gh pr create`).
+          PR_STATE=$(gh pr list --repo "$GITHUB_REPOSITORY" --head "$BRANCH" --state all --limit 100 --json state \
+            --jq 'if any(.[]; .state == "OPEN") then "OPEN" else (map(.state) | unique | join(",")) end')
           if [ "$PR_STATE" = "OPEN" ]; then
             echo "::notice::A PR from $BRANCH is already open."; exit 0
           elif [ -n "$PR_STATE" ]; then

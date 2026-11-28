@@ -73,8 +73,10 @@ Facts (read 2026-11-28, [Zod: JSON Schema](https://zod.dev/json-schema)):
    (`name`, `revision`, `sourceUrl`, `keyValueMaps[]`), `sharedFlows[]` (`name`, `revision`), `targetServers[]`
    (`name`, `host`, `port`, `enabled`, `protocol`, `tls.enabled`, `tls.clientAuthEnabled`,
    `tls.ignoreValidationErrors`, `tls.enforce`, `tls.protocols`, `tls.ciphers`, `tls.keyStore`, `tls.keyAlias`,
-   `tls.trustStore`, `tls.commonName.value`, `tls.commonName.wildcardMatch`; the last five are resource ids and a
-   certificate name, never key material), `flowHooks[]`
+   `tls.trustStore`, `tls.commonName.value`, `tls.commonName.wildcardMatch`; `tls.keyStore`, `tls.keyAlias` and
+   `tls.trustStore` are resource identifiers (strings), `tls.commonName.value` the expected certificate common name
+   (a string) and `tls.commonName.wildcardMatch` a boolean (whether that name is matched as a wildcard), as
+   [`TlsInfo` and `CommonName`](https://docs.cloud.google.com/apigee/docs/reference/apis/apigee/rest/v1/organizations.environments.targetservers) define them; none is key material), `flowHooks[]`
    (`point`, `sharedFlow`), `keyValueMaps[]` (`name`). Every property is compared by exact match and its schema
    `description` says so; the list in the schema and the list in ADR 0004 §5 are kept identical by a test
    (LOT-004). Identity fields are required; an attribute the IaC cannot export may be omitted and is then reported

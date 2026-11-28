@@ -98,18 +98,32 @@ Facts (read 2026-11-28):
      entities. An organisation name that is not a valid namespace (`[a-zA-Z0-9]` sequences separated by `-`, at most
      63 characters) is reported and nothing is emitted for it; it is never renamed.
    - **Every relation target is emitted as a full reference `kind:namespace/name`** (`spec.owner`, `spec.domain`,
-     `spec.system`). Backstage resolves a shorthand reference by context, and the default namespace differs per
-     field (`default` for `spec.owner`, the referencing entity's namespace for some others), while references
+     `spec.system`). Backstage resolves a shorthand reference by context: the default kind depends on the field
+     (`Group` for `spec.owner`, `System` for `spec.system`, `Domain` for `spec.domain`) and the default namespace of
+     these three fields is the referencing entity's own ("Same as this entity, typically `default`",
+     [descriptor format](https://backstage.io/docs/features/software-catalog/descriptor-format/)), while references
      exchanged between systems "should always be complete"
      ([entity references](https://backstage.io/docs/features/software-catalog/references/)). Since emitted entities
      live in the organisation's namespace, a bare value would otherwise point into it. A bare value from
      `spaces.json` is normalised with the kind of the field (`group` for an owner, `domain` for a domain) and the
      namespace `default` unless the value names one: owner `team-a` becomes `group:default/team-a`, never
      `group:<organization>/team-a`.
-   - `full` mutation per organisation, `locationKey` `apigee-explorer:<organization>`, location annotations
-     `url:` pointing at the Apigee organisation.
+   - **One provider instance per configured organisation**, each with its own stable `getProviderName`
+     `apigee-explorer:<organization>`, and a `full` mutation per instance holding only that organisation's
+     entities. A `full` mutation "replaces the entire bucket contents" of the provider instance, whose bucket is
+     "identified by the stable name returned from getProviderName"; a `locationKey` is only "a conflict resolution
+     key" and does not separate buckets
+     ([entity providers](https://backstage.io/docs/features/software-catalog/external-integrations/entity-providers/)).
+     One instance per organisation therefore means one organisation's run never removes another's entities, and an
+     organisation whose inventory cannot be read keeps its previous entities while the others refresh. An
+     organisation removed from (or renamed in) the configuration leaves an orphaned provider whose entities the
+     catalog removes by default, unless the adopter sets `catalog.orphanProviderStrategy: keep`
+     ([catalog configuration](https://backstage.io/docs/features/software-catalog/configuration/)). Each entity has
+     `locationKey` `apigee-explorer:<organization>` and location annotations `url:` pointing at the Apigee
+     organisation.
    - Proxy names that are not valid entity names are skipped and reported; nothing is silently renamed.
-   - If the inventory cannot be read, no mutation is applied (the catalog keeps the previous entities).
+   - If an organisation's inventory cannot be read, its instance applies no mutation (the catalog keeps that
+     organisation's previous entities).
    - Unassigned proxies are emitted only when `emitUnassigned: true`, with the configured default owner.
 4. **Owner** is an entity reference (`group:default/<team>`) required for each Space in `spaces.json`; the UI's
    "Owner" action link goes to that entity.
