@@ -33,6 +33,8 @@ vendored in `.harness/`. Status: pre-alpha, the code is built in lots (`docs/LOT
 - Linux container is enough; nothing here needs a Mac.
 
 ## Project conventions
+- Genericity (`docs/DECISIONS.md` › `repo.genericity`): no company-specific or hard-coded value; everything is
+  configuration overridden by the adopter's YAML, GitOps.
 - English everywhere. Schemas: JSON Schema draft 2020-12, backward compatible (new fields optional or defaulted).
 - Backend: read-only access to Apigee, no secret in config examples or logs, New Backend System only.
 - Adopter CI templates: actions pinned by SHA, least privilege, workload identity federation, no long-lived key.

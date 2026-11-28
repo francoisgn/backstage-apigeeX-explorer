@@ -18,6 +18,12 @@ What an agent does here:
 - Record architecture decisions as ADRs ([docs/adr/README.md](docs/adr/README.md)); standing operator decisions go in
   [docs/DECISIONS.md](docs/DECISIONS.md).
 - Never invent an Apigee, Backstage or GCP API, field or permission: cite the official documentation, or stop and ask.
+- **Genericity rule** (`docs/DECISIONS.md` › `repo.genericity`): nothing company-specific lands here. No hard-coded
+  project id, organization, environment, host, URL, service account, team or company name; every such value is a
+  configuration key with a neutral default or a placeholder (`example.com`, `my-org`, `<project-id>`), documented in
+  `templates/app-config.example.yaml`. Adopters override it from their own YAML in their own repository, in GitOps;
+  they never edit this repository's files to fit their company. A fork that needs a new knob proposes the variable
+  upstream (Fork change), not its value.
 - The adopter-facing files (`schemas/`, `templates/`, `HOW_TO_INTEGRATE.md`, `docs/iam-permissions.md`) are a public
   contract: change them backward compatibly and say so in the PR.
 

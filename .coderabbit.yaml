@@ -15,6 +15,12 @@ reviews:
                                           # is turned back on.
   # Per-path review instructions: https://docs.coderabbit.ai/reference/configuration (reviews.path_instructions)
   path_instructions:
+    - path: "**"
+      instructions: |
+        Genericity rule (docs/DECISIONS.md, repo.genericity): flag any hard-coded company-specific value (GCP project
+        id, Apigee organization or environment name, host, URL other than official docs or example.com, service
+        account, team, person or company name) and any setting that is not a configuration key with a neutral
+        default or placeholder. Adopters override values from their own YAML (GitOps); they never edit this repo.
     - path: "schemas/**"
       instructions: |
         These JSON Schemas are the public contract with adopters. Require JSON Schema draft 2020-12 (`$schema`, `$id`,

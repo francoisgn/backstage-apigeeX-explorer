@@ -13,3 +13,4 @@ answers that are not standing rules.
 
 | Date | Scope key | Decision | Source | Status |
 |---|---|---|---|---|
+| 2026-11-28 | `repo.genericity` | The repository is immutable for adopters: no company-specific value, no hard-coded setting (project, org, env, host, URL, account, name), no leak of a company name or settings; everything is a variable with a neutral default or a placeholder, adopters override it through their own YAML (`app-config`, overlay files) and operate it in GitOps. | Operator, chat 2026-11-28 | in force |
