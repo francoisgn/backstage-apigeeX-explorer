@@ -97,6 +97,15 @@ Facts (read 2026-11-28):
      `system:<organization>/<space-id>`. The same Space id or proxy name in two organisations gives two distinct
      entities. An organisation name that is not a valid namespace (`[a-zA-Z0-9]` sequences separated by `-`, at most
      63 characters) is reported and nothing is emitted for it; it is never renamed.
+   - **Every relation target is emitted as a full reference `kind:namespace/name`** (`spec.owner`, `spec.domain`,
+     `spec.system`). Backstage resolves a shorthand reference by context, and the default namespace differs per
+     field (`default` for `spec.owner`, the referencing entity's namespace for some others), while references
+     exchanged between systems "should always be complete"
+     ([entity references](https://backstage.io/docs/features/software-catalog/references/)). Since emitted entities
+     live in the organisation's namespace, a bare value would otherwise point into it. A bare value from
+     `spaces.json` is normalised with the kind of the field (`group` for an owner, `domain` for a domain) and the
+     namespace `default` unless the value names one: owner `team-a` becomes `group:default/team-a`, never
+     `group:<organization>/team-a`.
    - `full` mutation per organisation, `locationKey` `apigee-explorer:<organization>`, location annotations
      `url:` pointing at the Apigee organisation.
    - Proxy names that are not valid entity names are skipped and reported; nothing is silently renamed.

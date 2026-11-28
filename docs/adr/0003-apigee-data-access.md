@@ -202,8 +202,9 @@ The database service gives each plugin a Knex client, "scoped per plugin", with 
     - This plugin's configuration holds no token, issuer or URL; the trust (issuer, JWKS URL, audience) is
       Backstage configuration in the adopter's repository.
     - Abuse control: a request for a scope (and environment) that is already queued or running is coalesced (same
-      run id returned); a request for another scope gets its own run; after a run of a scope, a minimum interval
-      applies to that scope (`refresh.minIntervalSeconds`, 429 with `Retry-After`); scopes are
+      run id returned); a request for another scope or environment gets its own run; after a run, a minimum
+      interval applies to the same scope and environment, the key used for coalescing
+      (`refresh.minIntervalSeconds`, 429 with `Retry-After`); scopes are
       limited by `refresh.allowedScopes` (`usage` is off unless listed, since it spends Analytics quota);
       `refresh.enabled` turns the endpoint off. All are configuration with neutral defaults (ADR 0007).
     - Answer: `202` with a run id; `GET /api/apigee-explorer/runs/<id>` gives `queued | running | succeeded | failed`

@@ -466,6 +466,7 @@ backend or UI lot; UI lots depend on the API lot that feeds them; documentation 
   - Given a second run with one proxy removed, then the mutation no longer contains it.
   - Given the emitted entities, then each validates against the Backstage entity schemas and carries both `managed-by` location annotations.
   - Given two organisations that both contain Space `payments` and proxy `orders`, then two `System` and two `Resource` entities are emitted, in namespaces named after each organisation, and each `Resource` has `spec.system: system:<its organisation>/payments` (ADR 0005 §3).
+  - Given a Space whose `owner` is the bare value `team-a` (and a `domain` given bare), then every emitted `spec.owner` is `group:default/team-a`, not `group:<organisation>/team-a`, and `spec.domain` is `domain:default/<domain>`; an owner given in full (`group:platform/team-a`) is kept as is.
   - Package README: install line and config.
   - Note in HOW_TO_INTEGRATE that the module is optional.
 - **Out of scope:** Emitting `API`, `Component`, `Group`, `Domain`; native Apigee Spaces.
@@ -547,7 +548,7 @@ backend or UI lot; UI lots depend on the API lot that feeds them; documentation 
 - **Labels:** `type: feature` · `priority: high` · `difficulty: medium` (strong tier, reviewed by frontier) · `area: backend`
 - **Depends on:** LOT-008, LOT-011, LOT-017, LOT-033  ·  **Unblocks:** LOT-038, LOT-023, LOT-026, LOT-028
 - **ADR:** [0003](adr/0003-apigee-data-access.md), [0007](adr/0007-configuration-as-code-and-genericity.md)
-- **Scope:** `POST /refresh?scope=<inventory|spaces|desired-state>[&environment=<name>]` on the backend plugin: checks the permission `apigee-explorer.refresh` server-side, coalesces with a run in progress for the same scope, enforces a configurable minimum interval per scope, triggers the existing collectors / sources and answers `202` with a run id; `GET /runs/:id` gives the status. It triggers a re-read from the configured sources and accepts no data. A registry lets later lots add scopes (`usage`, LOT-023).
+- **Scope:** `POST /refresh?scope=<inventory|spaces|desired-state>[&environment=<name>]` on the backend plugin: checks the permission `apigee-explorer.refresh` server-side, coalesces with a run in progress for the same scope and environment, enforces a configurable minimum interval per scope and environment (the coalescing key), triggers the existing collectors / sources and answers `202` with a run id; `GET /runs/:id` gives the status. It triggers a re-read from the configured sources and accepts no data. A registry lets later lots add scopes (`usage`, LOT-023).
 - **Touches:** `plugins/apigee-explorer-backend/src/refresh/`, `plugins/apigee-explorer-backend/src/router.ts`, `plugins/apigee-explorer-common/src/permissions.ts`, `plugins/apigee-explorer-backend/config.d.ts`
 - **Definition of done:**
   - Given a test JWKS issuer configured as a `jwks` external access entry (issuer, audience, `subjectPrefix`, `accessRestrictions` for plugin `apigee-explorer` and permission `apigee-explorer.refresh`) and a token whose subject is in `refresh.allowedSubjects`, when `POST /refresh?scope=desired-state` is called, then the answer is 202 with a run id, and `GET /runs/:id` ends `succeeded` with a newer `fetchedAt` on the source.
@@ -555,7 +556,7 @@ backend or UI lot; UI lots depend on the API lot that feeds them; documentation 
   - Given an expired token, a token with another audience, another issuer, or a bad signature, then 401 in each case (four tests).
   - Given a signed-in user allowed `apigee-explorer.refresh` by the permission policy, then 202; a user with only `apigee-explorer.read`, then 403.
   - Given two calls in quick succession for the same scope (and the same `environment`, or none), then both return the same run id and the collector stub ran once; given a call for another scope while a run is in progress (for example `desired-state` during `inventory`), then it gets its own run id and both collectors run (a run never stands in for a scope it does not re-read).
-  - Given a call within the minimum interval after a finished run of the same scope, then 429 with `Retry-After` and no run.
+  - Given a call within the minimum interval after a finished run of the same scope and `environment`, then 429 with `Retry-After` and no run; given the same scope for another `environment`, then 202 and a new run.
   - Given a non-empty body, then 400 and the collector stub did not run.
   - Given the request enumeration test of LOT-007, when a refresh of `inventory` runs, then only allow-listed `GET` requests are emitted and the client rate limit holds.
   - Given `config.d.ts`, then `refresh.enabled`, `refresh.minIntervalSeconds`, `refresh.allowedScopes`, `refresh.allowedSubjects` exist; `allowedSubjects` has no default (adopter value); no URL, token, issuer or host key exists under `apigeeExplorer.refresh`.
@@ -609,6 +610,7 @@ backend or UI lot; UI lots depend on the API lot that feeds them; documentation 
   - Given the fixture dataset and the rules of the example configuration, then verdicts equal the golden table (one proxy per status).
   - Given any input and any added exception (`skipRules`, `windowDaysOverride` or both), then no verdict becomes more severe (property test); an override window not covered by the data never yields `unknown`.
   - Given a proxy with no traffic over 7 covered days, a rule `dead` of 90 days and a last-seen date 200 days old, then the verdict is `unknown` (coverage shorter than the window); with 90 covered days and no traffic, `dead`; with traffic 3 days ago inside a 7-day coverage, the rule `dead` does not match.
+  - Given rules `[dormant (30 days), dead (90 days)]` (both `maxRequests: 0`), 30 covered days with no traffic and exception `skipRules: [dormant]`, then the verdict is `exempt` naming `dormant`, not `unknown`; without the exception it is `dormant`.
   - Given usage absent, then no verdict has a rule id (property test).
   - Given rules `[dead, dormant]`, a proxy matching both gets `dead` (first match).
   - Given exception `batch` with `skipRules: [dormant]`, a proxy with 0 requests in 30 days but traffic in 90 is `exempt`, and with 0 in 90 days is `dead`.
