@@ -28,9 +28,17 @@ Where they surface and how they are fixed (ADR 0006, `docs/adr/0006-dependency-a
 
 | Dependency | Surfaces through | Fixed by |
 |---|---|---|
-| `@backstage/*`, `@backstage-community/*` | The **weekly** Trivy scan (`harness.yml` › `security`, HIGH and CRITICAL with a fix available, `yarn.lock` included). Dependabot ignores these scopes, so it opens neither version nor, as far as the options reference lets us assume, security PRs for them. | `yarn backstage-cli versions:bump`: the monthly draft PR of `backstage-bump.yml`, or a manual run (`workflow_dispatch`) at once for a high severity. A transitive dependency that only a Backstage release fixes waits for that bump, and its issue says so. |
-| Other npm packages | The same weekly Trivy scan, and Dependabot security updates. | The weekly grouped Dependabot PR (minor and patch), a major one by one, a security PR at once. |
+| `@backstage/*`, `@backstage-community/*` (production dependencies) | The **weekly** Trivy scan (`harness.yml` › `security`, HIGH and CRITICAL with a fix available). Dependabot ignores these scopes, and an `ignore` rule also applies to security updates: the [options reference](https://docs.github.com/en/code-security/dependabot/working-with-dependabot/dependabot-options-reference) marks `ignore` as an option that changes security-update PRs too, so Dependabot opens none for them. | `yarn backstage-cli versions:bump`: the monthly draft PR of `backstage-bump.yml`, or a manual run (`workflow_dispatch`) at once for a high severity. A transitive dependency that only a Backstage release fixes waits for that bump, and its issue says so. |
+| Other npm production packages | The same weekly Trivy scan, and Dependabot security updates. | The weekly grouped Dependabot PR (minor and patch), a major one by one, a security PR at once. |
 | GitHub Actions | Dependabot (weekly, grouped); the Semgrep rules `p/github-actions`. | The Dependabot PR; actions stay pinned by SHA. |
+
+**Known gap: development-only dependencies are scanned by no channel.** `@backstage/cli` and the rest of the build,
+lint and test toolchain are `devDependencies`. Trivy "suppresses dependencies for development and testing" (it reads
+164 of the 1820 entries of `yarn.lock`, the production closure of the workspaces' `dependencies`), the audit uses
+`--environment production`, and Dependabot ignores `@backstage/*`. A vulnerability there reaches nobody until a
+`versions:bump` happens to move it. They are not shipped to adopters, but they run in this repository's CI and on
+contributors' machines. Closing the gap is a decision (for example Trivy `--include-dev-deps`, which would also
+report build-tool advisories no PR can clear), not part of this policy yet.
 
 - The weekly scan is the one regular CVE check. A guard job (`scan-coverage`) fails it if `yarn.lock`, or the
   `@backstage/*` packages in it, were not analysed, so a scan that read nothing never ends green.

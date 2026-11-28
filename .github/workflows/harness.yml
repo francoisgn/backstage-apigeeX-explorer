@@ -100,7 +100,7 @@ jobs:
       semgrep-configs: "p/default p/secrets p/github-actions p/typescript"
 
   # Coverage guard of the weekly CVE check (ADR 0006, issue #9): the `security` job above runs Trivy, which exits 0 on a
-  # tree it could not read. This job re-reads the same scan as a JSON report and fails when yarn.lock, or the
+  # tree it could not read. This job is a second Trivy run (its own DB download, about a minute a week) that writes a JSON report and fails when yarn.lock, or the
   # @backstage/* packages in it, were not analysed (scripts/trivy-coverage-check.py). Weekly only: no second scan per PR.
   # Same Trivy image as the harness security.yml (aquasec/trivy:0.62.1); the DB download is the only network use.
   scan-coverage:

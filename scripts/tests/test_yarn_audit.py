@@ -59,6 +59,8 @@ class AuditCase(unittest.TestCase):
         self.assertEqual(args[:2], ["npm", "audit"])
         for flag in ("--all", "--recursive", "--environment", "production"):
             self.assertIn(flag, args)
+        # The Trivy gate's threshold; without it the audit exits 1 today on moderate advisories and deprecations.
+        self.assertEqual(args[args.index("--severity") + 1], "high")
 
     def test_findings_fail(self):
         proc = self.run_audit(FINDINGS, 1)

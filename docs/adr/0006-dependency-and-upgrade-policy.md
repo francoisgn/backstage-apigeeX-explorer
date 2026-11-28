@@ -131,8 +131,14 @@ A Yarn upgrade replaces the file the same way and updates this paragraph.
   not reported by the weekly scan; the full-mode audit below does not report it either (`--environment production`).
 - Trivy exits 0 on a tree with no supported file, so `harness.yml` gets a weekly job `scan-coverage`
   (`scripts/trivy-coverage-check.py`) that fails when the report has no `yarn` result for `yarn.lock` with
-  packages, or none starting with `@backstage/`. This keeps "no second audit workflow": it reads the same scan, it
-  does not audit.
+  packages, or none starting with `@backstage/`. It is a second Trivy run (its own database download, about a minute
+  a week), not a second audit: it lists packages and reports no advisory, so "no second audit workflow" holds.
+- Dependabot: the options reference marks `ignore` with the security-updates icon and says options so marked "also
+  change how Dependabot creates pull requests for security updates" (read 2026-11-28): the working assumption of
+  `.github/dependabot.yml` is confirmed, Dependabot opens no security PR for `@backstage/*`.
+- **Gap**: with dev dependencies suppressed, Trivy reads 164 of the 1820 entries of `yarn.lock`; `@backstage/cli`
+  and the toolchain are scanned by no channel (Trivy, `yarn npm audit --environment production`, Dependabot).
+  Recorded in `SECURITY.md`; closing it is a decision.
 - **Deviation**: the full-mode audit is `yarn npm audit --all --recursive --environment production --severity high`
   (`scripts/yarn-audit.sh`). Without `--severity` the command exits 1 today on 16 moderate or low entries, mostly
   deprecation notices of build tooling, which no PR can clear and which would leave the local check permanently
