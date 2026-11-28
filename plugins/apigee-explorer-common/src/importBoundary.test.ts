@@ -7,7 +7,7 @@ import path from 'node:path';
 //   @backstage/plugin-catalog-react    web-library       (also plugin-scaffolder-react)
 //   @backstage/plugin-catalog-node     node-library      (installed: plugin-auth-node, plugin-permission-node)
 //   @backstage/plugin-catalog-common   common-library    (installed: plugin-permission-common, plugin-search-common)
-// e.g. https://raw.githubusercontent.com/backstage/backstage/v1.57.4/plugins/catalog/package.json. Only `-common` is
+// (the backstage/backstage repository, tag v1.57.4, plugins/<name>/package.json). Only `-common` is
 // isomorphic, and a frontend plugin has no suffix, so the rule is an allow-list of that one suffix.
 // These tests lint a virtual file of this package, through the ESLint CLI (the ESLint API cannot load its plugins
 // inside Jest), with the package's own ESLint configuration.
