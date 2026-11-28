@@ -554,4 +554,87 @@ describe('readApigeeExplorerConfig', () => {
   it('rejects a root that is not an object', () => {
     expectIssue('x', ROOT, 'object');
   });
+
+  describe('hardening', () => {
+    const SECRET = 's3cr3t-token-value';
+
+    it('never echoes a configuration value in an issue (secret-looking values in every kind of position)', () => {
+      const rule = { windowDays: 7, maxRequests: 0, severity: 'low' };
+      const fixtures: unknown[] = [
+        valid({ demo: SECRET }),
+        valid({ apigee: { baseUrl: SECRET } }),
+        valid({ apigee: { rateLimits: { managementPerMinute: SECRET } } }),
+        valid({ organizations: [{ name: SECRET, environments: SECRET }] }),
+        valid({
+          organizations: [
+            { name: SECRET, environments: [SECRET, SECRET] },
+            { name: SECRET, environments: ['a'] },
+          ],
+        }),
+        valid({ allowedFetchHosts: [`https://${SECRET}/x`, [SECRET]] }),
+        valid({ refresh: { allowedScopes: [SECRET], enabled: SECRET } }),
+        valid({ dormancy: { windows: [SECRET], rules: [{ id: 'r', ...rule, severity: SECRET }] } }),
+        valid({
+          dormancy: {
+            rules: [{ id: SECRET, ...rule, environments: [SECRET] }],
+            exceptions: { x: { skipRules: [SECRET] } },
+          },
+        }),
+        valid({ links: { a: `https://${SECRET}.example.com/{${SECRET}}`, b: `ftp://${SECRET}` } }),
+        valid({ drift: { exclusions: [{ resourceType: SECRET, name: SECRET, pattern: SECRET, reason: SECRET }] } }),
+        valid({ sources: { spaces: { url: SECRET, path: SECRET } } }),
+        SECRET,
+      ];
+      for (const raw of fixtures) {
+        const text = JSON.stringify(issuesOf(raw));
+        expect(text).not.toContain(SECRET);
+      }
+    });
+
+    it('does not throw on a value whose conversion methods are hostile', () => {
+      const hostile = { toString: 'invalid', valueOf: 'invalid' };
+      expectIssue(valid({ demo: hostile }), `${ROOT}.demo`, 'boolean');
+      expectIssue(
+        valid({ demo: Object.create(null) }),
+        `${ROOT}.demo`,
+        'boolean',
+      );
+    });
+
+    it('keeps an own __proto__ entry of the links and exceptions maps as data', () => {
+      const links = JSON.parse('{"__proto__": "https://example.com/{proxy}"}');
+      const exceptions = JSON.parse('{"__proto__": {"skipRules": "all"}}');
+      const { config, issues } = read(
+        valid({ links, dormancy: { exceptions } }),
+      );
+      expect(issues).toEqual([]);
+      expect(Object.keys(config.links)).toEqual(['__proto__']);
+      expect(Object.keys(config.dormancy.exceptions)).toEqual(['__proto__']);
+      expect(Object.getPrototypeOf(config.dormancy.exceptions)).toBe(
+        Object.prototype,
+      );
+    });
+
+    it.each(['https://', 'https:///x', 'https://?p={proxy}'])(
+      'rejects the link template %s that has no host',
+      template => {
+        expectIssue(valid({ links: { a: template } }), `${ROOT}.links.a`, 'https');
+      },
+    );
+
+    it('reports an allowed fetch host at its original index when an earlier item is dropped', () => {
+      const issues = issuesOf(
+        valid({ allowedFetchHosts: [17, 'https://example.com/x'] }),
+      );
+      expect(issues.map(i => i.path)).toEqual(
+        expect.arrayContaining([
+          `${ROOT}.allowedFetchHosts[0]`,
+          `${ROOT}.allowedFetchHosts[1]`,
+        ]),
+      );
+      expect(
+        issues.find(i => i.path === `${ROOT}.allowedFetchHosts[1]`)?.message,
+      ).toContain('host name');
+    });
+  });
 });

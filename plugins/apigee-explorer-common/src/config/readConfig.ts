@@ -64,8 +64,23 @@ function isNonEmptyString(v: unknown): v is string {
   return typeof v === 'string' && v.trim() !== '';
 }
 
+/** Names the kind of a value, never the value: a secret set in a field of the wrong type must not reach a log. */
 function describe(v: unknown): string {
-  return typeof v === 'string' ? JSON.stringify(v) : String(v);
+  if (v === null) return 'null';
+  if (Array.isArray(v)) return 'a list';
+  if (typeof v === 'object') return 'an object';
+  if (typeof v === 'undefined') return 'nothing';
+  return `a ${typeof v}`;
+}
+
+/** Stores an own data property, so a key such as `__proto__` is kept as an entry and never reaches the setter. */
+function setOwn<T>(map: Record<string, T>, key: string, value: T) {
+  Object.defineProperty(map, key, {
+    value,
+    enumerable: true,
+    writable: true,
+    configurable: true,
+  });
 }
 
 class Reader {
@@ -185,7 +200,7 @@ function readOrganizations(
     if (o.name === undefined) r.add(`${p}.name`, MISSING_HINT);
     else name = r.string(o.name, `${p}.name`);
     if (name !== undefined) {
-      if (names.has(name)) r.add(`${p}.name`, `duplicate organisation ${name}`);
+      if (names.has(name)) r.add(`${p}.name`, 'duplicate organisation name');
       names.add(name);
     }
     let environments: string[] | 'all' = [];
@@ -214,7 +229,7 @@ function readOrganizations(
         const env = r.string(e, `${p}.environments[${j}]`);
         if (env === undefined) return;
         if (seen.has(env)) {
-          r.add(`${p}.environments[${j}]`, `duplicate environment ${env}`);
+          r.add(`${p}.environments[${j}]`, 'duplicate environment name');
         }
         seen.add(env);
         envList.push(env);
@@ -330,7 +345,7 @@ function readRules(
     else {
       rule.id = r.string(o.id, `${p}.id`);
       if (rule.id !== undefined) {
-        if (ids.has(rule.id)) r.add(`${p}.id`, `duplicate rule id ${rule.id}`);
+        if (ids.has(rule.id)) r.add(`${p}.id`, 'duplicate rule id');
         ids.add(rule.id);
       }
     }
@@ -363,7 +378,7 @@ function readRules(
         const env = r.string(e, ep);
         if (env === undefined) return;
         if (environments.size > 0 && !environments.has(env)) {
-          r.add(ep, `unknown environment ${env}; configured: ${[...environments].join(', ')}`);
+          r.add(ep, `unknown environment; configured: ${[...environments].join(', ')}`);
         }
         envs.push(env);
       });
@@ -400,7 +415,7 @@ function readExceptions(
         if (!ruleIds.has(id)) {
           r.add(
             sp,
-            `unknown rule id ${id}; defined rules: ${[...ruleIds].join(', ') || 'none'} (or "all")`,
+            `unknown rule id; defined rules: ${[...ruleIds].join(', ') || 'none'} (or "all")`,
           );
         }
         skip.push(id);
@@ -410,9 +425,19 @@ function readExceptions(
     if (o.windowDaysOverride !== undefined) {
       ex.windowDaysOverride = r.int(o.windowDaysOverride, `${p}.windowDaysOverride`, 1, MAX_WINDOW_DAYS);
     }
-    out[cls] = ex as DormancyException;
+    setOwn(out, cls, ex as DormancyException);
   }
   return out;
+}
+
+/** True when the template, once its placeholders are filled with an inert value, is an https URL with a host. */
+function hasHost(template: string): boolean {
+  try {
+    const u = new URL(template.replace(/\{[^{}]*\}/g, 'x'));
+    return u.protocol === 'https:' && u.hostname !== '';
+  } catch {
+    return false;
+  }
 }
 
 function readLinks(r: Reader, raw: unknown, path: string): Record<string, string> {
@@ -425,14 +450,14 @@ function readLinks(r: Reader, raw: unknown, path: string): Record<string, string
     if (t === undefined) continue;
     const allowed = `an https:// URL template; placeholders only in the path and query: ${LINK_PLACEHOLDERS.join(', ')}`;
     const m = /^https:\/\/([^/?#]*)(.*)$/s.exec(t);
-    if (!m || /[{}]/.test(m[1])) {
+    if (!m || m[1] === '' || /[{}]/.test(m[1]) || !hasHost(t)) {
       r.add(p, `must be ${allowed}`);
       continue;
     }
     const bad = (t.match(/\{[^{}]*\}/g) ?? []).filter(x => !LINK_PLACEHOLDERS.includes(x));
-    if (bad.length > 0) r.add(p, `unknown placeholder ${bad.join(', ')}; allowed: ${LINK_PLACEHOLDERS.join(', ')}`);
+    if (bad.length > 0) r.add(p, `unknown placeholder; allowed: ${LINK_PLACEHOLDERS.join(', ')}`);
     else if (/[{}]/.test(t.replace(/\{[^{}]*\}/g, ''))) r.add(p, `has an unbalanced brace; must be ${allowed}`);
-    else out[name] = t;
+    else setOwn(out, name, t);
   }
   return out;
 }
@@ -554,14 +579,17 @@ export function readApigeeExplorerConfig(raw: unknown): ApigeeExplorerConfigResu
   config.allowedFetchHosts = r.run('allowedFetchHosts', [], () => {
     if (root.allowedFetchHosts === undefined) return [];
     const p = `${ROOT}.allowedFetchHosts`;
-    const hosts = r.stringList(root.allowedFetchHosts, p);
-    hosts.forEach((h, i) => {
+    const hosts: string[] = [];
+    r.array(root.allowedFetchHosts, p)?.forEach((item, i) => {
+      const h = r.string(item, `${p}[${i}]`);
+      if (h === undefined) return;
       if (/[/@\s]/.test(h)) {
         r.add(
           `${p}[${i}]`,
-          `must be a host name (optionally with a port), without scheme or path (got ${describe(h)})`,
+          'must be a host name (optionally with a port), without scheme or path',
         );
       }
+      hosts.push(h);
     });
     return hosts;
   });

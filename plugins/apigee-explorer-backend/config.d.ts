@@ -11,7 +11,8 @@ export interface Config {
    */
   apigeeExplorer?: {
     /**
-     * Serve synthetic data and require no organisation.
+     * Planned (LOT-012): serve synthetic data and require no organisation. Today it only skips the `organizations`
+     * requirement; no synthetic data is served.
      * @default false
      */
     demo?: boolean;

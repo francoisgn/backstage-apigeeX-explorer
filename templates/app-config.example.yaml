@@ -8,19 +8,22 @@
 #   - a list REPLACES the whole list of the earlier file. `organizations`, `environments`, `rules`, `exclusions`,
 #     `allowedFetchHosts`, `allowedScopes`, `allowedSubjects` and `windows` are lists: define each one in a single
 #     file, never half in one and half in another. Maps (`exceptions`, `links`, `schedules`) merge per key.
-#   - ${VAR} reads an environment variable; when the variable is not set the whole value becomes undefined and the
-#     plugin reports the missing key at start-up. Exception: an unset ${VAR} written as ONE ITEM of a list is dropped
-#     by Backstage without a trace, so never write `${VAR}` as a list item (an environment name, a host, a subject);
-#     put the list in a file, or write the whole list from a variable you control.
+#   - ${VAR} reads an environment variable (always a string); when the variable is not set the whole value becomes
+#     undefined. For a REQUIRED value the plugin then reports the missing key at start-up; an optional value silently
+#     falls back to its default. An unset ${VAR} written as ONE ITEM of a list is dropped by Backstage without a
+#     trace, so never write `${VAR}` as a list item (an environment name, a host, a subject). To set a whole list
+#     per deployment, write it in a file, or use an APP_CONFIG_ override whose value is a JSON array: those values
+#     are parsed as JSON (https://backstage.io/docs/conf/writing).
 #
 # The plugin reads no credential from configuration: it reaches Apigee with the runtime identity of the backend
-# (Application Default Credentials). A key named token, secret, password or similar is rejected at start-up.
+# (Application Default Credentials). A key named token, secret, password or similar is reported at start-up.
 #
 # A configuration change takes effect at the next backend start. Without an `apigeeExplorer` section the plugin
 # starts and logs one warning (the status shown by the plugin API arrives with the backend API lot).
 
 apigeeExplorer:
-  # Serve synthetic data and require no organisation (zero-configuration trial). Default false.
+  # 🚧 Planned (LOT-012): serve synthetic data and require no organisation (zero-configuration trial). Default false.
+  # Today this key only validates: when true, the organizations requirement is skipped and no synthetic data is served.
   demo: false
 
   # Apigee API access (read-only).
