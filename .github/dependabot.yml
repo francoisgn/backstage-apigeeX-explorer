@@ -13,7 +13,7 @@ updates:
     commit-message:
       prefix: "CI"
 
-  # Yarn workspace (a root package.json arrives with the scaffold lot; until then this entry finds nothing).
+  # Yarn workspace (root package.json and yarn.lock, ADR 0001).
   # @backstage/* is ignored on purpose: Backstage releases are upgraded together with `yarn backstage-cli versions:bump`
   # (https://backstage.io/docs/getting-started/keeping-backstage-updated), never package by package.
   # Side effect: ignore rules also suppress Dependabot security PRs for these packages; their CVEs surface through
