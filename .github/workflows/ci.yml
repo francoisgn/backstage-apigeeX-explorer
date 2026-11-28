@@ -4,8 +4,8 @@ name: CI
 # the previous one failed, so one run gives every finding. `scripts/local-check.sh` replays the same steps locally.
 # Nothing on a draft: it runs on the move to "Ready" (ready_for_review) and on pushes to master.
 # Division of work with harness.yml (do not pay twice): this file runs markdownlint, actionlint, the JSON and README
-# checks; the `docs` job of harness.yml runs zizmor, links, decisions and job timeouts, the `security` job SAST, SCA
-# and secrets.
+# checks and the genericity guard; the `docs` job of harness.yml runs zizmor, links, decisions and job timeouts, the
+# `security` job SAST, SCA and secrets.
 # The `node` job below is dormant: it starts doing something only when a root package.json exists (the Backstage
 # yarn workspace arrives with a later lot, see docs/LOTS.md). Adjust its steps to the scaffold when it lands.
 on:
@@ -60,6 +60,17 @@ jobs:
       - name: Diagrams up to date with their sources
         if: ${{ !cancelled() }}
         run: python3 .harness/scripts/diagrams-render.py --check
+
+      # repo.genericity (docs/DECISIONS.md), ADR 0007 §9: no company-specific value; allow-list in scripts/
+      - name: Genericity guard
+        if: ${{ !cancelled() }}
+        timeout-minutes: 2
+        run: python3 scripts/genericity-check.py
+
+      - name: Genericity guard tests
+        if: ${{ !cancelled() }}
+        timeout-minutes: 2
+        run: python3 -m unittest discover -s scripts/tests -p 'test_*.py'
 
   # Dormant until a root package.json exists. Steps are guarded one by one (hashFiles is not available in a job-level if).
   node:

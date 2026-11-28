@@ -162,6 +162,14 @@ step "Diagrams up to date with their sources" "python3" "docs/diagrams/*" <<'CMD
 python3 .harness/scripts/diagrams-render.py --check
 CMD
 
+step "Genericity guard" "python3 git" "" <<'CMD'
+python3 scripts/genericity-check.py
+CMD
+
+step "Genericity guard tests" "python3" "scripts/genericity-check.py scripts/tests/*" <<'CMD'
+python3 -m unittest discover -s scripts/tests -p 'test_*.py'
+CMD
+
 step "Docs (harness docs job): relative links, decisions, job timeouts" "python3" "*.md */*.md */*/*.md docs/DECISIONS.md .github/workflows/*" <<'CMD'
 python3 .harness/scripts/doc-links.py
 python3 .harness/scripts/decisions-check.py
