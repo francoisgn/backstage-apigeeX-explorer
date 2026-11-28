@@ -4,6 +4,8 @@ One file per decision: `NNNN-short-title.md`, format of the harness template
 ([`.harness/docs/adr/TEMPLATE.md`](../../.harness/docs/adr/TEMPLATE.md)): Context → Options → Decision →
 Consequences. Status: Proposed · Accepted · Superseded by NNNN. A decision that is not in an ADR is not a decision.
 An accepted ADR is never rewritten: it is superseded, or amended with a dated note at the end of the file.
+ADRs 0002 to 0007 stay Proposed until the first real use case is measured ([FIRST-USE-CASE.md](../FIRST-USE-CASE.md),
+operator decision `design.validation`).
 
 Every external fact cites an official source read on the date given in the ADR. What could not be verified is
 listed under "Open questions" of the ADR, never stated as a fact.
