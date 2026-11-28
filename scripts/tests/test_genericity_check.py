@@ -167,12 +167,12 @@ class Organization(GuardCase):
 
 class UrlHost(GuardCase):
     def test_host_neither_reserved_nor_allowed_fails_without_printing_credentials(self):
-        secret = "s3cr" + "etvalue"
-        self.write("docs/a.md", "See " + url("user:" + secret + AT + SAMPLE_HOST + ":8443", "/wiki?token=" + secret)
+        fake_userinfo = "s3cr" + "etvalue"
+        self.write("docs/a.md", "See " + url("user:" + fake_userinfo + AT + SAMPLE_HOST + ":8443", "/wiki?token=" + fake_userinfo)
                    + " for details.\n")
         out = self.assert_fails("url-host", "example.com")
         self.assertIn(SAMPLE_HOST, out)
-        self.assertNotIn(secret, out)
+        self.assertNotIn(fake_userinfo, out)
 
     def test_reserved_placeholder_and_allowed_hosts_pass(self):
         self.allowlist.write_text("url-host  docs/*  backstage.io  # test: official Backstage documentation\n",
@@ -430,8 +430,8 @@ class Mutants(GuardCase):
         self.assert_fails("url-host")
 
     def test_userinfo_with_at_sign_never_leaks(self):
-        secret = "pa" + AT + "ss" + "word9"
-        self.write("docs/a.md", url("user:" + secret + AT + SAMPLE_HOST, "/x") + "\n")
+        fake_userinfo = "pa" + AT + "ss" + "word9"
+        self.write("docs/a.md", url("user:" + fake_userinfo + AT + SAMPLE_HOST, "/x") + "\n")
         out = self.assert_fails("url-host")
         self.assertIn(SAMPLE_HOST, out)
         self.assertNotIn("ssword9", out)
@@ -581,6 +581,30 @@ class Round3(GuardCase):
         self.assertEqual(code, 2, out)
         self.assertNotIn("Traceback", out)
         self.assertIn("INCOMPLETE", out)
+
+
+
+class Round4(GuardCase):
+    """CodeQL alert and CodeRabbit follow-ups on round 3."""
+
+    def test_service_account_domain_is_matched_on_a_label_boundary(self):
+        self.write("docs/a.md", "ops" + AT + "corp" + "gserviceaccount.com\n")
+        out = self.assert_fails("email")
+        self.assertNotIn("[sa-email]", out)
+
+    def test_quoted_protocol_relative_ipv6_url_is_inspected_alone(self):
+        self.write("docs/a.md", '<script src="//' + "[fd00" + "::1]" + '/a.js">\n')
+        self.assert_fails("url-host")
+
+    def test_cases_of_a_nested_switch_on_a_call_expression_are_not_environment_literals(self):
+        self.write("plugins/p/src/a.ts",
+                   "switch (env) { default: switch (kind.toLowerCase()) { case 'proxy': break; } }\n")
+        self.assert_passes()
+        self.write("plugins/p/src/a.ts",
+                   "switch (env) { case 'dev': switch (f(kind, g(x))) { case 'proxy': break; } break; }\n")
+        out = self.assert_fails("env-literal")
+        self.assertIn("dev", out)
+        self.assertNotIn("proxy", out)
 
 
 if __name__ == "__main__":

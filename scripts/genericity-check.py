@@ -271,7 +271,19 @@ def env_identifier(text, m):
     return bool(ENV_SEGMENT.search(segments[-1]))
 
 
-ANY_SWITCH = re.compile(r"\bswitch\s*\([^()\n]*\)\s*\{")
+SWITCH_KEYWORD = re.compile(r"\bswitch\s*\(")
+
+
+def switch_blocks(text, start, end):
+    """Offset just past the `{` of each `switch (...) {` that starts in text[start:end], with any parentheses inside."""
+    for m in SWITCH_KEYWORD.finditer(text, start, end):
+        depth, i = 1, m.end()
+        while i < len(text) and depth:
+            depth += {"(": 1, ")": -1}.get(text[i], 0)
+            i += 1
+        brace = re.compile(r"\s*\{").match(text, i)
+        if not depth and brace:
+            yield brace.end()
 
 
 def block_end(text, start):
@@ -298,7 +310,7 @@ def env_literals(text):
         if not env_identifier(text, m):
             continue
         end = block_end(text, m.end())
-        nested = [(n.end(), block_end(text, n.end())) for n in ANY_SWITCH.finditer(text, m.end(), end)]
+        nested = [(b, block_end(text, b)) for b in switch_blocks(text, m.end(), end)]
         found += [(c.start("lit"), c.group("lit")) for c in CASE.finditer(text, m.end(), end)
                   if not any(a <= c.start() < b for a, b in nested)]   # a nested switch owns its cases
     return [(o, lit) for o, lit in found if lit and "${" not in lit]
@@ -319,7 +331,7 @@ def scan_line(path, line):
         if any(s <= m.start() < e for s, e, _, _ in spans):
             continue  # URL userinfo: the url-host rule reports the host only, never the credentials
         local, domain = m.group("local"), m.group("domain")
-        if domain.lower().endswith("gserviceaccount.com"):
+        if domain.lower() == "gserviceaccount.com" or domain.lower().endswith(".gserviceaccount.com"):
             if not sa_is_placeholder(local, domain):
                 yield "sa-email", m.group(0)
             continue
