@@ -79,23 +79,29 @@ jobs:
       actions: read
     uses: francoisgn/belayline-agentic-harness/.github/workflows/flow-report.yml@75809155c499a19fb6b518a965da4f3a66ac92e5 # v0.4.0
 
-  # Docs + security baseline, if the project does not have it already (otherwise delete these jobs: do not pay twice).
-  # docs:
-  #   if: github.event_name == 'pull_request' && !contains(fromJSON('["edited", "labeled", "unlabeled", "closed"]'), github.event.action)
-  #   permissions:
-  #     contents: read
-  #   uses: francoisgn/belayline-agentic-harness/.github/workflows/docs-security.yml@75809155c499a19fb6b518a965da4f3a66ac92e5 # v0.4.0
-  #   with:
-  #     gitleaks: false   # already in the security job
-  # security:   # SAST (Semgrep) + SCA (Trivy) + secrets (gitleaks), CI-BUDGET.md §3
-  #   if: (github.event_name == 'pull_request' && !contains(fromJSON('["edited", "labeled", "unlabeled", "closed"]'), github.event.action)) || (github.event_name == 'schedule' && github.event.schedule == '47 5 * * 1')
-  #   permissions:
-  #     contents: read
-  #   uses: francoisgn/belayline-agentic-harness/.github/workflows/security.yml@75809155c499a19fb6b518a965da4f3a66ac92e5 # v0.4.0
-  #   with:
-  #     semgrep-configs: "p/default p/secrets p/github-actions"   # + p/swift, p/python…
+  # Docs + security baseline. ci.yml already runs markdownlint, actionlint, the README and diagram checks, so they are
+  # switched off here (do not pay twice); this job keeps zizmor, relative links, operator decisions and job timeouts.
+  docs:
+    if: github.event_name == 'pull_request' && !contains(fromJSON('["edited", "labeled", "unlabeled", "closed"]'), github.event.action)
+    permissions:
+      contents: read
+    uses: francoisgn/belayline-agentic-harness/.github/workflows/docs-security.yml@75809155c499a19fb6b518a965da4f3a66ac92e5 # v0.4.0
+    with:
+      markdownlint: false   # in ci.yml
+      actionlint: false     # in ci.yml
+      readme: false         # in ci.yml (readme-check + diagrams)
+      gitleaks: false       # already in the security job
+  security:   # SAST (Semgrep) + SCA (Trivy) + secrets (gitleaks), CI-BUDGET.md §3; the weekly run is the regular CVE check
+    if: (github.event_name == 'pull_request' && !contains(fromJSON('["edited", "labeled", "unlabeled", "closed"]'), github.event.action)) || (github.event_name == 'schedule' && github.event.schedule == '47 5 * * 1')
+    permissions:
+      contents: read
+    uses: francoisgn/belayline-agentic-harness/.github/workflows/security.yml@75809155c499a19fb6b518a965da4f3a66ac92e5 # v0.4.0
+    with:
+      semgrep-configs: "p/default p/secrets p/github-actions p/typescript"
 
   # AI review service (REVIEW-SERVICE.md): secret ANTHROPIC_API_KEY or CLAUDE_CODE_OAUTH_TOKEN; never required.
+  # LEFT DISABLED on purpose: without the secret the review step fails on every ready PR (no skip), and CodeRabbit
+  # already reviews here (do not pay twice, REVIEW-SERVICE.md §4). Enable after adding the secret.
   # review:
   #   if: github.event_name == 'pull_request' && !contains(fromJSON('["edited", "labeled", "unlabeled", "closed"]'), github.event.action)
   #   permissions:

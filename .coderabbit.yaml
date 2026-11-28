@@ -13,3 +13,28 @@ reviews:
     auto_pause_after_reviewed_commits: 2  # default 5: "Pause automatic reviews after this many reviewed commits
                                           # since the last pause. Set to 0 to disable." Backstop if the line above
                                           # is turned back on.
+  # Per-path review instructions: https://docs.coderabbit.ai/reference/configuration (reviews.path_instructions)
+  path_instructions:
+    - path: "schemas/**"
+      instructions: |
+        These JSON Schemas are the public contract with adopters. Require JSON Schema draft 2020-12 (`$schema`, `$id`,
+        `title`), strictness where it protects the consumer (`additionalProperties`, `required`, formats, enums), and
+        backward compatibility: a new field is optional or has a default; removing, renaming or tightening a field is a
+        breaking change that needs a version bump and an ADR. Every schema needs a valid example.
+    - path: "plugins/**-backend/**"
+      instructions: |
+        Backstage backend plugin on the New Backend System (createBackendPlugin, service refs; no legacy
+        createRouter wiring). Apigee and Apigee Analytics access is read-only: flag any create, update, deploy or delete
+        call. No secret in code, config examples, logs or error messages; credentials come from the runtime identity.
+        Validate every input, enforce Backstage permissions on routes, bound pagination and Analytics queries.
+    - path: "templates/github-actions/**"
+      instructions: |
+        Workflows copied into adopters' repositories. Every action pinned by full commit SHA with the tag in a comment;
+        `permissions: {}` at the top and the least privilege per job; `timeout-minutes` on every job; authentication
+        to Google Cloud through workload identity federation, never a long-lived service account key; no
+        `${{ ... }}` of untrusted event data inside `run:`; `persist-credentials: false`.
+    - path: "**/*.md"
+      instructions: |
+        Docs are for humans and for coding agents. Check that commands and file paths exist, links resolve, and nothing
+        states an Apigee, Backstage or Google Cloud fact without a source. Planned-but-unbuilt content must be marked as
+        planned. No company name, project id, hostname or secret in examples. Do not flag style preferences.

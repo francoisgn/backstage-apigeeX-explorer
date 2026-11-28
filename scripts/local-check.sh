@@ -130,14 +130,50 @@ finish() {
 }
 
 # >>> steps
-# Skeleton: no step yet, so the result is INCOMPLETE. Run the skill /local-check, or copy each step of the project's
-# CI workflows here, with the same name and command. Examples:
-#   step "Tests" "cargo" "src/* tests/* Cargo.*" <<'CMD'
-#   cargo test --workspace
-#   CMD
-#   step "iOS build" "os:Darwin xcodebuild" "App/*" <<'CMD'
-#   xcodebuild -scheme App -destination 'generic/platform=iOS Simulator' build
-#   CMD
+# Mirrors .github/workflows/ci.yml (job "Repository checks", then the dormant "node" job) and, from harness.yml, the
+# cheap local steps of the `docs` job. Keep the names and commands in step with the workflows.
+step "Markdown (tables, anchors)" "npx" "*.md */*.md */*/*.md .markdownlint-cli2.jsonc" <<'CMD'
+npx --yes markdownlint-cli2@0.18.1
+CMD
+
+step "Workflows (actionlint)" "docker" ".github/workflows/*" <<'CMD'
+docker run --rm -v "$PWD":/repo -w /repo rhysd/actionlint:1.7.7 -color
+CMD
+
+step "JSON validity (schemas, settings)" "jq" "schemas/* .github/*.json .harness/config.json" <<'CMD'
+shopt -s nullglob globstar
+files=(schemas/**/*.json .github/*.json .harness/config.json)
+for f in "${files[@]}"; do
+  echo "jq empty $f"
+  jq empty "$f"
+done
+CMD
+
+step "README meets the harness standard" "python3" "README.md docs/* .harness/config.json" <<'CMD'
+python3 .harness/scripts/readme-check.py --root .
+CMD
+
+step "Diagrams up to date with their sources" "python3" "docs/diagrams/*" <<'CMD'
+python3 .harness/scripts/diagrams-render.py --check
+CMD
+
+step "Docs (harness docs job): relative links, decisions, job timeouts" "python3" "*.md */*.md */*/*.md docs/DECISIONS.md .github/workflows/*" <<'CMD'
+python3 .harness/scripts/doc-links.py
+python3 .harness/scripts/decisions-check.py
+python3 .harness/scripts/job-timeout.py
+CMD
+
+# Dormant until a root package.json exists (same guard as the `node` job of ci.yml).
+if [ -f package.json ]; then
+  step "Node (install, tsc, lint, test)" "node yarn" "package.json yarn.lock plugins/* packages/*" <<'CMD'
+yarn install --immutable
+yarn tsc
+yarn lint:all
+yarn test:all
+CMD
+else
+  record skipped "Node (install, tsc, lint, test) (no root package.json yet)"
+fi
 # <<< steps
 
 finish

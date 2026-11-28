@@ -1,0 +1,31 @@
+# Actions pinned by SHA (.harness/docs/CI-BUDGET.md §3): Dependabot updates them, grouped, one PR per week.
+# Security updates stay on: they are separate from these version updates and are not limited by the groups.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    labels: ["dependencies"]
+    groups:
+      actions:
+        patterns: ["*"]
+    commit-message:
+      prefix: "CI"
+
+  # Yarn workspace (a root package.json arrives with the scaffold lot; until then this entry finds nothing).
+  # @backstage/* is ignored on purpose: Backstage releases are upgraded together with `yarn backstage-cli versions:bump`
+  # (https://backstage.io/docs/getting-started/keeping-backstage-updated), never package by package.
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    labels: ["dependencies"]
+    ignore:
+      - dependency-name: "@backstage/*"
+      - dependency-name: "@backstage-community/*"
+    groups:
+      npm-minor-patch:
+        update-types: ["minor", "patch"]
+    commit-message:
+      prefix: "deps"

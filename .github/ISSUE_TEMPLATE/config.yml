@@ -2,5 +2,8 @@
 blank_issues_enabled: true
 contact_links:
   - name: Report a security flaw (private)
-    url: https://docs.github.com/en/code-security/security-advisories/guidance-on-reporting-and-writing-information-about-vulnerabilities/privately-reporting-a-security-vulnerability
-    about: Never publish a flaw in an issue.
+    url: https://github.com/francoisgn/backstage-apigeeX-explorer/security/advisories/new
+    about: Never publish a flaw in an issue (SECURITY.md).
+  - name: Integrating the plugin in your company
+    url: https://github.com/francoisgn/backstage-apigeeX-explorer/blob/master/HOW_TO_INTEGRATE.md
+    about: The integration playbook for humans and coding agents; a gap in it is a bug or a Fork change issue.

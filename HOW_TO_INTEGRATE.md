@@ -1,0 +1,212 @@
+# How to integrate backstage-apigeeX-explorer into your Backstage
+
+> **Status: skeleton, pre-alpha.** The structure and the checks below are stable; the exact file names, commands and
+> configuration keys that depend on code not written yet are marked `🚧 Planned`. Nothing in this playbook may be
+> filled in from memory: each lot ([docs/LOTS.md](docs/LOTS.md)) adds its part and cites its sources.
+
+This is a playbook for a **human platform engineer** and for a **coding agent** working on their behalf, in the
+repository of the company that owns the Backstage instance and the Apigee X organization. Follow the phases in order.
+Each step has the same shape: **Inputs**, **Do** (commands or checks), **Outputs**, **Stop and ask the operator if**.
+
+Rules for the agent, all phases:
+- You are in the **adopter's** repository, not in this one. Write only files the step names, on a branch, in a draft PR.
+- Never write a credential (key, token, service-account JSON) in a file, a PR, a comment or a log. Use workload
+  identity federation or the company's secret store; ask the operator which.
+- Never guess a project id, an organization name, an environment name or a service account: read it from the
+  infrastructure, or ask.
+- Read-only toward Apigee: nothing in this playbook creates, deploys or deletes an Apigee resource.
+- Keep a short log of what you found and decided; phase 7 reports from it.
+
+## Overview
+
+| Phase | Goal | Main output |
+|---|---|---|
+| 0 | Prerequisites are met | A go / no-go from the operator |
+| 1 | Inspect the target infrastructure | A written inventory (no files in the repo yet) |
+| 2 | Produce `spaces.json` | `spaces.json`, valid against `schemas/spaces.schema.json` |
+| 3 | Generate the CI jobs from the templates | Two workflows in the adopter's CI |
+| 4 | Grant the IAM permissions | Least-privilege roles, documented |
+| 5 | Install and configure the Backstage packages | Frontend and backend wired, `app-config` filled |
+| 6 | Verify | A checklist, all green or explained |
+| 7 | Report upstream | An issue here, if anything general came up |
+
+## Phase 0. Prerequisites
+
+**Inputs**: the operator's answers.
+
+**Do**: confirm with the operator, in writing:
+1. The company runs a Backstage instance you may change, and you know where its repository is.
+2. The Apigee X organization(s) to cover, and that read access for a service account is acceptable to its owners.
+3. Who approves IAM changes, and who owns the CI platform.
+4. Whether a pilot (one organization, one non-production environment) comes first.
+
+**Outputs**: a go / no-go, the list of organizations in scope.
+
+**Stop and ask the operator if**: any answer is missing, or the Apigee organization is under a regulation (change
+control, data residency) that you have not been told how to follow.
+
+## Phase 1. Inspect the target infrastructure
+
+Read only. Produce an inventory with a source for each fact (file path, command and its output, or "told by the
+operator"). Anything you cannot establish is listed as **unknown** and asked about; it is never filled in.
+
+### 1.1 Apigee organization and environments
+
+**Inputs**: GCP project id(s) of the Apigee X organization(s).
+
+**Do**: list organizations, environments and environment groups with the Apigee API or `gcloud`, following the
+official reference ([Apigee API](https://cloud.google.com/apigee/docs/reference/apis/apigee/rest)). Record the
+organization name, the environment names and their purpose (dev, test, prod), the regions.
+
+**Outputs**: table of organization, environment, environment group.
+
+**Stop and ask the operator if**: you cannot list them with the access you have (do not widen your own access), or an
+environment's purpose is not obvious from its name.
+
+### 1.2 Infrastructure-as-code tool and state location
+
+**Inputs**: the company's infrastructure repositories.
+
+**Do**: find how Apigee resources (proxies, shared flows, products, deployments) are declared: Terraform, apigeecli,
+Maven or another plugin, or by hand. Note the tool, its version, the repository, the directory, and where the state or
+the source of truth lives (remote backend, bucket, plain files).
+
+**Outputs**: tool, repository, state location, and whether the desired state can be exported as the shape of
+`schemas/desired-state.schema.json`.
+
+**Stop and ask the operator if**: there are several tools or several sources of truth, a part of the platform is
+managed by hand, or reading the state needs a credential you do not have.
+
+> 🚧 Planned, see [docs/LOTS.md](docs/LOTS.md): the exporter per IaC tool and the exact desired-state contract.
+
+### 1.3 Existing Backstage version and backend system
+
+**Inputs**: the Backstage repository.
+
+**Do**: read `backstage.json` and the `@backstage/*` versions in `package.json`; find whether the backend uses the New
+Backend System (`createBackend()` and `backend.add(...)` in `packages/backend/src/index.ts`) or the legacy one;
+record the package manager and Node version.
+
+**Outputs**: Backstage version, backend system (new or legacy), package manager, Node version.
+
+**Stop and ask the operator if**: the backend is the legacy system, or the Backstage version is older than the minimum
+this plugin supports. The plugin targets the New Backend System only.
+
+> 🚧 Planned, see [docs/LOTS.md](docs/LOTS.md): the minimum supported Backstage version and the support policy.
+
+### 1.4 Catalog conventions
+
+**Inputs**: the catalog (`catalog-info.yaml` files, locations, annotations, ownership model).
+
+**Do**: find how teams, systems and APIs are modelled and named, and who owns what, so that Spaces (phase 2) can map
+to existing groups or systems.
+
+**Outputs**: the naming and ownership conventions to reuse in `spaces.json`.
+
+**Stop and ask the operator if**: ownership is unclear for a large part of the proxies.
+
+### 1.5 CI platform
+
+**Inputs**: the company's CI.
+
+**Do**: identify the platform that will run the two jobs of phase 3 (the templates target GitHub Actions), where
+secrets live, and whether workload identity federation to Google Cloud is available.
+
+**Outputs**: CI platform, runner policy, authentication method to Google Cloud.
+
+**Stop and ask the operator if**: the platform is not GitHub Actions (the templates then need an adaptation: do not
+improvise one, report it in phase 7), or only long-lived keys are allowed.
+
+## Phase 2. Produce `spaces.json`
+
+**Inputs**: the phase 1 inventory; `schemas/spaces.schema.json`.
+
+**Do**: group the proxies into Spaces the way the teams think, following the schema. Validate the file against the
+schema before committing it.
+
+**Outputs**: `spaces.json` at the location the configuration of phase 5 will point to.
+
+**Stop and ask the operator if**: the grouping is a judgement call (which team owns a shared proxy, how to name a
+space): propose, do not decide.
+
+> 🚧 Planned, see [docs/LOTS.md](docs/LOTS.md): the schema itself, the validation command and an example file.
+
+## Phase 3. Generate the CI jobs from the templates
+
+**Inputs**: the CI platform (1.5); `templates/github-actions/sync-spaces.yml`
+and `templates/github-actions/export-iac-state.yml`.
+
+**Do**: copy the two templates into the adopter's workflows and adapt only the marked placeholders (paths, schedule,
+IaC tool). Keep actions pinned by SHA, permissions minimal, authentication through workload identity federation.
+
+**Outputs**: two workflows in a draft PR: one that publishes `spaces.json`, one that exports the desired state.
+
+**Stop and ask the operator if**: a template needs a permission or a secret you were not told about, or a pinned SHA
+cannot be verified.
+
+> 🚧 Planned, see [docs/LOTS.md](docs/LOTS.md): the templates do not exist yet.
+
+## Phase 4. IAM
+
+**Inputs**: the service account or federated identity the backend and the CI will use.
+
+**Do**: read `docs/iam-permissions.md` and prepare the least-privilege grants it lists, for
+Apigee read access and Apigee Analytics read access. Prepare them as a change request (IaC PR or a ticket); do not
+apply IAM changes yourself.
+
+**Outputs**: the proposed grants, per identity, with the reason for each.
+
+**Stop and ask the operator if**: always, before anything is granted: IAM is a consequential action.
+
+> 🚧 Planned, see [docs/LOTS.md](docs/LOTS.md): `docs/iam-permissions.md` does not exist yet.
+
+## Phase 5. Install and configure the Backstage packages
+
+**Inputs**: Backstage repository (1.3); `templates/app-config.example.yaml`.
+
+**Do**: add the two packages (`plugins/apigee-explorer` for the app, `plugins/apigee-explorer-backend` for the
+backend), register the backend plugin with the New Backend System, add the frontend route, and fill the configuration
+from the example. Add Backstage dependencies through `backstage-cli versions:bump`, not by hand-editing versions
+([keeping Backstage updated](https://backstage.io/docs/getting-started/keeping-backstage-updated)).
+
+**Outputs**: a PR in the Backstage repository that builds.
+
+**Stop and ask the operator if**: a configuration value is a secret (it goes to the secret store, never into
+`app-config.yaml`), or the install changes a shared package the plugin should not touch.
+
+> 🚧 Planned, see [docs/LOTS.md](docs/LOTS.md): package names, install commands, configuration keys and the frontend
+> route are defined by the scaffold and feature lots; none is documented here until it exists.
+
+## Phase 6. Verify
+
+**Inputs**: the PRs of phases 3 and 5, the IAM grants of phase 4.
+
+**Do**: check each of these and record the evidence (output, screenshot, link):
+1. The Backstage app builds, type-checks and starts; the backend starts without error with the plugin registered.
+2. `spaces.json` validates against its schema; the sync job ran once and published it.
+3. The desired-state export ran once and its output validates against `schemas/desired-state.schema.json`.
+4. The Spaces view lists the expected proxies; the cross-environment matrix matches what the Cloud console shows for
+   one environment you check by hand.
+5. Drift and dormant-endpoint results are plausible for two or three proxies you know well.
+6. The service account has no more permission than `docs/iam-permissions.md` lists; no secret appears in the logs.
+
+**Outputs**: a filled checklist in the PR.
+
+**Stop and ask the operator if**: a check fails and the cause is not in the adopter's setup: that is a bug or a gap
+here, go to phase 7.
+
+> 🚧 Planned, see [docs/LOTS.md](docs/LOTS.md): the dormant-endpoint rules and their exceptions, and the action links,
+> are configured in later lots.
+
+## Phase 7. Report upstream
+
+**Inputs**: your log from the earlier phases.
+
+**Do**: anything general that was wrong, missing or ambiguous here is worth reporting: a playbook step, a schema, a
+template, a plugin behaviour. Search the existing issues first, then open a bug, a feature, or a **Fork change** issue
+if you changed shared files in a fork ([AGENTS.md](AGENTS.md) › Working in a fork). Keep it public-safe: no company
+name, project id, hostname, account or secret.
+
+**Outputs**: an issue link, or "nothing to report".
+
+**Stop and ask the operator if**: you are about to post anything that could identify the company or its platform.

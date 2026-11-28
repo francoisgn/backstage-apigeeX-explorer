@@ -1,6 +1,8 @@
 # CLAUDE.md
 
-Instructions for coding agents (Claude Code reads this file; other agents read `AGENTS.md`). Product details: [README.md](README.md).
+Claude Code reads this file; the rules for every coding agent are in `AGENTS.md`. Product details: [README.md](README.md).
+
+@AGENTS.md
 
 <!-- harness:begin harness -->
 ## Shared harness: Belayline 0.4.0
@@ -16,19 +18,31 @@ Skills: `/intent`, `/lot-start`, `/lot-finish`, `/local-check`, `/review-round`,
 <!-- harness:end harness -->
 
 ## The project
-<!-- To fill in: what the product does in 3 lines, its modules, what lives where. -->
+Apache-2.0 Backstage plugin to explore, audit and clean up Apigee X platforms at scale: Spaces grouping, a
+cross-environment matrix, IaC drift against a desired state exported by the adopter's CI, dormant endpoints from Apigee
+Analytics, action links. Two packages planned: `plugins/apigee-explorer` (frontend) and
+`plugins/apigee-explorer-backend` (New Backend System). Public contract for adopters: `schemas/`, `templates/`,
+`HOW_TO_INTEGRATE.md`, `docs/iam-permissions.md`. `templates/` at the root is the adopters' directory; the harness is
+vendored in `.harness/`. Status: pre-alpha, the code is built in lots (`docs/LOTS.md`). Layout: see README.
 
 ## Build and tests
-<!-- To fill in: exact commands (tests, lint, coverage, build), what works in the Linux container and what
-     needs the Mac, how to replay the CI locally. -->
+- `bash scripts/local-check.sh` (`--quick` for changed paths): replays `.github/workflows/ci.yml` locally (markdownlint,
+  actionlint, JSON validity of `schemas/*.json`, README check, harness checks). A missing tool gives INCOMPLETE, never green.
+- Node steps (install, `tsc`, lint, test) run in both `ci.yml` and `scripts/local-check.sh` only once a root
+  `package.json` exists (the scaffold lot). Backstage upgrades go through `backstage-cli versions:bump`, not Dependabot.
+- Linux container is enough; nothing here needs a Mac.
 
 ## Project conventions
-<!-- To fill in: design system, sourced business rules, persistence. What replaces the harness goes in the
-     "Harness overrides" section of AGENTS.md, with its reason. -->
+- English everywhere. Schemas: JSON Schema draft 2020-12, backward compatible (new fields optional or defaulted).
+- Backend: read-only access to Apigee, no secret in config examples or logs, New Backend System only.
+- Adopter CI templates: actions pinned by SHA, least privilege, workload identity federation, no long-lived key.
+- A change to a schema, a template or the playbook updates `HOW_TO_INTEGRATE.md` in the same PR.
 
 ## Branches and CI
-<!-- To fill in: branch model chosen (see BRANCHING-RELEASE.md: A develop → beta → master, or B a single
-     integration branch), protected branches (also in .harness/config.json), CI specifics. -->
+Model B: a single integration and default branch, `master`, protected (also in `.harness/config.json`). Branches
+`<type>/<short-name>` with type in lot, fix, feat, chore, docs. CI: `.github/workflows/ci.yml` (project checks, nothing
+on a draft) and `.github/workflows/harness.yml` (labels, hygiene, settings, docs, security, flow dashboard).
 
 ## Project-specific labels
-<!-- To fill in: labels added in .github/labels.local.json (e.g. `area: …`, `type: lot`) and when to set them. -->
+In `.github/labels.local.json`: `area: frontend`, `area: backend`, `area: schemas`, `area: templates`, `area: docs`,
+`area: ci` (set one per issue at triage, by the code touched) and `fork-change` (reports from forks, see AGENTS.md).
