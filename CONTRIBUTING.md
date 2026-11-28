@@ -64,8 +64,10 @@ Every such value is configuration, and examples use placeholders:
 
 `scripts/genericity-check.py` enforces it in CI and in `scripts/local-check.sh` (its own tests:
 `python3 -m unittest discover -s scripts/tests`). Each finding prints `file:line`, the rule, the matched text and the
-placeholder to use; replace the value. Only a legitimate exception (an official documentation host cited as a
-source, a fixed public identifier) goes in `scripts/genericity-allowlist.txt`, one line per exception:
+placeholder to use; replace the value. A value passes only when it is entirely placeholder: a URL host
+`<env>.corp.net` or a project id `acme-${ENV}` still fails on its literal part. Only a legitimate exception (an
+official documentation host cited as a source, a fixed public identifier) goes in `scripts/genericity-allowlist.txt`,
+one line per exception:
 
 ```text
 rule-id  path-glob  exact-text  # reason
@@ -74,8 +76,10 @@ url-host  docs/*  backstage.io  # Backstage official documentation
 
 The rules are `sa-email`, `email`, `url-host`, `gcp-project-id`, `gcp-project-number`, `org-name` and `env-literal`
 (environment names compared to literals in `plugins/*/src`); the script's header gives each one's scope and
-sources. An entry without a reason, or one that no longer matches anything, fails the check. The vendored `.harness/`
-and the files `.harness/lock` lists, drawings, lockfiles and build output are not scanned; the summary lists them.
+sources. For `github.com` the text is `github.com/<owner>`: each owner is allowed on its own. An entry without a
+reason, or one that no longer matches anything, fails the check. The vendored `.harness/` and the `.claude/` files
+`.harness/lock` lists, drawings, lockfiles and build output at the repository or package root are not scanned; the
+summary lists them.
 
 ## Working in a fork
 
