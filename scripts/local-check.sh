@@ -135,7 +135,7 @@ finish() {
 }
 
 # >>> steps
-# Mirrors .github/workflows/ci.yml (job "Repository checks", then the dormant "node" job) and, from harness.yml, the
+# Mirrors .github/workflows/ci.yml (jobs "Repository checks" and "Node") and, from harness.yml, the
 # cheap local steps of the `docs` job. Keep the names and commands in step with the workflows.
 step "Markdown (tables, anchors)" "npx" "*.md */*.md */*/*.md .markdownlint-cli2.jsonc" <<'CMD'
 npx --yes markdownlint-cli2@0.18.1
@@ -168,17 +168,13 @@ python3 .harness/scripts/decisions-check.py
 python3 .harness/scripts/job-timeout.py
 CMD
 
-# Dormant until a root package.json exists (same guard as the `node` job of ci.yml).
-if [ -f package.json ]; then
-  step "Node (install, tsc, lint, test)" "node yarn" "package.json yarn.lock plugins/* packages/*" <<'CMD'
+step "Node (install, tsc, lint, test, build)" "node yarn" "package.json yarn.lock .yarnrc.yml .yarn/* tsconfig.json backstage.json .eslintrc.js scripts/check-node-version.cjs plugins/*" <<'CMD'
 yarn install --immutable
 yarn tsc
-yarn lint:all
-yarn test:all
+yarn lint
+yarn test
+yarn build
 CMD
-else
-  record skipped "Node (install, tsc, lint, test) (no root package.json yet)"
-fi
 # <<< steps
 
 finish
