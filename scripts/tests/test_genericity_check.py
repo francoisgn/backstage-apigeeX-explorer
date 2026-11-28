@@ -461,5 +461,78 @@ class SkipScope(GuardCase):
         self.assertNotIn("dist/x.js:1", out)
 
 
+# Review round 2 (PR #46): counter-check findings, seen red against the round-1 script.
+
+class ResourcePathsInUrls(GuardCase):
+    def test_paths_in_urls_on_placeholder_reserved_and_local_hosts_fail(self):
+        cases = {
+            "org-name": ["https://<host>/v1/organizations/" + SAMPLE_ORG + "/environments",
+                         "http://localhost:7007/api/apigee/organizations/" + SAMPLE_ORG + "/apis"],
+            "gcp-project-id": ["https://example.com/v1/projects/" + SAMPLE_PROJECT,
+                               "http://localhost:7007/api/x/projects/" + SAMPLE_PROJECT + "/y"],
+        }
+        for rule, samples in cases.items():
+            for sample in samples:
+                with self.subTest(sample=sample):
+                    self.write("docs/a.md", sample + "\n")
+                    self.assert_fails(rule)
+
+    def test_resource_names_ending_like_files_fail(self):
+        samples = ["projects/" + SAMPLE_NUMBER + "/secrets/apigee-key/versions/latest.json",
+                   "projects/" + SAMPLE_NUMBER + "/serviceAccounts/<sa>@<p>.iam.gserviceaccount.com",
+                   "projects/" + SAMPLE_PROJECT + "/locations/global/keyRings/a.json",
+                   "projects/" + SAMPLE_NUMBER + "/notes/readme.txt"]
+        for sample in samples:
+            with self.subTest(sample=sample):
+                self.write("docs/a.md", "name: " + sample + "\n")
+                code, out = self.run_guard()
+                self.assertEqual(code, 1, out)
+                self.assertRegex(out, r"\[gcp-project-(id|number)\]")
+
+    def test_doc_file_paths_still_pass(self):
+        self.write("docs/a.md", "Read projects/my-service/README.md and organizations/overview.md.\n")
+        self.assert_passes()
+
+
+class ProjectKeyNames(GuardCase):
+    def test_project_like_keys_that_are_not_projects_pass(self):
+        self.write("catalog-info.yaml", """\
+            annotations:
+              github.com/project-slug: some-owner/some-repo
+            projectType: "library"
+            PROJECT_DIR=scripts
+            project_root: plugins-common
+            project: 2
+            """)
+        self.write("docs/a.md", "The project: environments are listed in order.\n")
+        self.assert_passes()
+
+    def test_project_keys_keep_failing(self):
+        for key in ("project", "project_id", "projectId", "projectNumber", "GOOGLE_CLOUD_PROJECT",
+                    "GCP_PROJECT_ID", "gcpProjectId"):
+            with self.subTest(key=key):
+                value = SAMPLE_NUMBER if key == "projectNumber" else SAMPLE_PROJECT
+                self.write("docs/a.yml", f"{key}: {value}\n")
+                self.assert_fails("gcp-project-number" if key == "projectNumber" else "gcp-project-id")
+
+
+class Round2OverBlocking(GuardCase):
+    def test_single_label_hosts_bare_github_noreply_template_and_node_env_pass(self):
+        self.write("docs/a.md", """\
+            See https://github.com for the forge.
+            image: docker://node:18 and cache: redis://redis:6379
+            git config user.email "${{ github.actor }}@users.noreply.github.com"
+            """)
+        self.write("plugins/p/src/a.ts", "if (nodeEnv === 'development' || node_env !== 'test') {}\n")
+        self.assert_passes()
+
+    def test_literal_noreply_user_and_env_names_still_fail(self):
+        self.write("docs/a.md", "git config user.email jane" + AT + "users.noreply.github.com\n")
+        self.assert_fails("email")
+        self.write("docs/a.md", "ok\n")
+        self.write("plugins/p/src/a.ts", "if (targetEnv === 'development') {}\n")
+        self.assert_fails("env-literal")
+
+
 if __name__ == "__main__":
     unittest.main()

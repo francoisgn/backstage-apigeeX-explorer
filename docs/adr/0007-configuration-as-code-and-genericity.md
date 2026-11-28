@@ -118,13 +118,13 @@ What Backstage offers (read 2026-11-28, [Writing configuration](https://backstag
 ## Open questions
 
 - Settled by LOT-036: the guard scopes each pattern to its context (`--project`, `gcloud projects <verb>`,
-  `projects/` and `organizations/` resource paths, keys whose name contains `project`, URLs, SSH remotes) and counts
+  `projects/` and `organizations/` resource paths, keys naming a project, URLs, SSH remotes) and counts
   a project id only in the documented shape (6 to 30 characters, lowercase letters, digits and hyphens, starting
   with a letter, not ending with a hyphen:
   [Creating and managing projects](https://docs.cloud.google.com/resource-manager/docs/creating-managing-projects));
   a value passes only when it is entirely placeholder, otherwise its literal remainder is checked; GitHub links are
   allowed per owner. The script's header cites the source of every rule.
-- Not checked yet by the guard (known gaps, each a candidate issue): bare host names outside a URL, an e-mail or an
+- Not checked yet by the guard (known gaps, tracked in issue #48): bare host names outside a URL, an e-mail or an
   SSH remote; an unquoted protocol-relative `//host` (a quoted one is checked); a value split across lines, except
   the environment comparisons in `plugins/*/src`; environment names compared through other forms than `===` / `!==`,
   string methods, `[…].includes()` and `switch` (e.g. `new Set([…]).has(env)`, a lookup in an object keyed by
