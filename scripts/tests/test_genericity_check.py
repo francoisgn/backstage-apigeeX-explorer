@@ -607,5 +607,19 @@ class Round4(GuardCase):
         self.assertNotIn("proxy", out)
 
 
+    def test_unreadable_metadata_with_findings_is_incomplete_not_failed(self):
+        self.allowlist.write_bytes(b"\xff\xfe not utf-8\n")
+        self.write("docs/a.md", url(SAMPLE_HOST, "/x") + "\n")
+        code, out = self.run_guard()
+        self.assertEqual(code, 2, out)
+        self.assertIn("INCOMPLETE", out)
+        self.assertIn("[url-host]", out)
+        self.allowlist.write_text("", encoding="utf-8")
+        self.write(".harness/lock", b"\xff\xfe\n", raw=True)
+        code, out = self.run_guard()
+        self.assertEqual(code, 2, out)
+        self.assertIn("INCOMPLETE", out)
+
+
 if __name__ == "__main__":
     unittest.main()

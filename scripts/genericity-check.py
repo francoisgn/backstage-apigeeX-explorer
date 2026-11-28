@@ -501,17 +501,19 @@ def main(argv=None):
     except ValueError:
         allowlist_rel = None
 
-    unreadable = []
+    unreadable, metadata_unreadable = [], False
     try:
         entries, errors = read_allowlist(allow_path)
     except (OSError, UnicodeDecodeError) as exc:
         entries, errors = [], []
         unreadable.append(f"{allow_path.name}: {exc.__class__.__name__}")
+        metadata_unreadable = True
     try:
         managed = harness_managed(root)
     except (OSError, UnicodeDecodeError) as exc:
         managed = set()
         unreadable.append(f".harness/lock: {exc.__class__.__name__}")
+        metadata_unreadable = True
     skipped = {label: 0 for label in SKIP_ORDER}
     findings, scanned = [], 0
     for path in list_files(root):
@@ -543,6 +545,10 @@ def main(argv=None):
     print("  not scanned:")
     for label in SKIP_ORDER:
         print(f"    {skipped[label]:4d}  {label}")
+    if metadata_unreadable:
+        # Without the allow-list or the lock, findings may be false positives: the run proves nothing either way.
+        print(f"Result: INCOMPLETE (allow-list or .harness/lock unreadable; {len(findings)} findings unverified)")
+        return 2
     if findings or errors:
         print(f"Result: FAILED ({len(findings)} findings, {len(errors)} allow-list errors)")
         return 1
