@@ -67,9 +67,11 @@ jobs:
             echo "changed=false" >> "$GITHUB_OUTPUT"
             echo "::notice::versions:bump changed nothing (Backstage $before): no PR"
           else
-            echo "changed=true" >> "$GITHUB_OUTPUT"
-            echo "from=$before" >> "$GITHUB_OUTPUT"
-            echo "to=$after" >> "$GITHUB_OUTPUT"
+            {
+              echo "changed=true"
+              echo "from=$before"
+              echo "to=$after"
+            } >> "$GITHUB_OUTPUT"
           fi
 
       - name: Install (lockfile coherent after the bump)
