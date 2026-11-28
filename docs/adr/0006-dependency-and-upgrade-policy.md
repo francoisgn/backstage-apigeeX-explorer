@@ -86,3 +86,17 @@ Facts (read 2026-11-28):
 - That the weekly Trivy scan actually reads `yarn.lock` once it exists: checked by LOT-003 with a known advisory.
 - Whether published plugin packages should declare `@backstage/*` as `dependencies` or `peerDependencies`: follow
   what the Backstage CLI template of the pinned release generates (LOT-001), and record it here as an amendment.
+
+## Amendment (LOT-001, 2026-11-28): `@backstage/*` as `dependencies`, `react` as a peer
+
+Read from the templates of the Backstage release pinned in `backstage.json` (1.57.4: `@backstage/cli-module-new`
+0.1.9, the generator behind `backstage-cli new`, and `@backstage/create-app` 0.9.4 for the root files):
+
+- `@backstage/*` packages the code imports at run time (`backend-plugin-api`, `frontend-plugin-api`, and the like) are
+  **`dependencies`** of the generated plugin packages, as plain caret ranges (`^1.12.0`), not `peerDependencies` and not
+  the `backstage:^` protocol; `@backstage/cli` and the test utilities (`backend-test-utils`) are `devDependencies`.
+- The frontend declares `react`, `react-dom` and `react-router-dom` as **`peerDependencies`** (the host app owns them;
+  they are also `devDependencies` for tests), as `@backstage/frontend-plugin-api` itself requires.
+- This repository follows the generated shape. `versions:bump` rewrites those ranges together with `backstage.json`.
+  Whether the published packages should instead peer-depend on `@backstage/*` stays decided with LOT-029 (release),
+  against what an adopter's app deduplicates in practice; nothing is published before then.
