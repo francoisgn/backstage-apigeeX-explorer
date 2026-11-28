@@ -160,12 +160,14 @@ into the engine" (`.harness/docs/ESSENTIALS.md`).
 - New rule types mean a contract change of the configuration (`config.d.ts`) and of the engine: deliberate friction.
 - The plugin never deletes or undeploys anything: "clean up" is a report and action links.
 
+## Decided after review
+
+- Target-server TLS attributes (`ignoreValidationErrors`, `enforce`, protocols, ciphers) are compared in 0.1.0, per
+  `drift.policy` (docs/DECISIONS.md: the slightest gap is a deviation); LOT-004 and LOT-018 carry them.
+
 ## Open questions
 
 - **Endpoint granularity** (operator): the brief says "per proxy/endpoint". 0.1.0 proposes the proxy per environment.
   Going down to base path or path suffix needs a decision on cardinality (path parameters) and on the definition of
   an endpoint (conditional flows live in the proxy bundle, which this plugin does not download).
-- Whether further target-server TLS attributes (`ignoreValidationErrors`, `enforce`, protocols, ciphers) join the
-  compared list: they exist in the API; adding them is a minor version of the contract (ADR 0002). Proposed for
-  after 0.1.0 unless the operator wants them now.
 - The response shape and permission of `flowhooks.list` were not read (only the resource fields): LOT-005 / LOT-027.
