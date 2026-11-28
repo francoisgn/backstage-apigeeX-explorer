@@ -56,13 +56,15 @@ into the engine" (`.harness/docs/ESSENTIALS.md`).
      |---|---|---|
      | API proxy deployment | proxy name | presence; `revision` |
      | Shared-flow deployment | shared flow name | presence; `revision` |
-     | Target server | name | presence; `host`, `port`, `enabled`, `protocol`, `tls.enabled`, `tls.clientAuthEnabled` |
+     | Target server | name | presence; `host`, `port`, `enabled`, `protocol`, `tls.enabled`, `tls.clientAuthEnabled`, `tls.ignoreValidationErrors`, `tls.enforce`, `tls.protocols`, `tls.ciphers` |
      | Flow hook | hook point (`PreProxyFlowHook`, `PostProxyFlowHook`, `PreTargetFlowHook`, `PostTargetFlowHook`) | attached shared flow (or none) |
      | Key value map (names only; environment, organisation and proxy scope) | scope + name | presence |
 
      Sources of the observed side:
      [TargetServer and TlsInfo](https://docs.cloud.google.com/apigee/docs/reference/apis/apigee/rest/v1/organizations.environments.targetservers)
-     (`host`, `port`, `isEnabled`, `protocol`, `sSLInfo.enabled`, `sSLInfo.clientAuthEnabled`),
+     (`host`, `port`, `isEnabled`, `protocol`, `sSLInfo.enabled`, `sSLInfo.clientAuthEnabled`,
+     `sSLInfo.ignoreValidationErrors`, `sSLInfo.enforce`, `sSLInfo.protocols[]`, `sSLInfo.ciphers[]`; the two lists
+     are compared element by element, order included),
      [FlowHook](https://docs.cloud.google.com/apigee/docs/reference/apis/apigee/rest/v1/organizations.environments.flowhooks)
      (`flowHookPoint`, `sharedFlow`), deployments and KVM lists (ADR 0003). KVM entries, keystores and truststores
      are not read and therefore not compared.
@@ -131,25 +133,41 @@ into the engine" (`.harness/docs/ESSENTIALS.md`).
          exceptions:
            batch:                        # value of lifecycleException
              skipRules: [dormant]        # or "all"
-             windowDaysOverride: 90      # optional, applied to the remaining rules
+             windowDaysOverride: 90      # optional, applied to the remaining rules: can only remove matches
      ```
 
    - Result status: the matching rule id, or `active`, or `exempt` (an exception removed every matching rule; the
      exception and the rule it silenced are kept in the verdict), or `unknown`.
    - **`unknown`, never dormant, when data is missing**: Analytics unavailable or failing for the environment, usage
-     run older than the configured tolerance, or history shorter than the rule window combined with no last-seen
-     date. A partial inventory (ADR 0003 §9) does not change a verdict by itself, but every list of candidates
-     carries the `inventory-incomplete` warning, since proxies may be missing from it. Each verdict states its `dataCoverageDays`.
+     run older than the configured tolerance, or **coverage shorter than the window of a rule that could still
+     match**. `dataCoverageDays` is the number of consecutive days, ending at `now`, for which usage data was
+     collected (the stored daily buckets); each verdict states it. A rule matches only when its whole window is
+     covered (`dataCoverageDays >= windowDays`). With a shorter coverage, a rule is decided only by evidence that it
+     cannot match (for a `maxRequests` rule: more requests than `maxRequests` in the covered days, or a last-seen
+     date inside the window); otherwise it is undecided, and since rules are evaluated in order, the verdict is
+     `unknown` and names that rule. A persisted last-seen date **older** than the window is never evidence of zero
+     traffic over the days not covered: it proves when traffic was last seen, not that nothing came since. A partial
+     inventory (ADR 0003 §9) does not change a verdict by itself, but every list of candidates carries the
+     `inventory-incomplete` warning, since proxies may be missing from it.
    - **Exceptions** are declared per proxy as `lifecycleException: "<class>"` in `spaces.json`, or with the
      annotation `apigee.googleapis.com/lifecycle-exception` on the entity (ADR 0005); `spaces.json` wins on conflict.
      A class not defined in `exceptions` is a configuration warning and exempts nothing. An exception may carry
      `expiresAt`; once expired it no longer applies and the verdict says so.
+   - **An exception can only make a verdict less severe** (severity order: `active` and `exempt`, then `info`,
+     `low`, `medium`, `high`; an exception never turns a verdict into `unknown`). `skipRules` removes rules;
+     `windowDaysOverride` adds a condition, it never replaces one: a remaining rule matches only if it matches over
+     its own window **and** over the override window, and an override window the data does not cover makes the rule
+     not match (never `unknown`). If, once rules are skipped, the first matching rule is more severe than the verdict
+     without the exception (a rule id is always more severe than `active`, `exempt` or `unknown`), the verdict is
+     `exempt` and names the rule the exception silenced.
    - Configuration is validated at start-up (window over 90, duplicate rule id, unknown rule in `skipRules`): the
      backend refuses to start the usage collector with a precise message, the rest of the plugin keeps working.
 
 7. **Tests** are table-driven, written first, and include property checks: adding an exception never makes a
-   verdict worse; every observed resource that is neither declared nor excluded yields `unmanaged`; changing one
-   compared attribute yields exactly one `changed` entry; with no usage data no proxy is `dead`.
+   verdict more severe (skipped rules and window override alike); every observed resource that is neither declared
+   nor excluded yields `unmanaged`; changing one compared attribute yields exactly one `changed` entry; with no usage data no proxy is `dead`; with coverage
+   shorter than a zero-traffic rule's window and no traffic seen, the verdict is `unknown`, whatever the last-seen
+   date before the window.
    The synthetic organisation in `fixtures/` contains one case per finding and status.
 
 ## Consequences
@@ -162,8 +180,10 @@ into the engine" (`.harness/docs/ESSENTIALS.md`).
 
 ## Decided after review
 
-- Target-server TLS attributes (`ignoreValidationErrors`, `enforce`, protocols, ciphers) are compared in 0.1.0, per
-  `drift.policy` (docs/DECISIONS.md: the slightest gap is a deviation); LOT-004 and LOT-018 carry them.
+- Target-server TLS attributes (`ignoreValidationErrors`, `enforce`, `protocols`, `ciphers`) are compared in 0.1.0,
+  per `drift.policy` (docs/DECISIONS.md: the slightest gap is a deviation): they are in the table of §5 and in the
+  desired-state contract (ADR 0002 §8); LOT-004 and LOT-018 carry them. Like every attribute, one the export omits is
+  reported under `notDeclared`.
 
 ## Open questions
 

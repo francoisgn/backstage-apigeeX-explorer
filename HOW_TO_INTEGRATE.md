@@ -164,8 +164,9 @@ apply IAM changes yourself.
 
 **Inputs**: Backstage repository (1.3); `templates/app-config.example.yaml`.
 
-**Do**: add the two packages (`plugins/apigee-explorer` for the app, `plugins/apigee-explorer-backend` for the
-backend), register the backend plugin with the New Backend System, add the frontend route, and fill the configuration
+**Do**: add the two plugin packages (`plugins/apigee-explorer` for the app, `plugins/apigee-explorer-backend` for the
+backend; `plugins/apigee-explorer-common` comes as their dependency, and the catalog module
+`plugins/catalog-backend-module-apigee-explorer` is optional, ADR 0001), register the backend plugin with the New Backend System, add the frontend route, and fill the configuration
 from the example. Add the plugin packages with the package manager (exact command 🚧 Planned, see
 [docs/LOTS.md](docs/LOTS.md)); keep the `@backstage/*` versions aligned with `backstage-cli versions:bump`
 ([keeping Backstage updated](https://backstage.io/docs/getting-started/keeping-backstage-updated)).

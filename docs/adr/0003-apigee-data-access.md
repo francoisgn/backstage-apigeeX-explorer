@@ -25,7 +25,7 @@ Methods the plugin uses, all `GET`:
 | Shared flows | `organizations.sharedflows.list` | `/v1/{parent=organizations/*}/sharedflows` |
 | Target servers (`host`, `port`, `isEnabled`, `protocol`, `sSLInfo`) | `organizations.environments.targetservers.list` / `.get` | `/v1/{parent=organizations/*/environments/*}/targetservers` |
 | Flow hooks (`flowHookPoint`, `sharedFlow`) | `organizations.environments.flowhooks.list` | path not shown on the page read (Open questions) |
-| KVM **names** | `organizations.environments.keyvaluemaps.list`, `organizations.keyvaluemaps.list` | `/v1/{parent=…}/keyvaluemaps` |
+| KVM **names** (organisation, environment and proxy scope) | `organizations.keyvaluemaps.list`, `organizations.environments.keyvaluemaps.list`, `organizations.apis.keyvaluemaps.list` | `/v1/{parent=organizations/*}/keyvaluemaps`, `/v1/{parent=organizations/*/environments/*}/keyvaluemaps`, `/v1/{parent=organizations/*/apis/*}/keyvaluemaps` |
 | Native Apigee Spaces (optional, ADR 0005) | `organizations.spaces.list` | `/v1/{parent=organizations/*}/spaces` |
 
 Sources: the REST reference above;
@@ -38,7 +38,9 @@ return all resources");
 created in the UI);
 [environments.deployments.list](https://docs.cloud.google.com/apigee/docs/reference/apis/apigee/rest/v1/organizations.environments.deployments/list);
 [TargetServer](https://docs.cloud.google.com/apigee/docs/reference/apis/apigee/rest/v1/organizations.environments.targetservers);
-[FlowHook](https://docs.cloud.google.com/apigee/docs/reference/apis/apigee/rest/v1/organizations.environments.flowhooks).
+[FlowHook](https://docs.cloud.google.com/apigee/docs/reference/apis/apigee/rest/v1/organizations.environments.flowhooks);
+[organizations.apis.keyvaluemaps.list](https://docs.cloud.google.com/apigee/docs/reference/apis/apigee/rest/v1/organizations.apis.keyvaluemaps/list)
+("Lists key value maps in an API proxy", permission `apigee.keyvaluemaps.list`).
 
 **Analytics.** `GET /v1/{name=organizations/*/environments/*/stats/**}` with `select`, `timeRange`, `timeUnit`
 (`second` … `month`), `filter`, `sortby`, `limit`, `offset`; permission `apigee.environments.getStats`
@@ -199,8 +201,9 @@ The database service gives each plugin a Knex client, "scoped per plugin", with 
         an empty allow-list every external caller is refused.
     - This plugin's configuration holds no token, issuer or URL; the trust (issuer, JWKS URL, audience) is
       Backstage configuration in the adopter's repository.
-    - Abuse control: a request for a scope that is already queued or running is coalesced (same run id returned);
-      after a run, a minimum interval applies (`refresh.minIntervalSeconds`, 429 with `Retry-After`); scopes are
+    - Abuse control: a request for a scope (and environment) that is already queued or running is coalesced (same
+      run id returned); a request for another scope gets its own run; after a run of a scope, a minimum interval
+      applies to that scope (`refresh.minIntervalSeconds`, 429 with `Retry-After`); scopes are
       limited by `refresh.allowedScopes` (`usage` is off unless listed, since it spends Analytics quota);
       `refresh.enabled` turns the endpoint off. All are configuration with neutral defaults (ADR 0007).
     - Answer: `202` with a run id; `GET /api/apigee-explorer/runs/<id>` gives `queued | running | succeeded | failed`

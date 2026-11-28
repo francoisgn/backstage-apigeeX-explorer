@@ -73,8 +73,14 @@ jobs:
           git clone --quiet --depth 1 --branch "$TAG" "https://x-access-token:${TOKEN}@github.com/${HARNESS_REPO}.git" "$RUNNER_TEMP/harness"
           FLAGS=(--source "$RUNNER_TEMP/harness" --target . --skip-seed)
           [ "$SYNC_WORKFLOWS" = "true" ] || FLAGS+=(--skip-workflows)
+          # The step runs under `bash -e`: suspend errexit around the pipeline so that the documented conflict
+          # status 3 reaches the check below instead of ending the step; capture PIPESTATUS before any other command.
+          set +e
           "$RUNNER_TEMP/harness/scripts/harness-sync.sh" "${FLAGS[@]}" | tee "$RUNNER_TEMP/sync.log"
-          STATUS=${PIPESTATUS[0]}
+          PIPE=("${PIPESTATUS[@]}")
+          set -e
+          STATUS=${PIPE[0]}
+          [ "${PIPE[1]}" -eq 0 ] || { echo "::error::tee failed (${PIPE[1]})"; exit "${PIPE[1]}"; }
           [ "$STATUS" -eq 0 ] || [ "$STATUS" -eq 3 ] || exit "$STATUS"
           echo "status=$STATUS" >> "$GITHUB_OUTPUT"
           if [ -z "$(git status --porcelain)" ]; then echo "changed=false" >> "$GITHUB_OUTPUT"; else echo "changed=true" >> "$GITHUB_OUTPUT"; fi
@@ -91,15 +97,21 @@ jobs:
           BASE=$(jq -r '.integration_branch // empty' .harness/config.json 2>/dev/null || true)
           BASE=${BASE:-$DEFAULT_BRANCH}
           BRANCH="chore/harness-sync-$TAG"
-          if git ls-remote --exit-code --heads "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "$BRANCH" >/dev/null; then
-            echo "::notice::$BRANCH already exists: the PR is probably open."; exit 0
+          OPEN=$(gh pr list --repo "$GITHUB_REPOSITORY" --head "$BRANCH" --state open --json number --jq 'length')
+          if [ "$OPEN" != "0" ]; then
+            echo "::notice::A PR from $BRANCH is already open."; exit 0
           fi
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git switch -c "$BRANCH"
-          git add -A
-          git commit -q -m "Belayline: update to $TAG"
-          git push -q "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "HEAD:refs/heads/$BRANCH"
+          if git ls-remote --exit-code --heads "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "$BRANCH" >/dev/null; then
+            # An earlier run pushed the branch but did not open the PR: open it now, without pushing again.
+            echo "::notice::$BRANCH exists without an open PR: opening it."
+          else
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git switch -c "$BRANCH"
+            git add -A
+            git commit -q -m "Belayline: update to $TAG"
+            git push -q "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "HEAD:refs/heads/$BRANCH"
+          fi
           {
             echo "Update of the [Belayline](https://github.com/${HARNESS_REPO}) harness to \`$TAG\`: see the harness CHANGELOG for details."
             echo

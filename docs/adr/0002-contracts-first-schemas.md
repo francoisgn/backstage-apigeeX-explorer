@@ -71,7 +71,8 @@ Facts (read 2026-11-28, [Zod: JSON Schema](https://zod.dev/json-schema)):
    `organization`, optional `source` (repository, revision), `coverage` (informational metadata of the export: it
    never suppresses a drift finding), organisation-scoped `keyValueMaps[]`, and per environment: `proxies[]`
    (`name`, `revision`, `sourceUrl`, `keyValueMaps[]`), `sharedFlows[]` (`name`, `revision`), `targetServers[]`
-   (`name`, `host`, `port`, `enabled`, `protocol`, `tls.enabled`, `tls.clientAuthEnabled`), `flowHooks[]`
+   (`name`, `host`, `port`, `enabled`, `protocol`, `tls.enabled`, `tls.clientAuthEnabled`,
+   `tls.ignoreValidationErrors`, `tls.enforce`, `tls.protocols`, `tls.ciphers`), `flowHooks[]`
    (`point`, `sharedFlow`), `keyValueMaps[]` (`name`). Every property is compared by exact match and its schema
    `description` says so; the list in the schema and the list in ADR 0004 §5 are kept identical by a test
    (LOT-004). Identity fields are required; an attribute the IaC cannot export may be omitted and is then reported

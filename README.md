@@ -1,9 +1,6 @@
 # backstage-apigeeX-explorer
 
 [![CI](https://github.com/francoisgn/backstage-apigeeX-explorer/actions/workflows/ci.yml/badge.svg)](https://github.com/francoisgn/backstage-apigeeX-explorer/actions/workflows/ci.yml)
-![Backstage](https://img.shields.io/badge/Backstage-plugin-9BF0E1?logo=backstage&logoColor=black)
-![TypeScript](https://img.shields.io/badge/TypeScript-plugin_code-3178C6?logo=typescript&logoColor=white)
-![Apigee X](https://img.shields.io/badge/Apigee-X-4285F4?logo=googlecloud&logoColor=white)
 ![Status](https://img.shields.io/badge/status-pre--alpha-orange)
 ![AGENTS.md](https://img.shields.io/badge/AGENTS.md-any_agent-111111)
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
@@ -32,7 +29,7 @@ coding agent in your company can integrate it by following [HOW_TO_INTEGRATE.md]
 
 ## Architecture
 
-![Architecture: the Backstage frontend plugin, the backend plugin on the New Backend System, Apigee X management and Analytics APIs, the adopter CI that produces spaces.json and the desired state](docs/diagrams/architecture.svg)
+![Planned architecture (target of 0.1.0, not shipped yet): the Backstage frontend plugin, the backend plugin on the New Backend System, Apigee X management and Analytics APIs, the adopter CI that produces spaces.json and the desired state](docs/diagrams/architecture.svg)
 
 <!-- Source: docs/diagrams/architecture.json → `python3 .harness/scripts/diagrams-render.py` → .svg and .excalidraw
      (scene editable on excalidraw.com). Commit the three files together. -->
@@ -57,7 +54,9 @@ backstage-apigeeX-explorer/
 │   └── app-config.example.yaml            [ ] Backstage configuration
 ├── plugins/
 │   ├── apigee-explorer/                   [ ] frontend plugin
-│   └── apigee-explorer-backend/           [ ] backend plugin (New Backend System)
+│   ├── apigee-explorer-backend/           [ ] backend plugin (New Backend System)
+│   ├── apigee-explorer-common/            [ ] contracts (Zod) and pure engines
+│   └── catalog-backend-module-apigee-explorer/ [ ] optional EntityProvider (ADR 0001)
 ├── docs/
 │   ├── iam-permissions.md                 [ ] least-privilege IAM for Apigee and Analytics
 │   ├── LOTS.md                            [x] the plan, lot by lot

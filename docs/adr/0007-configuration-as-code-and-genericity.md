@@ -95,7 +95,8 @@ What Backstage offers (read 2026-11-28, [Writing configuration](https://backstag
    the first path documented in `HOW_TO_INTEGRATE.md` and exercised by the examples. Nothing in code assumes it:
    every element of it is a configuration value or a template input, and other setups are variants of the same
    keys. Permission policy examples use placeholder group references.
-9. **Enforcement.** A genericity guard (LOT-036) runs in CI and in `scripts/local-check.sh`: it fails on forbidden
+9. **Enforcement.** A genericity guard, delivered by LOT-036 (not in the repository until that lot is merged), runs
+   in CI and in `scripts/local-check.sh` once it lands: it fails on forbidden
    patterns outside the allowed placeholders (GCP project-id and project-number shapes in GCP contexts, domains
    other than the reserved ones and an allow-list of official documentation hosts, e-mail addresses, service
    account e-mails not written with placeholders, literal environment names in code paths), with a reviewed

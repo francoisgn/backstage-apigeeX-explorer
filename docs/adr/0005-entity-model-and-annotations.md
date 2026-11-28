@@ -75,8 +75,8 @@ Facts (read 2026-11-28):
    |---|---|---|
    | `apigee.googleapis.com/organization` | any | Apigee organisation; optional when one organisation is configured |
    | `apigee.googleapis.com/space` | `System` | Space id: the Space tab shows on this entity, and only on `System` entities that carry it |
-   | `apigee.googleapis.com/proxy-name` | `API`, `Component`, `Resource` | one proxy name, or several separated by commas: the card shows on this entity |
-   | `apigee.googleapis.com/lifecycle-exception` | same as above | exception class (ADR 0004) |
+   | `apigee.googleapis.com/proxy-name` | `API`, `Component`, `Resource`, `System` | one proxy name, or several separated by commas: on `API`, `Component` and `Resource` the card shows on this entity; on a `System` that carries `…/space`, the proxies are members of that Space (no card) |
+   | `apigee.googleapis.com/lifecycle-exception` | `API`, `Component`, `Resource` | exception class (ADR 0004) |
 
    **Annotation-only adoption** (no `spaces.json`): the `System` carries `…/space`; its proxies are those named by
    `…/proxy-name` on the System itself and on the entities whose `spec.system` is that System. The backend reads
@@ -87,6 +87,16 @@ Facts (read 2026-11-28):
    `owner`, `spec.domain` when given, `metadata.links`), and for each proxy a `Resource` (`spec.type:
    apigee-api-proxy`, `spec.owner` = the Space owner, `spec.system` = the Space) with the annotations above. It
    never emits `Group`, `Domain`, `API` or `Component`: those stay the adopter's.
+   - **Identities are scoped by organisation.** Backstage names are unique per kind within a namespace, and the
+     namespace defaults to `default`
+     ([descriptor format](https://backstage.io/docs/features/software-catalog/descriptor-format/)); a `locationKey`
+     only decides which source may update an entity, it does not separate identities
+     ([entity providers](https://backstage.io/docs/features/software-catalog/external-integrations/entity-providers/)).
+     Every emitted entity therefore has `metadata.namespace` = the Apigee organisation name, a `System` is emitted
+     per organisation in which its Space has proxies, and every `spec.system` is the full reference
+     `system:<organization>/<space-id>`. The same Space id or proxy name in two organisations gives two distinct
+     entities. An organisation name that is not a valid namespace (`[a-zA-Z0-9]` sequences separated by `-`, at most
+     63 characters) is reported and nothing is emitted for it; it is never renamed.
    - `full` mutation per organisation, `locationKey` `apigee-explorer:<organization>`, location annotations
      `url:` pointing at the Apigee organisation.
    - Proxy names that are not valid entity names are skipped and reported; nothing is silently renamed.

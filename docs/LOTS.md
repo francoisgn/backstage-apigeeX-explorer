@@ -360,6 +360,7 @@ backend or UI lot; UI lots depend on the API lot that feeds them; documentation 
 - **Touches:** `plugins/apigee-explorer-backend/src/sources/catalogAnnotations.ts`
 - **Definition of done:**
   - Given a test catalog with a `System` annotated `…/space: <space-id>` and two member Components annotated `…/proxy-name`, and no `spaces.json`, when the source refreshes, then `resolveSpaces` yields that Space with those proxies.
+  - Given that `System` also annotated `…/proxy-name: <proxy>`, then that proxy is a member of the Space too (ADR 0005 §2).
   - Given the same catalog plus a `spaces.json` assigning one of those proxies elsewhere, then `spaces.json` wins for that proxy (ADR 0005 §1).
   - Given entities emitted by the project's own provider, then they are not used as a source.
   - Given the catalog stub failing, then the previous result is served with `stale: true`.
@@ -464,6 +465,7 @@ backend or UI lot; UI lots depend on the API lot that feeds them; documentation 
   - Given a failing `/inventory`, then `applyMutation` is not called.
   - Given a second run with one proxy removed, then the mutation no longer contains it.
   - Given the emitted entities, then each validates against the Backstage entity schemas and carries both `managed-by` location annotations.
+  - Given two organisations that both contain Space `payments` and proxy `orders`, then two `System` and two `Resource` entities are emitted, in namespaces named after each organisation, and each `Resource` has `spec.system: system:<its organisation>/payments` (ADR 0005 §3).
   - Package README: install line and config.
   - Note in HOW_TO_INTEGRATE that the module is optional.
 - **Out of scope:** Emitting `API`, `Component`, `Group`, `Domain`; native Apigee Spaces.
@@ -496,7 +498,7 @@ backend or UI lot; UI lots depend on the API lot that feeds them; documentation 
   - Given the fixture organisation and example desired state, then the report equals the golden report (one case per finding kind and per compared attribute).
   - Given any observed resource not declared in the desired state, inside or outside `coverage`, and not excluded, then a finding `unmanaged` exists for it (property test over generated inputs).
   - Given desired and observed differing in exactly one compared attribute of one item (each attribute of ADR 0004 §5 in turn, including a target server `port`, `tls.enabled`, a flow hook's shared flow, a proxy `revision`), then exactly one `changed` finding names that attribute with `expected` and `actual`.
-  - Given desired == observed on every declared attribute, then every finding is `in-sync` and the deviation count is 0.
+  - Given desired == observed on every declared attribute and no observed resource that is not declared, then every finding is `in-sync` and the deviation count is 0; given in addition one observed resource that is not declared, then the declared resources stay `in-sync` and that resource alone is `unmanaged` (deviation count 1).
   - Given an exclusion matching an unmanaged resource, then the finding is `excluded` with the exclusion's reason, it is present in the report, and it is not counted as a deviation.
   - Given a stale desired state, then every item finding is `unknown` and `report.deviations` contains `desired-state-stale`; the deviation count is at least 1.
   - Given a snapshot with `coverage: partial`, then no `missing` finding exists for unobserved proxies and `report.deviations` contains `inventory-incomplete`.
@@ -545,15 +547,15 @@ backend or UI lot; UI lots depend on the API lot that feeds them; documentation 
 - **Labels:** `type: feature` · `priority: high` · `difficulty: medium` (strong tier, reviewed by frontier) · `area: backend`
 - **Depends on:** LOT-008, LOT-011, LOT-017, LOT-033  ·  **Unblocks:** LOT-038, LOT-023, LOT-026, LOT-028
 - **ADR:** [0003](adr/0003-apigee-data-access.md), [0007](adr/0007-configuration-as-code-and-genericity.md)
-- **Scope:** `POST /refresh?scope=<inventory|spaces|desired-state>[&environment=<name>]` on the backend plugin: checks the permission `apigee-explorer.refresh` server-side, coalesces with a run in progress, enforces a configurable minimum interval, triggers the existing collectors / sources and answers `202` with a run id; `GET /runs/:id` gives the status. It triggers a re-read from the configured sources and accepts no data. A registry lets later lots add scopes (`usage`, LOT-023).
+- **Scope:** `POST /refresh?scope=<inventory|spaces|desired-state>[&environment=<name>]` on the backend plugin: checks the permission `apigee-explorer.refresh` server-side, coalesces with a run in progress for the same scope, enforces a configurable minimum interval per scope, triggers the existing collectors / sources and answers `202` with a run id; `GET /runs/:id` gives the status. It triggers a re-read from the configured sources and accepts no data. A registry lets later lots add scopes (`usage`, LOT-023).
 - **Touches:** `plugins/apigee-explorer-backend/src/refresh/`, `plugins/apigee-explorer-backend/src/router.ts`, `plugins/apigee-explorer-common/src/permissions.ts`, `plugins/apigee-explorer-backend/config.d.ts`
 - **Definition of done:**
   - Given a test JWKS issuer configured as a `jwks` external access entry (issuer, audience, `subjectPrefix`, `accessRestrictions` for plugin `apigee-explorer` and permission `apigee-explorer.refresh`) and a token whose subject is in `refresh.allowedSubjects`, when `POST /refresh?scope=desired-state` is called, then the answer is 202 with a run id, and `GET /runs/:id` ends `succeeded` with a newer `fetchedAt` on the source.
   - Given a token from the same issuer with a subject not in `allowedSubjects` (another repository, another ref), then 403 and no run is created; given `allowedSubjects` empty, every external caller gets 403.
   - Given an expired token, a token with another audience, another issuer, or a bad signature, then 401 in each case (four tests).
   - Given a signed-in user allowed `apigee-explorer.refresh` by the permission policy, then 202; a user with only `apigee-explorer.read`, then 403.
-  - Given two calls in quick succession, then both return the same run id and the collector stub ran once.
-  - Given a call within the minimum interval after a finished run, then 429 with `Retry-After` and no run.
+  - Given two calls in quick succession for the same scope (and the same `environment`, or none), then both return the same run id and the collector stub ran once; given a call for another scope while a run is in progress (for example `desired-state` during `inventory`), then it gets its own run id and both collectors run (a run never stands in for a scope it does not re-read).
+  - Given a call within the minimum interval after a finished run of the same scope, then 429 with `Retry-After` and no run.
   - Given a non-empty body, then 400 and the collector stub did not run.
   - Given the request enumeration test of LOT-007, when a refresh of `inventory` runs, then only allow-listed `GET` requests are emitted and the client rate limit holds.
   - Given `config.d.ts`, then `refresh.enabled`, `refresh.minIntervalSeconds`, `refresh.allowedScopes`, `refresh.allowedSubjects` exist; `allowedSubjects` has no default (adopter value); no URL, token, issuer or host key exists under `apigeeExplorer.refresh`.
@@ -605,7 +607,8 @@ backend or UI lot; UI lots depend on the API lot that feeds them; documentation 
 - **Touches:** `plugins/apigee-explorer-common/src/engine/usage.ts`
 - **Definition of done:**
   - Given the fixture dataset and the rules of the example configuration, then verdicts equal the golden table (one proxy per status).
-  - Given any input and any added exception, then no verdict becomes worse (property test).
+  - Given any input and any added exception (`skipRules`, `windowDaysOverride` or both), then no verdict becomes more severe (property test); an override window not covered by the data never yields `unknown`.
+  - Given a proxy with no traffic over 7 covered days, a rule `dead` of 90 days and a last-seen date 200 days old, then the verdict is `unknown` (coverage shorter than the window); with 90 covered days and no traffic, `dead`; with traffic 3 days ago inside a 7-day coverage, the rule `dead` does not match.
   - Given usage absent, then no verdict has a rule id (property test).
   - Given rules `[dead, dormant]`, a proxy matching both gets `dead` (first match).
   - Given exception `batch` with `skipRules: [dormant]`, a proxy with 0 requests in 30 days but traffic in 90 is `exempt`, and with 0 in 90 days is `dead`.

@@ -20,8 +20,9 @@ Skills: `/intent`, `/lot-start`, `/lot-finish`, `/local-check`, `/review-round`,
 ## The project
 Apache-2.0 Backstage plugin to explore, audit and clean up Apigee X platforms at scale: Spaces grouping, a
 cross-environment matrix, IaC drift against a desired state exported by the adopter's CI, dormant endpoints from Apigee
-Analytics, action links. Two packages planned: `plugins/apigee-explorer` (frontend) and
-`plugins/apigee-explorer-backend` (New Backend System). Public contract for adopters: `schemas/`, `templates/`,
+Analytics, action links. Four packages planned (ADR 0001, accepted): `plugins/apigee-explorer` (frontend),
+`plugins/apigee-explorer-backend` (New Backend System), `plugins/apigee-explorer-common` (contracts and pure engines)
+and the optional `plugins/catalog-backend-module-apigee-explorer` (EntityProvider). Public contract for adopters: `schemas/`, `templates/`,
 `HOW_TO_INTEGRATE.md`, `docs/iam-permissions.md`. `templates/` at the root is the adopters' directory; the harness is
 vendored in `.harness/`. Status: pre-alpha, the code is built in lots (`docs/LOTS.md`). Layout: see README.
 
