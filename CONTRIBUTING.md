@@ -18,7 +18,7 @@ file is the way in for everyone. The project is **pre-alpha**: the code is built
    bash scripts/local-check.sh          # same steps as .github/workflows/ci.yml; INCOMPLETE means a tool is missing
    bash scripts/local-check.sh --quick  # only the steps whose paths changed
    ```
-   The Node step needs Node 24.15 or later (`engines` in `package.json`, set by the Backstage release pinned in
+   The Node step needs Node `^24.15.0 || ^26.13.0` (`engines` in `package.json`, set by the Backstage release pinned in
    `backstage.json`): `yarn install --immutable && yarn tsc && yarn lint && yarn test && yarn build`, from the root.
    Check your Node first with `node scripts/check-node-version.cjs` (CI and `local-check.sh` run it before the
    install): Yarn 4 does not enforce `engines`, so the root `preinstall` repeats the check but Yarn shows its message

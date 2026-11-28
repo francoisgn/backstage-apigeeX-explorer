@@ -119,6 +119,18 @@ strips the demo (todo) code, and keeps no `createRouter`-only export. `catalog-b
 carries `pluginPackage: "@backstage/plugin-catalog-backend"` as the generator writes it for a module of `catalog`
 ([Package metadata](https://backstage.io/docs/tooling/package-metadata)).
 
+Sources, read on 2026-11-28 at the tag `v1.57.4` of `github.com/backstage/backstage` (`packages/cli-module-new` is
+version 0.1.9 there):
+- `frontend-plugin` on the new frontend system, `createFrontendPlugin` and `PageBlueprint`:
+  [`src/plugin.tsx.hbs`](https://github.com/backstage/backstage/blob/v1.57.4/packages/cli-module-new/templates/frontend-plugin/src/plugin.tsx.hbs).
+- `legacy-frontend-plugin` as a separate template:
+  [`package.json.hbs`](https://github.com/backstage/backstage/blob/v1.57.4/packages/cli-module-new/templates/legacy-frontend-plugin/package.json.hbs).
+- `backend-plugin`, `createBackendPlugin`:
+  [`src/plugin.ts.hbs`](https://github.com/backstage/backstage/blob/v1.57.4/packages/cli-module-new/templates/backend-plugin/src/plugin.ts.hbs).
+- `pluginPackage` of a module of `catalog`:
+  [`catalog-provider-module/package.json.hbs`](https://github.com/backstage/backstage/blob/v1.57.4/packages/cli-module-new/templates/catalog-provider-module/package.json.hbs)
+  (`@backstage/plugin-catalog-backend`).
+
 The import boundaries of the Consequences are enforced by `scripts/eslint-import-boundary.cjs` in each package's
 `.eslintrc.js`: `no-restricted-imports` (static imports, `export … from`) and `no-restricted-syntax` (`import()`, `require()` and
 `import x = require()`, with a string literal or an expression-free template literal as specifier). Not caught: a

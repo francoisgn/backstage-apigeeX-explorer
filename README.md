@@ -123,13 +123,23 @@ States: ⚪ to do · 🔵 in progress · 🟠 in review · 🔴 blocked · 🟢 
 nothing is published to npm. When the first feature lot ships, the exact commands will appear here and in
 [HOW_TO_INTEGRATE.md](HOW_TO_INTEGRATE.md).
 
-What you can do today (Node 24.15 or later):
+What you can do today (Node `^24.15.0 || ^26.13.0`; Yarn is the release committed in `.yarn/releases`, so Corepack
+is not required):
 
 ```bash
 git clone https://github.com/francoisgn/backstage-apigeeX-explorer.git
 cd backstage-apigeeX-explorer
 yarn install --immutable && yarn tsc && yarn lint && yarn test && yarn build
 bash scripts/local-check.sh        # the repository checks, the same as CI
+```
+
+No `yarn` command on your machine (`yarn: command not found`)? `yarnPath` in `.yarnrc.yml` only selects the committed
+release once a `yarn` launcher starts, it does not install one. Either use Corepack if you have it (`corepack enable`; the
+`packageManager` field then picks Yarn 4) or call the committed release directly with Node, in place of
+`yarn` in the commands above:
+
+```bash
+node .yarn/releases/yarn-4.13.0.cjs install --immutable
 ```
 
 ## For coding agents

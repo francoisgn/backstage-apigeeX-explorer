@@ -168,13 +168,20 @@ python3 .harness/scripts/decisions-check.py
 python3 .harness/scripts/job-timeout.py
 CMD
 
-step "Node (install, tsc, lint, test, build)" "node yarn" "package.json yarn.lock .yarnrc.yml .yarn/* tsconfig.json backstage.json .eslintrc.js scripts/check-node-version.cjs scripts/eslint-import-boundary.cjs plugins/*" <<'CMD'
-node scripts/check-node-version.cjs
-yarn install --immutable
-yarn tsc
-yarn lint
-yarn test
-yarn build
+# The Node checks are independent after the install, as in ci.yml (`if: ${{ !cancelled() }}`): one failure does not
+# hide the others. Empty paths: the step also validates changes to this script and reads everything.
+step "Node (install, tsc, lint, test, build)" "node yarn" "" <<'CMD'
+rc=0
+if node scripts/check-node-version.cjs; then
+  yarn install --immutable || rc=1
+else
+  rc=1
+fi
+yarn tsc || rc=1
+yarn lint || rc=1
+yarn test || rc=1
+yarn build || rc=1
+exit "$rc"
 CMD
 # <<< steps
 

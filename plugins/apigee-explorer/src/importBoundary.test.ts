@@ -13,14 +13,14 @@ const eslintBin = path.join(
 
 type Message = { ruleId: string | null; severity: number; message: string };
 
-function lint(code: string): Message[] {
+function lint(code: string, filename = 'virtualFixture.ts'): Message[] {
   const run = spawnSync(
     process.execPath,
     [
       eslintBin,
       '--stdin',
       '--stdin-filename',
-      path.join('src', 'virtualFixture.ts'),
+      path.join('src', filename),
       '--format',
       'json',
     ],
@@ -49,6 +49,10 @@ describe('frontend import boundary', () => {
       `const backend = require('${backend}');\n\nexport { backend };\n`,
     ],
     [
+      'a template-literal require call',
+      `const backend = require(\`${backend}\`);\n\nexport { backend };\n`,
+    ],
+    [
       'an import-equals require',
       `import backend = require('${backend}');\n\nexport { backend };\n`,
     ],
@@ -60,10 +64,32 @@ describe('frontend import boundary', () => {
       'a Backstage backend package',
       `import '@backstage/backend-plugin-api';\n`,
     ],
+    [
+      'a Backstage backend module',
+      `import '@backstage/plugin-auth-backend-module-guest-provider';\n`,
+    ],
+    [
+      'a sub-path of a Backstage backend module',
+      `import '@backstage/plugin-auth-backend-module-guest-provider/package.json';\n`,
+    ],
   ])('fails on %s of a forbidden package', (_name, code) => {
     const errors = lint(code);
 
     expect(errors.length).toBeGreaterThan(0);
+    expect(
+      errors.some(e => /no-restricted-(imports|syntax)/.test(e.ruleId ?? '')),
+    ).toBe(true);
+  });
+
+  // The Backstage test override replaces no-restricted-imports and drops the package patterns.
+  it.each([
+    ['a static import', `import '${backend}';\n`],
+    ['a re-export', `export * from '${backend}';\n`],
+    ['a require call', `export const b = require('${backend}');\n`],
+    ['a dynamic import', `export const l = () => import('${backend}');\n`],
+  ])('fails on %s of a forbidden package in a test file', (_name, code) => {
+    const errors = lint(code, 'consumer.test.ts');
+
     expect(
       errors.some(e => /no-restricted-(imports|syntax)/.test(e.ruleId ?? '')),
     ).toBe(true);

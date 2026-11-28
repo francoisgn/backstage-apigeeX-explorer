@@ -14,6 +14,8 @@ module.exports = boundary(__dirname, [
   '@backstage/backend-*/**',
   '@backstage/plugin-*-backend',
   '@backstage/plugin-*-backend/**',
+  '@backstage/plugin-*-backend-module-*',
+  '@backstage/plugin-*-backend-module-*/**',
   '@backstage/plugin-*-node',
   '@backstage/plugin-*-node/**',
   '@backstage/core-*',

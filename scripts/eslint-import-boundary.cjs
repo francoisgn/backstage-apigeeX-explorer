@@ -2,7 +2,7 @@
 // Import boundary of ADR 0001 for the ESLint config of a package. Takes glob-like package patterns (`*` within a path
 // segment, `**` across segments) and returns the Backstage ESLint factory options that forbid them in
 //   - static imports and `export ... from` (no-restricted-imports, error message names the import),
-//   - dynamic `import('x')` and `require('x')` with a string literal (no-restricted-syntax).
+//   - dynamic `import('x')`, `require('x')` and `import x = require('x')` (no-restricted-syntax).
 // Caught: the forms above with a string literal or an expression-free template literal as specifier. Not caught: a
 // specifier computed at run time (a variable, a template with an expression, a concatenation), `require.resolve`,
 // `module.require`, and `/// <reference>` directives.
@@ -29,6 +29,10 @@ const syntaxFor = patterns => {
       message: `${message} (require).`,
     },
     {
+      selector: `CallExpression[callee.name='require'][arguments.0.type='TemplateLiteral'][arguments.0.expressions.length=0][arguments.0.quasis.0.value.cooked=/${source}/]`,
+      message: `${message} (require, template literal).`,
+    },
+    {
       selector: `ImportExpression > TemplateLiteral[expressions.length=0][quasis.0.value.cooked=/${source}/]`,
       message: `${message} (dynamic import, template literal).`,
     },
@@ -39,26 +43,44 @@ const syntaxFor = patterns => {
   ];
 };
 
-// The Backstage role configuration of some roles (frontend-plugin) sets its own `no-restricted-syntax`, which would
-// replace ours, so the selectors are appended to the final configuration, in the main rules and in every override
-// (tests), and the severity is raised to error.
+// The Backstage role configuration of some roles (frontend-plugin) sets its own `no-restricted-syntax`, and its test
+// override replaces both rules (dropping `restrictedImportPatterns`), so the boundary is appended to the final
+// configuration, in the main rules and in every override that sets the rule, and the severity is raised to error.
 module.exports = (dir, patterns) => {
   const config = require('@backstage/cli/config/eslint-factory')(dir, {
     restrictedImportPatterns: patterns,
   });
   const extra = syntaxFor(patterns);
-  const append = rules => {
-    if (!rules) return;
+  const appendSyntax = rules => {
     const [, ...current] = [].concat(
       rules['no-restricted-syntax'] ?? ['error'],
     );
     rules['no-restricted-syntax'] = ['error', ...current, ...extra];
   };
-  append((config.rules = config.rules ?? {}));
+  // Adds the package patterns to the options object of no-restricted-imports, keeping what is already there.
+  const appendImports = rules => {
+    const [severity = 2, options = {}, ...rest] = [].concat(
+      rules['no-restricted-imports'] ?? [2],
+    );
+    const have = new Set(options.patterns ?? []);
+    rules['no-restricted-imports'] = [
+      severity === 0 || severity === 'off' ? 2 : severity,
+      {
+        ...options,
+        patterns: [
+          ...(options.patterns ?? []),
+          ...patterns.filter(p => !have.has(p)),
+        ],
+      },
+      ...rest,
+    ];
+  };
+  config.rules = config.rules ?? {};
+  appendSyntax(config.rules);
   for (const override of config.overrides ?? []) {
-    if (override.rules && override.rules['no-restricted-syntax']) {
-      append(override.rules);
-    }
+    if (!override.rules) continue;
+    if (override.rules['no-restricted-syntax']) appendSyntax(override.rules);
+    if (override.rules['no-restricted-imports']) appendImports(override.rules);
   }
   return config;
 };
