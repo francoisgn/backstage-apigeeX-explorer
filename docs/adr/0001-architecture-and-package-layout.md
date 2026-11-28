@@ -107,3 +107,14 @@ Facts that constrain the layout (read 2026-11-28):
   `/alpha` entry point) was not found on the pages read; LOT-013 settles it against the Backstage release pinned in
   `backstage.json` and cites the page.
 - Whether `EntityCardBlueprint` exists under that name and its `filter` option: not on the pages read; same lot.
+
+## Amendment (LOT-001, 2026-11-28): generator state at Backstage 1.57.4
+
+`backstage-cli new` of the release pinned in `backstage.json` (1.57.4, `@backstage/cli-module-new` 0.1.9) now
+generates `frontend-plugin` on the **new** frontend system (`createFrontendPlugin`, `PageBlueprint`); the legacy
+wiring is a separate `legacy-frontend-plugin` template, and the `backend-plugin` template uses
+`createBackendPlugin` (New Backend System). The statement above that the template "still targets the legacy
+frontend system" is out of date for this release. The scaffold keeps the generated roles, `pluginId` and metadata,
+strips the demo (todo) code, and keeps no `createRouter`-only export. `catalog-backend-module-apigee-explorer`
+carries `pluginPackage: "@backstage/plugin-catalog-backend"` as the generator writes it for a module of `catalog`
+([Package metadata](https://backstage.io/docs/tooling/package-metadata)).

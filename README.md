@@ -1,6 +1,9 @@
 # backstage-apigeeX-explorer
 
 [![CI](https://github.com/francoisgn/backstage-apigeeX-explorer/actions/workflows/ci.yml/badge.svg)](https://github.com/francoisgn/backstage-apigeeX-explorer/actions/workflows/ci.yml)
+![Backstage](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Ffrancoisgn%2Fbackstage-apigeeX-explorer%2Fmaster%2Fbackstage.json&query=%24.version&label=Backstage&color=9BF0E1&logo=backstage&logoColor=black)
+![TypeScript](https://img.shields.io/badge/TypeScript-plugin_code-3178C6?logo=typescript&logoColor=white)
+![Apigee X](https://img.shields.io/badge/Apigee-X-4285F4?logo=googlecloud&logoColor=white)
 ![Status](https://img.shields.io/badge/status-pre--alpha-orange)
 ![AGENTS.md](https://img.shields.io/badge/AGENTS.md-any_agent-111111)
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
@@ -14,7 +17,7 @@ still used?" without scripts and spreadsheets. This plugin answers it inside Bac
 **Spaces**, a matrix across environments, **drift** against the desired state your IaC pipeline exports, **dormant
 endpoints** found from Apigee Analytics, and links to the right action. The repository is also **agent-ready**: a
 coding agent in your company can integrate it by following [HOW_TO_INTEGRATE.md](HOW_TO_INTEGRATE.md). Status:
-**pre-alpha, no code yet** (see [Progress](#progress)).
+**pre-alpha, empty scaffold, no feature yet** (see [Progress](#progress)).
 
 ## What it changes, concretely
 
@@ -53,10 +56,11 @@ backstage-apigeeX-explorer/
 │   │   └── export-iac-state.yml           [ ] exports the desired state
 │   └── app-config.example.yaml            [ ] Backstage configuration
 ├── plugins/
-│   ├── apigee-explorer/                   [ ] frontend plugin
-│   ├── apigee-explorer-backend/           [ ] backend plugin (New Backend System)
-│   ├── apigee-explorer-common/            [ ] contracts (Zod) and pure engines
-│   └── catalog-backend-module-apigee-explorer/ [ ] optional EntityProvider (ADR 0001)
+│   ├── apigee-explorer/                   [x] frontend plugin (empty, new frontend system)
+│   ├── apigee-explorer-backend/           [x] backend plugin (New Backend System, `GET /health` only)
+│   ├── apigee-explorer-common/            [x] contracts and pure engines, shared (empty)
+│   └── catalog-backend-module-apigee-explorer/ [x] optional catalog module (empty)
+├── package.json  backstage.json  .yarnrc.yml  tsconfig.json  [x] yarn workspace, Backstage release pinned
 ├── docs/
 │   ├── iam-permissions.md                 [ ] least-privilege IAM for Apigee and Analytics
 │   ├── LOTS.md                            [x] the plan, lot by lot
@@ -115,14 +119,16 @@ States: ⚪ to do · 🔵 in progress · 🟠 in review · 🔴 blocked · 🟢 
 
 ## Quick start
 
-**Not yet released.** There is nothing to install: the plugin packages do not exist yet, and nothing is published to
-npm. When the first lot ships, the exact commands will appear here and in [HOW_TO_INTEGRATE.md](HOW_TO_INTEGRATE.md).
+**Not yet released.** There is nothing to install in a Backstage app: the four packages exist but are empty, and
+nothing is published to npm. When the first feature lot ships, the exact commands will appear here and in
+[HOW_TO_INTEGRATE.md](HOW_TO_INTEGRATE.md).
 
-What you can do today:
+What you can do today (Node 24.15 or later):
 
 ```bash
 git clone https://github.com/francoisgn/backstage-apigeeX-explorer.git
 cd backstage-apigeeX-explorer
+yarn install --immutable && yarn tsc && yarn lint && yarn test && yarn build
 bash scripts/local-check.sh        # the repository checks, the same as CI
 ```
 
