@@ -1,5 +1,7 @@
 # backstage-apigeeX-explorer
 
+![backstage-apigeeX-explorer: explore, audit and clean up Apigee X platforms at scale. A hand-drawn cross-environment matrix of three proxies over dev, test and prod: green cells in sync, one red cell for IaC drift, grey dashed cells for dormant endpoints](docs/assets/banner.svg)
+
 [![CI](https://github.com/francoisgn/backstage-apigeeX-explorer/actions/workflows/ci.yml/badge.svg)](https://github.com/francoisgn/backstage-apigeeX-explorer/actions/workflows/ci.yml)
 ![Backstage](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Ffrancoisgn%2Fbackstage-apigeeX-explorer%2Fmaster%2Fbackstage.json&query=%24.version&label=Backstage&color=9BF0E1&logo=backstage&logoColor=black)
 ![TypeScript](https://img.shields.io/badge/TypeScript-plugin_code-3178C6?logo=typescript&logoColor=white)
@@ -32,10 +34,12 @@ coding agent in your company can integrate it by following [HOW_TO_INTEGRATE.md]
 
 ## Architecture
 
-![Planned architecture (target of 0.1.0, not shipped yet): the Backstage frontend plugin, the backend plugin on the New Backend System, Apigee X management and Analytics APIs, the adopter CI that produces spaces.json and the desired state](docs/diagrams/architecture.svg)
+![Planned architecture (target of 0.1.0, not shipped yet), left to right: Apigee X, the source of truth (Management API and Analytics stats), read by the scheduled collectors of the backend plugin, stored in the Backstage database, evaluated by the pure engines (matrix, drift, dormancy) of the common package, shown by the frontend plugin; below, the adopter CI publishes spaces.json and desired-state.json to the backend, and the optional catalog module feeds the Software Catalog whose entity pages host the frontend](docs/diagrams/architecture.svg)
 
-<!-- Source: docs/diagrams/architecture.json → `python3 .harness/scripts/diagrams-render.py` → .svg and .excalidraw
-     (scene editable on excalidraw.com). Commit the three files together. -->
+<!-- Source: docs/diagrams/architecture.json → `python3 .harness/scripts/diagrams-render.py` → .excalidraw (scene,
+     editable on excalidraw.com). The .svg is Excalidraw's own export of that scene (Excalifont embedded), stamped with
+     `python3 .harness/scripts/diagrams-render.py --stamp architecture`: after a change, render, export again, stamp.
+     Commit the three files together. Banner and social preview: docs/assets/*.excalidraw → Excalidraw export. -->
 
 ## Repository structure
 
