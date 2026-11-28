@@ -3,7 +3,9 @@
 // segment, `**` across segments) and returns the Backstage ESLint factory options that forbid them in
 //   - static imports and `export ... from` (no-restricted-imports, error message names the import),
 //   - dynamic `import('x')` and `require('x')` with a string literal (no-restricted-syntax).
-// Limit: a specifier built at run time (a variable, a template with an expression) cannot be seen by a lint rule.
+// Caught: the forms above with a string literal or an expression-free template literal as specifier. Not caught: a
+// specifier computed at run time (a variable, a template with an expression, a concatenation), `require.resolve`,
+// `module.require`, and `/// <reference>` directives.
 
 const toRegExpSource = pattern =>
   `^${pattern
@@ -25,6 +27,14 @@ const syntaxFor = patterns => {
     {
       selector: `CallExpression[callee.name='require'][arguments.0.value=/${source}/]`,
       message: `${message} (require).`,
+    },
+    {
+      selector: `ImportExpression > TemplateLiteral[expressions.length=0][quasis.0.value.cooked=/${source}/]`,
+      message: `${message} (dynamic import, template literal).`,
+    },
+    {
+      selector: `TSImportEqualsDeclaration[moduleReference.expression.value=/${source}/]`,
+      message: `${message} (import = require).`,
     },
   ];
 };
