@@ -80,6 +80,9 @@ jobs:
           node-version: 24
           cache: yarn
 
+      - name: Node version (engines)
+        run: node scripts/check-node-version.cjs
+
       - name: Install
         run: yarn install --immutable
 

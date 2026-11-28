@@ -1,0 +1,74 @@
+import { spawnSync } from 'node:child_process';
+import path from 'node:path';
+
+// ADR 0001: the frontend never imports the backend (nor the catalog module, nor Node-side Backstage packages).
+// These tests lint a virtual file of this package, through the ESLint CLI (the ESLint API cannot load its plugins
+// inside Jest), with the package's own ESLint configuration.
+const packageDir = path.resolve(__dirname, '..');
+const eslintBin = path.join(
+  path.dirname(require.resolve('eslint/package.json')),
+  'bin',
+  'eslint.js',
+);
+
+type Message = { ruleId: string | null; severity: number; message: string };
+
+function lint(code: string): Message[] {
+  const run = spawnSync(
+    process.execPath,
+    [
+      eslintBin,
+      '--stdin',
+      '--stdin-filename',
+      path.join('src', 'virtualFixture.ts'),
+      '--format',
+      'json',
+    ],
+    { cwd: packageDir, input: code, encoding: 'utf8' },
+  );
+  if (run.status !== 0 && run.status !== 1) {
+    throw new Error(`eslint failed to run: ${run.stderr}`);
+  }
+  const [result] = JSON.parse(run.stdout) as Array<{ messages: Message[] }>;
+  return result.messages.filter(m => m.severity === 2);
+}
+
+describe('frontend import boundary', () => {
+  const backend = 'backstage-plugin-apigee-explorer-backend';
+
+  it.each([
+    ['a static import', `import '${backend}';\n`],
+    ['a sub-path import', `import '${backend}/package.json';\n`],
+    ['a re-export', `export * from '${backend}';\n`],
+    ['a dynamic import', `export const load = () => import('${backend}');\n`],
+    [
+      'a require call',
+      `const backend = require('${backend}');\n\nexport { backend };\n`,
+    ],
+    [
+      'a Backstage backend package',
+      `import '@backstage/backend-plugin-api';\n`,
+    ],
+  ])('fails on %s of a forbidden package', (_name, code) => {
+    const errors = lint(code);
+
+    expect(errors.length).toBeGreaterThan(0);
+    expect(
+      errors.some(e => /no-restricted-(imports|syntax)/.test(e.ruleId ?? '')),
+    ).toBe(true);
+  });
+
+  it('names the import in the message of a static import', () => {
+    const errors = lint(`import '${backend}';\n`);
+
+    expect(errors.map(e => e.message).join('\n')).toContain(backend);
+  });
+
+  it('accepts the common package', () => {
+    const errors = lint(
+      `import { APIGEE_EXPLORER_PLUGIN_ID } from 'backstage-plugin-apigee-explorer-common';\n\nexport const id = APIGEE_EXPLORER_PLUGIN_ID;\n`,
+    );
+
+    expect(errors).toEqual([]);
+  });
+});

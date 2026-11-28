@@ -163,7 +163,8 @@ python3 .harness/scripts/decisions-check.py
 python3 .harness/scripts/job-timeout.py
 CMD
 
-step "Node (install, tsc, lint, test, build)" "node yarn" "package.json yarn.lock .yarnrc.yml .yarn/* tsconfig.json backstage.json .eslintrc.js scripts/check-node-version.cjs plugins/*" <<'CMD'
+step "Node (install, tsc, lint, test, build)" "node yarn" "package.json yarn.lock .yarnrc.yml .yarn/* tsconfig.json backstage.json .eslintrc.js scripts/check-node-version.cjs scripts/eslint-import-boundary.cjs plugins/*" <<'CMD'
+node scripts/check-node-version.cjs
 yarn install --immutable
 yarn tsc
 yarn lint

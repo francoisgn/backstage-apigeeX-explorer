@@ -100,3 +100,13 @@ Read from the templates of the Backstage release pinned in `backstage.json` (1.5
 - This repository follows the generated shape. `versions:bump` rewrites those ranges together with `backstage.json`.
   Whether the published packages should instead peer-depend on `@backstage/*` stays decided with LOT-029 (release),
   against what an adopter's app deduplicates in practice; nothing is published before then.
+
+## Amendment (LOT-001 review, 2026-11-28): the committed Yarn release
+
+`.yarn/releases/yarn-4.13.0.cjs` (`yarnPath` in `.yarnrc.yml`) is the **official** Yarn 4.13.0 binary: the file
+`bin/yarn.js` of the npm package [`@yarnpkg/cli-dist@4.13.0`](https://www.npmjs.com/package/@yarnpkg/cli-dist)
+(repository `yarnpkg/berry`), sha256 `730e0619753d39754c9e7613c7e57f084ea18b3244f5ba9a5a60bd3da048450b`. The copy
+bundled in `@backstage/create-app` 0.9.4 has a different hash (`d12f7b35…`, an older build of the bundled
+node-tar) and is not used. To verify: `npm pack @yarnpkg/cli-dist@4.13.0`, unpack, `sha256sum package/bin/yarn.js`.
+A Yarn upgrade replaces the file the same way and updates this paragraph.
+
