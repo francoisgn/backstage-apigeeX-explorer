@@ -24,6 +24,22 @@ file is the way in for everyone. The project is **pre-alpha**: the code is built
    Node `yarn install` fails and prints its message in the terminal (`enableInlineBuilds: true` in `.yarnrc.yml`).
    The message comes after the dependency build output, just above the `YN0009` line.
    `node scripts/check-node-version.cjs` runs the same check alone (`local-check.sh` runs it before the install).
+
+   The checks, in the order `.github/workflows/ci.yml` runs them (two Linux jobs, nothing on a draft; every step runs
+   even if a previous one failed, so one run reports every finding; `local-check.sh` replays them and prints
+   OK, FAILED or INCOMPLETE):
+
+   | Job | Checks |
+   |---|---|
+   | `Repository checks` | markdownlint, actionlint, JSON validity of `schemas/*.json`, README standard, diagrams up to date, genericity guard and its tests |
+   | `Node (install, tsc, lint, test, build)` | Node version (`engines`), `yarn install --immutable` (fails if `yarn.lock` is stale, with the cache of `actions/setup-node`), `yarn tsc`, `yarn lint` (with the ADR 0001 import boundaries), `yarn test --coverage` (coverage table in the log, no threshold yet), `yarn build`, `yarn check:generated` |
+
+   `yarn check:generated` is the slot for generated files kept in the repository (a schema built from its type, an API
+   report): it runs every root script named `check:generated:<name>` (all of them, then fails if one did) and passes
+   with a message while none is registered. A lot that adds a generated file adds its check there.
+   `harness.yml` adds the `docs` job (zizmor, relative links, operator decisions, job timeouts) and the `security` job
+   (SAST, dependency scan, secrets). Every workflow pins its actions by full SHA, declares
+   `permissions` and a `timeout-minutes` per job (`contents: read` only for these two jobs).
 5. **A draft PR**, `Closes #n` per issue, what was verified, what was not. "Ready for review"
    when everything is done and reviewed: the CI does not run on a draft.
 6. **Review**: a reviewer different from the author (a human, or another model for an agent). Answer every finding.

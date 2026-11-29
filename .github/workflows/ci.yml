@@ -6,7 +6,7 @@ name: CI
 # Division of work with harness.yml (do not pay twice): this file runs markdownlint, actionlint, the JSON and README
 # checks and the genericity guard; the `docs` job of harness.yml runs zizmor, links, decisions and job timeouts, the
 # `security` job SAST, SCA and secrets.
-# The `node` job runs the Backstage yarn workspace: install, tsc, lint, test, build (generated-file checks: LOT-002).
+# The `node` job runs the Backstage yarn workspace: install, tsc, lint, test with coverage, build, generated-file checks.
 on:
   push:
     branches: [master]
@@ -105,10 +105,17 @@ jobs:
         if: ${{ !cancelled() }}
         run: yarn lint
 
-      - name: Test
+      # Coverage is printed in the log (text table); no threshold yet, no upload, nothing leaves the job.
+      - name: Test (with coverage)
         if: ${{ !cancelled() }}
-        run: yarn test
+        run: yarn test --coverage
 
       - name: Build
         if: ${{ !cancelled() }}
         run: yarn build
+
+      # Slot for generated-file checks: runs every root script `check:generated:*` (schemas:check, API reports, once a
+      # lot adds one); none registered yet, it says so and passes (scripts/generated-check.cjs).
+      - name: Generated files up to date
+        if: ${{ !cancelled() }}
+        run: yarn check:generated
