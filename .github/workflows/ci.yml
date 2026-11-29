@@ -1,7 +1,7 @@
 name: CI
 
-# Project checks, in ONE Linux job (budget: .harness/docs/CI-BUDGET.md §2, CI-BASELINE.md §5): every step runs even if
-# the previous one failed, so one run gives every finding. `scripts/local-check.sh` replays the same steps locally.
+# Project checks, in two Linux jobs, `check` and `node` (budget: .harness/docs/CI-BUDGET.md §2, CI-BASELINE.md §5):
+# in each, every step runs even if the previous one failed, so one run gives every finding. `scripts/local-check.sh` replays the same steps locally.
 # Nothing on a draft: it runs on the move to "Ready" (ready_for_review) and on pushes to master.
 # Division of work with harness.yml (do not pay twice): this file runs markdownlint, actionlint, the JSON and README
 # checks and the genericity guard; the `docs` job of harness.yml runs zizmor, links, decisions and job timeouts, the

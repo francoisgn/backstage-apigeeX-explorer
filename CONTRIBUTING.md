@@ -19,7 +19,8 @@ file is the way in for everyone. The project is **pre-alpha**: the code is built
    bash scripts/local-check.sh --quick  # only the steps whose paths changed
    ```
    The Node step needs Node `^24.15.0 || ^26.13.0` (`engines` in `package.json`, set by the Backstage release pinned in
-   `backstage.json`): `yarn install --immutable && yarn tsc && yarn lint && yarn test && yarn build`, from the root.
+   `backstage.json`): `yarn install --immutable && yarn tsc && yarn lint && yarn test --coverage && yarn build && yarn check:generated`,
+   from the root.
    Yarn 4 does not enforce `engines`, so the root `preinstall` runs `scripts/check-node-version.cjs`; on an unsupported
    Node `yarn install` fails and prints its message in the terminal (`enableInlineBuilds: true` in `.yarnrc.yml`).
    The message comes after the dependency build output, just above the `YN0009` line.

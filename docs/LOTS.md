@@ -210,7 +210,7 @@ backend or UI lot; UI lots depend on the API lot that feeds them; documentation 
   - Given each generated schema, then it has `$schema` (2020-12), `$id` containing `/v1/`, `title`, and a `description` on every property.
   - Given the generated `desired-state` schema, then it contains exactly the compared attributes enumerated in ADR 0004 §5 (a test lists the schema's leaf properties against the table shared with the drift engine), each with a description saying it is compared by exact match; `coverage` is described as informational.
   - `schemas/README.md` explains each field with the example.
-  - `yarn schemas:check` wired in CI and `local-check.sh`.
+  - `yarn schemas:check` registered as the root script `check:generated:schemas`, so that `yarn check:generated` (CI `node` job and `local-check.sh`, LOT-002) runs it; no second step in CI.
   - Zod version pinned and recorded in ADR 0002 (dated amendment).
   - Mapping of each contract attribute to its Apigee API field recorded with its reference URL (target server and flow hook fields).
 - **Out of scope:** The validation CLI (LOT-025); loading the files from disk or URL (LOT-009 input, LOT-017); the `app-config` schema (LOT-006).
