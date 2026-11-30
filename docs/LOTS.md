@@ -85,7 +85,7 @@ Layer 6
 Layer 7
   LOT-014★ ◄── LOT-012, LOT-013
   LOT-028★ ◄── LOT-006, LOT-012, LOT-016, LOT-026, LOT-027, LOT-035, LOT-037
-  LOT-039  ◄── LOT-025, LOT-026, LOT-037   (not a dependency of LOT-032)
+  LOT-039  ◄── LOT-025, LOT-026, LOT-027, LOT-037   (not a dependency of LOT-032)
 Layer 8
   LOT-020  ◄── LOT-014, LOT-015, LOT-019
   LOT-024  ◄── LOT-014, LOT-015, LOT-023
@@ -139,7 +139,7 @@ backend or UI lot; UI lots depend on the API lot that feeds them; documentation 
 | LOT-026 | GitHub Actions templates: `sync-spaces.yml`, `export-iac-state.yml` | M4 | templates | feature | high | medium (strong → frontier) | LOT-025, LOT-037 | #… |
 | LOT-035 | Worked IaC adapters: Terraform and Pulumi examples to `desired-state.json` | M4 | templates | feature | medium | easy (solid → strong) | LOT-025 | #… |
 | LOT-027 | `docs/iam-permissions.md`: identities and minimal permissions of the reference deployment, checked against the client | M4 | docs, backend | docs | high | medium (strong → frontier) | LOT-007, LOT-021 | #… |
-| LOT-039 | GitLab CI templates and refresh now from GitLab OIDC tokens | M4 | templates, backend | feature | high | medium (strong → frontier) | LOT-025, LOT-026, LOT-037 | #68 |
+| LOT-039 | GitLab CI templates and refresh now from GitLab OIDC tokens | M4 | templates, backend | feature | high | medium (strong → frontier) | LOT-025, LOT-026, LOT-027, LOT-037 | #68 |
 | LOT-028 ★ | `HOW_TO_INTEGRATE.md` and agent entry files: hardening and dry run | M4 | docs | docs | high | medium (strong → frontier) | LOT-006, LOT-012, LOT-016, LOT-026, LOT-027, LOT-035, LOT-037 | #… |
 | LOT-029 | Release tooling: Changesets, release workflow, npm trusted publishing | M5 | ci | chore | medium | medium (strong → frontier) | LOT-002, DEC-1 | #… |
 | LOT-030 | Install smoke test in a fresh Backstage app | M5 | ci | chore | high | medium (strong → frontier) | LOT-012, LOT-014, LOT-016 | #… |
@@ -717,7 +717,7 @@ backend or UI lot; UI lots depend on the API lot that feeds them; documentation 
 ### LOT-039: GitLab CI templates and refresh now from GitLab OIDC tokens
 
 - **Labels:** `type: feature` · `priority: high` · `difficulty: medium` (strong tier, reviewed by frontier) · `area: templates` · `area: backend`
-- **Depends on:** LOT-025, LOT-026, LOT-037  ·  **Unblocks:** none. Milestone M4; **does not gate 0.1.0** (not a dependency of LOT-032): the first adopter needs it, but GitHub Actions stays the reference path
+- **Depends on:** LOT-025, LOT-026, LOT-027, LOT-037  ·  **Unblocks:** none. Milestone M4; **does not gate 0.1.0** (not a dependency of LOT-032): the first adopter needs it, but GitHub Actions stays the reference path
 - **ADR:** [0003](adr/0003-apigee-data-access.md), [0007](adr/0007-configuration-as-code-and-genericity.md)
 - **Scope:** Templates for GitLab CI under `templates/gitlab-ci/` that produce, validate and publish `spaces.json` and `desired-state.json` (images pinned by digest, keyless Workload Identity Federation from the job's OIDC ID token, no key), and the optional "refresh now" call authenticated by the GitLab ID token through a `jwks` external-access entry with the mandatory subject allow-list (ADR 0003 §11). Issuer, JWKS URL and audience are the adopter's configuration. Issue #68.
 - **Touches:** `templates/gitlab-ci/`, `docs/iam-permissions.md`, `templates/app-config.example.yaml`, `HOW_TO_INTEGRATE.md`

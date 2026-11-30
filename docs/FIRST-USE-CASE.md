@@ -5,10 +5,11 @@ production data of its first real use case.** ADRs 0002 to 0007 stayed **Propose
 would fix a public contract or an entity identity were frozen (`status: needs-decision`). This file lists what
 becomes irreversible and when, the measurements taken, and the decisions each one closed.
 
-**Status, 2026-11-30: the measurements M1 to M8 are taken.** They are recorded in a dated section of ADRs 0002 to
-0005, ADRs 0002 to 0007 are **Accepted** (operator), the decision `design.validation` is lifted
-(`docs/DECISIONS.md`) and **the frozen lots are unfrozen**: LOT-004, LOT-005 and LOT-016 move on when their own
-dependencies are merged.
+**Status, 2026-11-30: the measurements M1 to M7 are taken and M8 is partial.** They are recorded in a dated section
+of ADRs 0002 to 0005. M8 ran every call under an operator identity, not under the custom role: the live test with
+the custom role stays in LOT-027. ADRs 0002 to 0007 are **Accepted** (operator), the decision `design.validation`
+is lifted (`docs/DECISIONS.md`) and **the frozen lots are unfrozen**: LOT-004, LOT-005 and LOT-016 move on when their
+own dependencies are merged. M8 never froze any lot (it closes `docs/iam-permissions.md`, LOT-027 only).
 
 **Genericity** (`docs/DECISIONS.md` › `repo.genericity`, ADR 0007): no production value lands in this repository. What is
 recorded here, in the ADRs or in fixtures is an **order of magnitude**, a **yes/no**, or a **response shape with
@@ -40,7 +41,7 @@ of the ADR named in the last column (a dated note, or the Decision section while
 | M5 | What the IaC can export per environment: proxy revision, shared-flow revision, target servers (every compared field, TLS included), flow hooks, KVM names | the adopter's IaC state or plan output, compared field by field with ADR 0004 §5 | ADR 0002 §8: content and required fields of `desired-state`; any attribute the IaC cannot provide | [x] measured 2026-11-30: ADR 0002, ADR 0004 |
 | M6 | How many distinct base paths and path suffixes carry traffic, per proxy | `stats` with dimensions `proxy_basepath`, `proxy_pathsuffix` over the dormancy window | ADR 0004 §2: dormancy unit stays proxy per environment, or a later lot adds base path | [x] measured 2026-11-30: ADR 0004, ADR 0003 |
 | M7 | One real response of `deployments.list` and of `flowhooks.list` (and its path and permission) | one call each, names replaced by synthetic ones before anything is shared | ADR 0003 and ADR 0004 open questions; the fixtures of LOT-005 | [x] measured 2026-11-30: ADR 0003, ADR 0004 |
-| M8 | Does the planned read-only custom role cover every call above? | the calls of M1 to M7 made with that role | `docs/iam-permissions.md` (LOT-027) | [x] measured 2026-11-30: ADR 0003 (live test of the custom role: LOT-027) |
+| M8 | Does the planned read-only custom role cover every call above? | the calls of M1 to M7 made with that role | `docs/iam-permissions.md` (LOT-027) | [~] partial, 2026-11-30: calls made under an operator identity (no HTTP 403), not under the custom role; live test of the role stays in LOT-027; ADR 0003 |
 
 ## Lots and decisions
 
@@ -61,7 +62,8 @@ LOT-035), #70 configurable annotation key (extends LOT-015), LOT-040 (#71) nativ
 
 ## Procedure
 
-1. [x] The operator takes the measurements M1 to M8 on the first use case and hands over the anonymised answers. An
+1. [x] The operator takes the measurements M1 to M8 on the first use case (M8 partial: operator identity, the custom
+   role is tested in LOT-027) and hands over the anonymised answers. An
    agent running in the adopter's environment can take them with the prompt of
    [first-use-case-prompt.md](first-use-case-prompt.md) (read-only, anonymised, one report). Done 2026-11-30.
 2. [x] Each answer is recorded in the ADR it closes, in one docs PR that also ticks the row here.

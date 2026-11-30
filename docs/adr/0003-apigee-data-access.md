@@ -264,7 +264,8 @@ The database service gives each plugin a Knex client, "scoped per plugin", with 
   per-environment variant is safer: LOT-007 decides with a recorded response. *Answered 2026-11-30 for the size
   measured only* (about 600 deployments: one response, no `nextPageToken`, with the per-environment call too): the
   organisation-level call is the default, the per-environment call the fallback if a later adopter shows a
-  `nextPageToken` or a truncated list. 6,000 deployments stays unmeasured.
+  truncated or incomplete list. No pagination is documented, and none was observed at this size. 6,000 deployments
+  stays unmeasured and this question stays open for that size.
 - Cloud Monitoring metrics for Apigee X (stage, labels, retention) if a second `UsageSource` is wanted.
 - Deep-link URL patterns of the Apigee pages in the Google Cloud console: no documented pattern was found (the
   [UI overview](https://docs.cloud.google.com/apigee/docs/api-platform/fundamentals/ui-overview) describes menus,
@@ -285,8 +286,9 @@ deployments; the per-environment `environments.deployments.list` returned no `ne
 - The default is the **organisation-level** `deployments.list`: the collector reads it without and with
   `sharedFlows=true` and tells proxies and shared flows apart by **which call returned the item**.
   `proxyDeploymentType` is only an observed field of the items (it carries the proxy type, standard or extensible);
-  it does not tell a proxy from a shared flow (LOT-007 confirms the parameter semantics on the method page). The per-environment call is the documented fallback. The collector still follows a
-  `nextPageToken` when one appears, since the reference documents none.
+  it does not tell a proxy from a shared flow (LOT-007 confirms the parameter semantics on the method page). The per-environment call is the documented fallback.
+  No pagination is documented for `deployments.list`, and none was observed at this size; the client therefore does
+  not specify any page-token handling.
 - The default limiter (Management 600 per minute, Analytics 30 per minute, §4) is unchanged: about 200 sequential
   calls at these latencies were far below any limit. The collector schedule (§5) and its timeouts are unchanged.
 - 6,000 deployments is unmeasured; the question stays open for that size (above).
@@ -294,7 +296,7 @@ deployments; the per-environment `environments.deployments.list` returned no `ne
 **M2, visibility.** With an organisation-level read identity every deployed proxy appears in `apis.list` (gap 0),
 and some proxies exist that are deployed nowhere (the matrix shows them with every cell `absent`). The official
 [manage Space resources](https://docs.cloud.google.com/apigee/docs/api-platform/system-administration/spaces/manage-space-resources)
-page says a list without a Space filter returns only the Spaces the principal can access. **Rule, confirmed: grant
+page says a list without a Space filter returns the resources that are in no Space and those in the Spaces the principal can access. **Rule, confirmed: grant
 the plugin's role at organisation or project level, never per Space**, or coverage becomes partial (§9). §9 stands
 as written.
 

@@ -178,10 +178,13 @@ apply IAM changes yourself.
 Two rules already hold, whatever the final document says:
 
 - Grant the plugin's role at **organization or project level, never on individual Apigee Spaces**: a list made
-  without a Space filter only returns the Spaces the identity can access, so a per-Space grant gives partial
-  coverage.
+  without a Space filter returns the resources that sit in no Space and those in the Spaces the identity can access,
+  so a per-Space grant gives partial coverage
+  ([manage Space resources](https://docs.cloud.google.com/apigee/docs/api-platform/system-administration/spaces/manage-space-resources)).
 - Use a **custom role** limited to the read permissions the plugin calls. **Never `roles/apigee.readOnlyAdmin`**: it
-  covers them but also reads the values of key value maps (`apigee.keyvaluemapentries.get` and `.list`).
+  covers them but also reads the values of key value maps (`apigee.keyvaluemapentries.get` and `.list`, listed under
+  that role in the
+  [predefined roles reference](https://docs.cloud.google.com/iam/docs/roles-permissions/apigee)).
 
 > 🚧 Planned, see [docs/LOTS.md](docs/LOTS.md): `docs/iam-permissions.md` does not exist yet.
 

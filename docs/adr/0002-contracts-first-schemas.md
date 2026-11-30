@@ -111,7 +111,7 @@ Facts (read 2026-11-28, [Zod: JSON Schema](https://zod.dev/json-schema)):
 
 ## Measurements of the first use case (2026-11-30)
 
-Source: the measurements M1 to M8 of [FIRST-USE-CASE.md](../FIRST-USE-CASE.md), taken on the first real use case
+Source: the measurements (M1 to M7, M8 partial) of [FIRST-USE-CASE.md](../FIRST-USE-CASE.md), taken on the first real use case
 (orders of magnitude only, ADR 0007). One fact bears on this ADR.
 
 - **M5, what the IaC can export.** The first use case is a hybrid setup (Terraform for the control plane, target

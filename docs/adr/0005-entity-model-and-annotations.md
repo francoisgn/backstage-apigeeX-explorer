@@ -207,16 +207,18 @@ owner; a new lot after M1, LOT-040 (#71); 0.1.0 unchanged (§1 amended). Facts f
   ([manage Space resources](https://docs.cloud.google.com/apigee/docs/api-platform/system-administration/spaces/manage-space-resources));
 - resources can be moved between Spaces with a `:move` method
   ([move Space resources](https://docs.cloud.google.com/apigee/docs/api-platform/system-administration/spaces/move-space-resources));
-- Terraform `google_apigee_space` exists from google provider 7.28.0, but `google_apigee_api` has no `space`
-  argument
-  ([provider changelog](https://raw.githubusercontent.com/hashicorp/terraform-provider-google/v8.0.0/CHANGELOG.md));
+- Terraform `google_apigee_space` exists from google provider 7.28.0
+  ([provider changelog](https://raw.githubusercontent.com/hashicorp/terraform-provider-google/v8.0.0/CHANGELOG.md)),
+  but `google_apigee_api` has no `space` argument (checked on its documentation at v7.28.0, which lists `name`,
+  `org_id`, `config_bundle` and computed attributes only:
+  [apigee_api](https://raw.githubusercontent.com/hashicorp/terraform-provider-google/v7.28.0/website/docs/r/apigee_api.html.markdown));
 - `apigeecli` supports `--space` on import and move
   ([apigeecli docs](https://github.com/apigee/apigeecli/tree/main/docs)).
 
 None of these changes the entity model: a product Space stays a `System` (Decision, "What a Space maps to").
 
 **M2, the identity caveat.** With an organisation-level read identity every deployed proxy appears in `apis.list`;
-a list without a Space filter returns only the Spaces the principal can access
+a list without a Space filter returns the resources in no Space and those in the Spaces the principal can access
 ([manage Space resources](https://docs.cloud.google.com/apigee/docs/api-platform/system-administration/spaces/manage-space-resources)).
 So the native-Spaces source works only when the role is granted at organisation or project level, never per Space;
 otherwise coverage becomes partial (ADR 0003 §9). The UI says "Apigee Space" for a native one (§6).
