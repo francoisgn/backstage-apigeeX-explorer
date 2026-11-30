@@ -1,5 +1,6 @@
 import {
   computeDrift,
+  GENERATED_AT_FUTURE_SKEW_MS,
   countDriftFindings,
   DriftDesiredState,
   DriftFinding,
@@ -1016,7 +1017,11 @@ describe('computeDrift: report-level deviations', () => {
   });
 
   it('a document generated in the future is invalid, never stale, never fresh, never clamped', () => {
-    for (const now of ['2026-11-30T05:00:00Z', '2026-11-29T12:00:00Z']) {
+    for (const now of [
+      '2026-11-30T05:00:00Z',
+      '2026-11-29T12:00:00Z',
+      '2026-11-30T05:54:59Z',
+    ]) {
       const r = run(d, o, { now });
       expect(r.deviations).toEqual(['desired-state-invalid']);
       expect(r.desiredState).toMatchObject({
@@ -1028,6 +1033,28 @@ describe('computeDrift: report-level deviations', () => {
     }
     // exactly now is not in the future
     expect(run(d, o, { now: generatedAt }).deviations).toEqual([]);
+  });
+
+  it('a fixed allowance of 5 minutes for a clock ahead of the plugin: within it the age is 0, beyond it invalid', () => {
+    expect(GENERATED_AT_FUTURE_SKEW_MS).toBe(5 * 60 * 1000);
+    const at = (offsetMs: number) =>
+      run(d, o, { now: new Date(Date.parse(generatedAt) - offsetMs) });
+    for (const offset of [4 * 60_000 + 59_000, 5 * 60_000]) {
+      const r = at(offset);
+      expect(r.deviations).toEqual([]);
+      expect(r.desiredState).toMatchObject({ status: 'loaded', ageHours: 0 });
+      expect(r.findings.some(f => f.kind === 'unknown')).toBe(false);
+    }
+    const beyond = at(5 * 60_000 + 1000);
+    expect(beyond.deviations).toEqual(['desired-state-invalid']);
+    expect(beyond.desiredState.reason).toBe('generated-at-in-future');
+    // within the allowance the age is 0, so even a zero age limit does not make it stale
+    expect(
+      run(d, o, {
+        now: new Date(Date.parse(generatedAt) - 60_000),
+        maxDesiredAgeHours: 0,
+      }).deviations,
+    ).toEqual([]);
   });
 
   it('now is read from the argument, a Date or an RFC 3339 string, never the clock', () => {

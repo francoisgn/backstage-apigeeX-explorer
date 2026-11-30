@@ -267,10 +267,12 @@ None changes the policy or the compared list; each is additive and can be revisi
   value: `{ status: 'loaded', document }`, `{ status: 'invalid' }` or `{ status: 'absent' }`. The loader (LOT-017)
   produces it; "drift not configured" never reaches the engine. `now` is a `Date` or an RFC 3339 string; an invalid
   `now` or a negative `maxDesiredAgeHours` is a programming error (`RangeError`).
-- **`generatedAt`.** A document dated after `now`, or with an unreadable `generatedAt`, is `desired-state-invalid`
-  (report `desiredState.reason`: `generated-at-in-future` or `unreadable-generated-at`), never fresh and never clamped:
-  a future date means the export clock is wrong. There is no tolerance for clock skew; a knob can be added if a real
-  deployment needs one. A document exactly `maxDesiredAgeHours` old is not stale.
+- **`generatedAt`.** A document with an unreadable `generatedAt`, or dated more than five minutes after `now`, is
+  `desired-state-invalid` (report `desiredState.reason`: `unreadable-generated-at` or `generated-at-in-future`), never
+  fresh and never clamped: a distant future date means the export clock is wrong. Within the allowance
+  (`GENERATED_AT_FUTURE_SKEW_MS`, 5 minutes inclusive, a fixed constant and not a configuration key) the clock of the
+  CI runner may run ahead of the plugin's, and the age is taken as 0. A document exactly `maxDesiredAgeHours` old is
+  not stale.
 - **Incomplete inventory.** `coverage: partial` (from `apis.list`, ADR 0003 §9) is global: every declared item that is
   not observed is `unknown` (`inventory-incomplete`), whatever its resource kind or environment. A declared
   environment the snapshot did not observe makes only the items of that environment `unknown`; `missing` elsewhere

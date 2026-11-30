@@ -133,7 +133,7 @@ export interface DriftDesiredStateInfo {
   /** `loaded` (fresh), `stale`, `invalid` or `absent`. */
   status: 'loaded' | 'stale' | 'invalid' | 'absent';
   generatedAt?: string;
-  /** Age at `now`, in hours (never negative: a document dated after `now` is invalid). */
+  /** Age at `now`, in hours (never negative: a date within the skew allowance counts as 0). */
   ageHours?: number;
   /** `invalid` only, when the engine itself found the document unusable. */
   reason?: 'unreadable-generated-at' | 'generated-at-in-future';
@@ -181,6 +181,16 @@ interface Item {
 }
 
 const HOUR_MS = 3_600_000;
+
+/**
+ * How far ahead of the plugin's clock a document's `generatedAt` may lie before the document is invalid
+ * (`desired-state-invalid`, reason `generated-at-in-future`): five minutes, for the clocks of the CI runner that exports
+ * it and of the backend. Within it the age is taken as 0. A fixed constant, not a configuration key (ADR 0004
+ * amendment, LOT-018).
+ *
+ * @public
+ */
+export const GENERATED_AT_FUTURE_SKEW_MS = 5 * 60 * 1000;
 const TYPES = Object.keys(
   DESIRED_STATE_COMPARED_RESOURCES,
 ) as DesiredStateResourceType[];
@@ -521,9 +531,12 @@ export function computeDrift(
   if (desired.status === 'loaded') {
     doc = desired.document;
     const generated = Date.parse(doc.generatedAt);
-    if (Number.isNaN(generated) || generated > nowMs) {
-      // A document must carry a readable timestamp that is not after `now`: a stale one cannot be told from a fresh
-      // one, and clamping a future date to "now" would hide a broken export clock. Invalid, with the reason.
+    if (
+      Number.isNaN(generated) ||
+      generated - nowMs > GENERATED_AT_FUTURE_SKEW_MS
+    ) {
+      // A document must carry a readable timestamp that is not after `now` by more than the allowance: a stale one
+      // cannot be told from a fresh one, and clamping a distant future date would hide a broken export clock.
       info.status = 'invalid';
       info.reason = Number.isNaN(generated)
         ? 'unreadable-generated-at'
@@ -532,7 +545,8 @@ export function computeDrift(
       unknownReason = 'desired-state-invalid';
       doc = undefined;
     } else {
-      const ageMs = nowMs - generated;
+      // Within the allowance a date ahead of `now` counts as generated now.
+      const ageMs = Math.max(0, nowMs - generated);
       info.status =
         ageMs > options.maxDesiredAgeHours * HOUR_MS ? 'stale' : 'loaded';
       info.generatedAt = doc.generatedAt;
