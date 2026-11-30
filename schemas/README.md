@@ -47,7 +47,7 @@ text that is not JSON is refused with an error that names the supported versions
 | `spaces[].domain` | no | catalog entity reference of a domain |
 | `spaces[].proxies[]` | no | proxies of the Space, by `name`; an explicit name wins over a pattern |
 | `spaces[].proxies[].lifecycleException` | no | class of dormancy exception, an opaque name you define in the plugin configuration |
-| `spaces[].proxyPatterns[]` | no | patterns that add proxies to the Space, matched against the whole proxy name: `*` matches any run of characters (including none), every other character is literal, case-sensitive; `team-a-*`, `*-batch`, `pric*-api`; a pattern without `*` is an exact name. Refused by the reader: an empty pattern, spaces, `? [ ] { } ( ) ! \ \| ^ $ +`, `**`, a pattern with no literal character (`*`), more than 4 `*` or more than 128 characters |
+| `spaces[].proxyPatterns[]` | no | patterns that add proxies to the Space, matched against the whole proxy name: `*` matches any run of characters (including none), every other character is literal, case-sensitive; `team-a-*`, `*-batch`, `pric*-api`; a pattern without `*` is an exact name. Enforced by the schema (`maxLength` 128 and a `pattern`): visible ASCII only (a restriction of this plugin), none of `? [ ] { } ( ) ! \ \| ^ $ +`, no whitespace, no `**`, at most 4 `*`, never a bare `*` |
 | `extensions` | no | your own data; never read |
 
 A Space is **your** logical group, independent of the native Spaces of Apigee. A proxy named in two Spaces (or matched
@@ -132,7 +132,6 @@ Names are compared exactly, except Space ids:
 
 | Rule | File | Example (accepted by the schema, refused by the reader) |
 |---|---|---|
-| proxy pattern outside the syntax of `proxyPatterns` (for example `team-a-?`, `**`, `*`): the schema only requires a non-empty string | `spaces.json` | none: a single value, refused with the pointer of the pattern, for example `/spaces/0/proxyPatterns/1` |
 | duplicate Space id: every `spaces[].id` is unique, **case-insensitive** | `spaces.json` | [`spaces.duplicate-space-id.json`](examples/invalid/semantic/spaces.duplicate-space-id.json), [`spaces.duplicate-space-id-case.json`](examples/invalid/semantic/spaces.duplicate-space-id-case.json) |
 | environment listed twice: every `environments[].name` is unique | `desired-state.json` | [`desired-state.duplicate-environment.json`](examples/invalid/semantic/desired-state.duplicate-environment.json) |
 | duplicate proxy name in one environment | `desired-state.json` | [`desired-state.duplicate-proxy-name.json`](examples/invalid/semantic/desired-state.duplicate-proxy-name.json) |

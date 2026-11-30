@@ -149,12 +149,11 @@ allowed.
 [`spaces.full.json`](schemas/examples/valid/spaces.full.json)). Each Space has an `id`, a `title` and an `owner` (a
 catalog entity reference, `group:default/<team>`); `proxies[]` and `proxyPatterns[]` say what it contains. A pattern
 is matched against the whole proxy name, case-sensitive, and `*` is its only wildcard (`team-a-*`, `*-batch`); the
-plugin refuses `?`, brackets, braces, `**`, a bare `*` and the other special characters (`schemas/README.md` lists
-them). An explicit name beats a pattern. Write
+schema refuses `?`, brackets, braces, `**`, a bare `*`, spaces, non-ASCII characters and the other special
+characters (`schemas/README.md` lists them), so your JSON Schema validator catches them. An explicit name beats a pattern. Write
 `"schemaVersion": "1.0"`. Validate the file before committing it, with any JSON Schema validator that supports draft
 2020-12, against the schema file. Some rules cannot be expressed in JSON Schema and are checked by the plugin's reader
-when it reads the file: Space ids are unique (compared case-insensitively, `Orders` and `orders` collide), and each
-`proxyPatterns[]` entry follows the pattern syntax above; in
+when it reads the file: Space ids are unique (compared case-insensitively, `Orders` and `orders` collide); in
 `desired-state.json`, an environment is listed once, and within one environment each proxy, shared flow, target server
 and flow hook point, and each key value map of a list, is listed once. A proxy named in two Spaces is not an error of
 the file (the plugin reports a

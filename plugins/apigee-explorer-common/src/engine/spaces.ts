@@ -1,8 +1,8 @@
 import {
-  compileSpacePattern,
-  CompiledSpacePattern,
+  compileNamePattern,
+  CompiledNamePattern,
   ContractIssue,
-  matchesSpacePattern,
+  matchesNamePattern,
   SpacesDocument,
 } from '../contracts';
 
@@ -15,21 +15,34 @@ import {
 // patterns, the catalog annotations. A further source (native Apigee Spaces, LOT-040) is one more layer built by
 // its own function and passed to `resolveSpaceLayers`: nothing else changes.
 
+/**
+ * Kind of source of a claim, and so of a placement: an explicit `name` or a `pattern` of `spaces.json`, a catalog
+ * `annotation`. The native Apigee Spaces source (LOT-040) adds `'native'`.
+ *
+ * @public
+ */
+export type SpaceClaimSource = 'name' | 'pattern' | 'annotation';
+
 /** One reason a source gives to put a proxy in a Space. @public */
 export interface SpaceClaim {
   /** Space id as the source spells it (the resolver compares ids case-insensitively, as catalog names are). */
   space: string;
-  /** Kind of source: `name`, `pattern`, `annotation`. */
-  source: string;
+  source: SpaceClaimSource;
   /** What produced the claim: the pattern, or the entity reference of the annotation, when known. */
   detail?: string;
 }
 
 /** The claims of one source over an inventory, by proxy name. @public */
 export interface SpaceClaimLayer {
-  /** Kind of source, as in {@link SpaceClaim.source}; also the `layer` of a conflict decided here. */
-  id: string;
+  /** Kind of source, as in {@link SpaceClaim.source}; also the `source` of a placement and the `layer` of a conflict decided here. */
+  id: SpaceClaimSource;
   claims: ReadonlyMap<string, readonly SpaceClaim[]>;
+}
+
+/** A proxy placed in a Space, and which source decided it. @public */
+export interface SpacePlacement {
+  readonly name: string;
+  readonly source: SpaceClaimSource;
 }
 
 /** A Space as the resolver returns it. @public */
@@ -38,8 +51,8 @@ export interface ResolvedSpace {
   id: string;
   /** False for a Space that no `spaces.json` entry declares (annotation-only adoption). */
   declared: boolean;
-  /** Proxies placed in this Space, sorted. */
-  proxies: string[];
+  /** Proxies placed in this Space, sorted by name, each with the source that placed it. */
+  proxies: readonly SpacePlacement[];
 }
 
 /** A proxy claimed by two or more Spaces by the deciding layer: assigned to none. @public */
@@ -48,7 +61,7 @@ export interface SpaceConflict {
   /** The Space ids in conflict, sorted. */
   spaces: string[];
   /** The layer that decided (the highest with a claim on this proxy). */
-  layer: string;
+  layer: SpaceClaimSource;
   claims: SpaceClaim[];
 }
 
@@ -56,7 +69,11 @@ export interface SpaceConflict {
 export interface SpaceWarning {
   code: 'pattern-matches-nothing';
   space: string;
-  pattern: string;
+  /**
+   * JSON pointer of the pattern in `spaces.json`, e.g. `/spaces/0/proxyPatterns/1` (the pattern itself is not
+   * quoted, as in the errors of the readers). It points into the document, so it follows the order of the input.
+   */
+  path: string;
 }
 
 /** Result of the resolver. @public */
@@ -118,17 +135,19 @@ function addClaim(
 
 function compilePatterns(spaces: SpacesDocument['spaces']) {
   const issues: ContractIssue[] = [];
-  const compiled: Array<{ space: string; pattern: CompiledSpacePattern }> = [];
+  const compiled: Array<{
+    space: string;
+    pattern: CompiledNamePattern;
+    path: string;
+  }> = [];
   spaces.forEach((space, spaceIndex) => {
     (space.proxyPatterns ?? []).forEach((source, patternIndex) => {
-      const result = compileSpacePattern(source);
-      if (result.ok)
-        compiled.push({ space: space.id, pattern: result.pattern });
-      else {
-        issues.push({
-          path: `/spaces/${spaceIndex}/proxyPatterns/${patternIndex}`,
-          message: result.message,
-        });
+      const result = compileNamePattern(source);
+      const path = `/spaces/${spaceIndex}/proxyPatterns/${patternIndex}`;
+      if (result.ok) {
+        compiled.push({ space: space.id, pattern: result.pattern, path });
+      } else {
+        issues.push({ path, message: result.message });
       }
     });
   });
@@ -163,11 +182,11 @@ export function buildSpacesDocumentLayers(
   }
 
   const patterns = new Map<string, SpaceClaim[]>();
-  const hits = new Map<CompiledSpacePattern, number>();
+  const hits = new Map<CompiledNamePattern, number>();
   for (const { space, pattern } of compiled) {
     let count = 0;
     for (const proxy of inventory) {
-      if (matchesSpacePattern(pattern, proxy)) {
+      if (matchesNamePattern(pattern, proxy)) {
         count++;
         addClaim(patterns, proxy, {
           space,
@@ -180,10 +199,10 @@ export function buildSpacesDocumentLayers(
   }
   const warnings: SpaceWarning[] = compiled
     .filter(({ pattern }) => hits.get(pattern) === 0)
-    .map(({ space, pattern }) => ({
+    .map(({ space, path }) => ({
       code: 'pattern-matches-nothing' as const,
       space,
-      pattern: pattern.source,
+      path,
     }));
 
   return {
@@ -215,12 +234,20 @@ export function buildAnnotationLayer(
   return { id: 'annotation', claims };
 }
 
+// Total order, so that the output never depends on the order of the inputs: ids that differ only in case are
+// told apart by their raw spelling, then by the source, then by what produced the claim.
 function claimOrder(a: SpaceClaim, b: SpaceClaim) {
   return (
     byCodeUnit(key(a.space), key(b.space)) ||
+    byCodeUnit(a.space, b.space) ||
+    byCodeUnit(a.source, b.source) ||
     byCodeUnit(a.detail ?? '', b.detail ?? '')
   );
 }
+
+type SpaceUnderConstruction = Omit<ResolvedSpace, 'proxies'> & {
+  proxies: SpacePlacement[];
+};
 
 /**
  * The precedence engine, source-agnostic: places each proxy of the inventory with the first layer (highest first)
@@ -233,10 +260,8 @@ export function resolveSpaceLayers(
   layers: readonly SpaceClaimLayer[],
   declared: readonly string[],
 ): Omit<SpacesResolution, 'warnings'> {
-  const spaces = new Map<string, ResolvedSpace>();
-  const declaredIds = new Set<string>();
+  const spaces = new Map<string, SpaceUnderConstruction>();
   for (const id of declared) {
-    declaredIds.add(key(id));
     if (!spaces.has(key(id))) {
       spaces.set(key(id), { id, declared: true, proxies: [] });
     }
@@ -264,12 +289,12 @@ export function resolveSpaceLayers(
       });
       continue;
     }
-    const space = spaces.get(ids[0]) ?? {
+    const space: SpaceUnderConstruction = spaces.get(ids[0]) ?? {
       id: ids[0], // known only from a source: lowercased, the same whatever the order of the inputs
       declared: false,
       proxies: [],
     };
-    space.proxies.push(proxy);
+    space.proxies.push({ name: proxy, source: layer.id });
     spaces.set(ids[0], space);
   }
 
@@ -308,8 +333,7 @@ export function resolveSpaces(
     ...resolution,
     warnings: warnings.sort(
       (a, b) =>
-        byCodeUnit(key(a.space), key(b.space)) ||
-        byCodeUnit(a.pattern, b.pattern),
+        byCodeUnit(key(a.space), key(b.space)) || byCodeUnit(a.path, b.path),
     ),
   };
 }

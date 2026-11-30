@@ -144,7 +144,13 @@ const EXPECTED_UNASSIGNED = [
 ];
 
 function byId(result: ReturnType<typeof resolveSpaces>) {
-  return Object.fromEntries(result.bySpace.map(s => [s.id, s.proxies]));
+  return Object.fromEntries(
+    result.bySpace.map(s => [s.id, s.proxies.map(p => p.name)]),
+  );
+}
+
+function placed(result: ReturnType<typeof resolveSpaces>) {
+  return result.bySpace.flatMap(s => s.proxies.map(p => p.name));
 }
 
 describe('resolveSpaces on the fixture organisation', () => {
@@ -183,15 +189,14 @@ describe('resolveSpaces on the fixture organisation', () => {
         ],
       },
     ]);
-    const placed = result.bySpace.flatMap(s => s.proxies);
-    expect(placed).not.toContain('partner-sync-api');
-    expect(placed).not.toContain('quarterly-reports-api');
+    expect(placed(result)).not.toContain('partner-sync-api');
+    expect(placed(result)).not.toContain('quarterly-reports-api');
     expect(result.unassigned).not.toContain('partner-sync-api');
   });
 
   it('places every proxy exactly once: a Space, unassigned or a conflict', () => {
     const all = [
-      ...result.bySpace.flatMap(s => s.proxies),
+      ...placed(result),
       ...result.unassigned,
       ...result.conflicts.map(c => c.proxy),
     ];
@@ -208,7 +213,32 @@ describe('resolveSpaces on the fixture organisation', () => {
 
   it('warns about a pattern that matches nothing, without failing', () => {
     expect(result.warnings).toEqual([
-      { code: 'pattern-matches-nothing', space: 'empty', pattern: 'ghost-*' },
+      {
+        code: 'pattern-matches-nothing',
+        space: 'empty',
+        path: '/spaces/7/proxyPatterns/0',
+      },
+    ]);
+    expect(JSON.stringify(result.warnings)).not.toContain('ghost');
+  });
+
+  it('says how each proxy was placed: by name, by pattern or by annotation', () => {
+    const sales = result.bySpace.find(s => s.id === 'sales');
+    expect(sales?.proxies).toEqual([
+      { name: 'carts-api', source: 'pattern' },
+      { name: 'checkout-api', source: 'name' },
+      { name: 'coupons-api', source: 'pattern' },
+      { name: 'legacy-orders-api', source: 'pattern' },
+      { name: 'orders-api', source: 'name' },
+      { name: 'promotions-api', source: 'pattern' },
+    ]);
+    const viaAnnotation = resolveSpaces(
+      document([{ id: 'a' }]),
+      ['x-api'],
+      [{ space: 'a', proxies: ['x-api'] }],
+    );
+    expect(viaAnnotation.bySpace[0].proxies).toEqual([
+      { name: 'x-api', source: 'annotation' },
     ]);
   });
 
@@ -288,7 +318,11 @@ describe('resolveSpaces: precedence inside spaces.json', () => {
     expect(byId(result)).toEqual({ a: [] });
     expect(result.unassigned).toEqual(['y-api']);
     expect(result.warnings).toEqual([
-      { code: 'pattern-matches-nothing', space: 'a', pattern: 'x-*' },
+      {
+        code: 'pattern-matches-nothing',
+        space: 'a',
+        path: '/spaces/0/proxyPatterns/0',
+      },
     ]);
   });
 
@@ -339,7 +373,7 @@ describe('resolveSpaces: catalog annotations (ADR 0005, second source)', () => {
     expect(result.bySpace.find(s => s.id === 'platform')).toEqual({
       id: 'platform',
       declared: false,
-      proxies: ['n-api'],
+      proxies: [{ name: 'n-api', source: 'annotation' }],
     });
   });
 
@@ -364,7 +398,7 @@ describe('resolveSpaces: catalog annotations (ADR 0005, second source)', () => {
       },
     ]);
     expect(result.unassigned).toEqual([]);
-    expect(result.bySpace.flatMap(s => s.proxies)).not.toContain('n-api');
+    expect(placed(result)).not.toContain('n-api');
   });
 
   it('a conflict in spaces.json is not overridden by an annotation', () => {
@@ -412,7 +446,38 @@ describe('resolveSpaces: determinism', () => {
       reversed(PROXIES),
       reversed(annotations).map(a => ({ ...a, proxies: reversed(a.proxies) })),
     );
-    expect(JSON.stringify(result)).toBe(JSON.stringify(baseline));
+    const { warnings, ...rest } = result;
+    const { warnings: baselineWarnings, ...baselineRest } = baseline;
+    expect(JSON.stringify(rest)).toBe(JSON.stringify(baselineRest));
+    // a warning points into the document (`path`), so only the pointers follow the order of the input
+    expect(warnings.map(w => [w.code, w.space])).toEqual(
+      baselineWarnings.map(w => [w.code, w.space]),
+    );
+  });
+
+  it('breaks ties between ids that differ only in case on the raw value, then on the source', () => {
+    const claims = [
+      { space: 'Zed', source: 'annotation' as const },
+      { space: 'zed', source: 'annotation' as const },
+      { space: 'ZED', source: 'name' as const },
+      { space: 'zed', source: 'name' as const },
+      { space: 'other', source: 'pattern' as const },
+    ];
+    const run = (list: typeof claims) =>
+      resolveSpaceLayers(
+        ['p-api'],
+        [{ id: 'name', claims: new Map([['p-api', list]]) }],
+        [],
+      ).conflicts[0].claims;
+    const forward = run(claims);
+    expect(forward).toEqual([
+      { space: 'other', source: 'pattern' },
+      { space: 'ZED', source: 'name' },
+      { space: 'Zed', source: 'annotation' },
+      { space: 'zed', source: 'annotation' },
+      { space: 'zed', source: 'name' },
+    ]);
+    expect(run([...claims].reverse())).toEqual(forward);
   });
 
   it('is serialisable and does not modify its inputs', () => {
@@ -444,7 +509,7 @@ describe('resolveSpaces: bad patterns', () => {
 
 describe('resolveSpaceLayers: a further source is one more layer', () => {
   const layer = (
-    id: string,
+    id: SpaceClaimLayer['id'],
     claims: Record<string, string[]>,
   ): SpaceClaimLayer => ({
     id,
@@ -460,14 +525,22 @@ describe('resolveSpaceLayers: a further source is one more layer', () => {
     const result = resolveSpaceLayers(
       ['a-api', 'b-api', 'c-api'],
       [
-        layer('top', { 'a-api': ['one'] }),
-        layer('native', { 'a-api': ['two'], 'b-api': ['two'] }),
+        layer('name', { 'a-api': ['one'] }),
+        layer('annotation', { 'a-api': ['two'], 'b-api': ['two'] }),
       ],
       [],
     );
     expect(result.bySpace).toEqual([
-      { id: 'one', declared: false, proxies: ['a-api'] },
-      { id: 'two', declared: false, proxies: ['b-api'] },
+      {
+        id: 'one',
+        declared: false,
+        proxies: [{ name: 'a-api', source: 'name' }],
+      },
+      {
+        id: 'two',
+        declared: false,
+        proxies: [{ name: 'b-api', source: 'annotation' }],
+      },
     ]);
     expect(result.unassigned).toEqual(['c-api']);
     expect(result.conflicts).toEqual([]);
@@ -477,16 +550,16 @@ describe('resolveSpaceLayers: a further source is one more layer', () => {
     const result = resolveSpaceLayers(
       ['a-api'],
       [
-        layer('top', { 'a-api': ['one', 'two'] }),
-        layer('low', { 'a-api': ['three'] }),
+        layer('name', { 'a-api': ['one', 'two'] }),
+        layer('annotation', { 'a-api': ['three'] }),
       ],
       [],
     );
     expect(result.conflicts).toHaveLength(1);
     expect(result.conflicts[0]).toMatchObject({
-      layer: 'top',
+      layer: 'name',
       spaces: ['one', 'two'],
     });
-    expect(result.bySpace.flatMap(s => s.proxies)).toEqual([]);
+    expect(result.bySpace.flatMap(s => s.proxies.map(p => p.name))).toEqual([]);
   });
 });

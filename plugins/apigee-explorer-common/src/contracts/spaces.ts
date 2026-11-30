@@ -6,12 +6,20 @@ import {
   text,
 } from './fields';
 import { reportDuplicates } from './duplicates';
-import { compileSpacePattern } from './spacePatterns';
+import { NAME_PATTERN_MAX_LENGTH, namePatternRegex } from './namePattern';
 import {
   ContractParseResult,
   ContractReadOptions,
   readContractDocument,
 } from './read';
+
+/**
+ * The syntax of `proxyPatterns` as the regular expression of the JSON Schema: the shared name-pattern syntax without
+ * the bare `*` (a Space cannot claim every proxy).
+ *
+ * @public
+ */
+export const SPACE_PATTERN_REGEX = namePatternRegex();
 
 const spaceProxySchema = z.strictObject({
   name: text(
@@ -50,9 +58,19 @@ const spaceSchema = z.strictObject({
     .optional(),
   proxyPatterns: z
     .array(
-      text(
-        'Pattern matched against the whole proxy name, case-sensitive. `*` matches any run of characters, including none; every other character is literal, and a pattern without `*` is an exact name. Refused: an empty pattern, spaces, `? [ ] { } ( ) ! \\ | ^ $ +`, `**`, a pattern with no literal character, more than 4 wildcards or more than 128 characters.',
-      ),
+      z
+        .string()
+        .meta({
+          description:
+            'Pattern matched against the whole proxy name, case-sensitive. `*` matches any run of characters, including none; every other character is literal, and a pattern without `*` is an exact name. Allowed: visible ASCII characters only (a restriction of this plugin) except `? [ ] { } ( ) ! \\ | ^ $ +`; at most 4 `*`, never two in a row, and at least one other character; at most 128 characters.',
+        })
+        .max(NAME_PATTERN_MAX_LENGTH, {
+          error: `must be at most ${NAME_PATTERN_MAX_LENGTH} characters`,
+        })
+        .regex(SPACE_PATTERN_REGEX, {
+          error:
+            'is not a valid proxy pattern: visible ASCII only, no ? [ ] { } ( ) ! \\ | ^ $ +, `*` is the only wildcard (at most 4, never two in a row, not alone)',
+        }),
     )
     .meta({
       description:
@@ -87,28 +105,11 @@ export const spacesSchema = z
     reportDuplicates(ctx, doc.spaces, ['spaces'], 'id', 'Space id', id =>
       id.toLowerCase(),
     );
-    // Syntax of `proxyPatterns` (ADR 0005, amendment of 2026-11-30): rejected here, at its own path, so that a bad
-    // pattern fails in the adopter's CI and never reaches the resolver. Defensive on shapes, as above.
-    if (!Array.isArray(doc.spaces)) return;
-    doc.spaces.forEach((space, spaceIndex) => {
-      if (!Array.isArray(space?.proxyPatterns)) return;
-      space.proxyPatterns.forEach((pattern, patternIndex) => {
-        if (typeof pattern !== 'string' || pattern === '') return; // reported by the structural checks
-        const result = compileSpacePattern(pattern);
-        if (!result.ok) {
-          ctx.addIssue({
-            code: 'custom',
-            path: ['spaces', spaceIndex, 'proxyPatterns', patternIndex],
-            message: result.message,
-          });
-        }
-      });
-    });
   })
   .meta({
     title: 'Apigee Explorer spaces',
     description:
-      'The Spaces file of the Apigee Explorer plugin: which API proxies belong to which Space (domain or team), and who owns it. Unknown properties are rejected, so that a typo fails in your CI. Not expressible in JSON Schema, enforced by the reader and the validation CLI: Space ids are unique in the document, compared case-insensitively; each proxy pattern follows the syntax described on `proxyPatterns`. A proxy named in two Spaces is not an error here: the resolver reports a conflict.',
+      'The Spaces file of the Apigee Explorer plugin: which API proxies belong to which Space (domain or team), and who owns it. Unknown properties are rejected, so that a typo fails in your CI. Not expressible in JSON Schema, enforced by the reader and the validation CLI: Space ids are unique in the document, compared case-insensitively. A proxy named in two Spaces is not an error here: the resolver reports a conflict.',
   });
 
 /**

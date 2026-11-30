@@ -145,17 +145,27 @@ Facts (read 2026-11-28):
    configured is not rendered. Templates must be `https:` and may use placeholders only in the path and query.
 6. The UI always says "Space" for the product concept and "Apigee Space" for the native one.
 7. **Syntax of `proxyPatterns`** (amended 2026-11-30, LOT-009, issue #16; ADR 0002 left it to the resolver). The
-   simplest option that covers "the proxies of a team, by name prefix or suffix":
+   simplest option that covers "the proxies of a team, by name prefix or suffix". **The syntax is shared with the
+   exclusion patterns of the drift engine** (ADR 0004, ADR 0007): one syntax for the adopter to learn, one
+   implementation (`compileNamePattern` and `matchesNamePattern` of `-common`), which the drift lot reuses.
    - `*` matches any run of characters, including none; **every other character is literal**; matching is exact,
-     case-sensitive and on the whole proxy name; a pattern without `*` is an exact name.
-   - Rejected at parse (`parseSpaces`, with the JSON pointer of the pattern, never quoting it): an empty pattern;
-     whitespace or control characters; `? [ ] { } ( ) ! \ | ^ $ +` (they mean something in other glob or regular
-     expression dialects, so accepting them as literals would be ambiguous for the reader of the file); `**` (adjacent
-     wildcards); a pattern with no literal character (a bare `*` would claim every proxy, and two such Spaces would
-     conflict on all of them); more than 4 wildcards; more than 128 characters.
-   - **Linear time, no ReDoS**: no regular expression is built from a pattern. The literal pieces between wildcards
-     are looked up in order, leftmost first, which is complete for this grammar; there is no backtracking, and with
-     the two bounds above the work is at most the length of the name times 128.
+     case-sensitive and on the whole name; a pattern without `*` is an exact name.
+   - **Visible ASCII only**: a restriction of this plugin, not a documented Apigee rule (no Apigee character set has
+     been verified). Excluded: whitespace, control and Unicode format characters (such as U+200B, invisible in a
+     review), and `? [ ] { } ( ) ! \ | ^ $ +` (they mean something in other glob or regular expression dialects, so
+     accepting them as literals would be ambiguous for the reader of the file).
+   - Also refused: an empty pattern; `**` (adjacent wildcards); more than 4 wildcards; more than 128 characters; a
+     pattern with no literal character. A bare `*` claims every name: a Space refuses it (two such Spaces would
+     conflict on every proxy); a caller may accept it explicitly (`allowMatchAll`; the drift exclusions do, only with
+     their own acknowledgement flag, ADR 0004).
+   - **Expressed in the JSON Schema** (`maxLength: 128` and one `pattern`), so that any validator in the adopter's CI
+     refuses a bad pattern, and by the reader (`parseSpaces`) with the JSON pointer of the pattern, never quoting it.
+     The regular expression of the schema and the code are built from the same constants; a test checks that they
+     agree. Nothing of this syntax remains outside the schema.
+   - **Linear time, no ReDoS**: no regular expression is built from a pattern to match names (the one of the schema
+     only validates the pattern). The literal pieces between wildcards are looked up in order, leftmost first, which
+     is complete for this grammar; there is no backtracking, and with the two bounds above the work is at most the
+     length of the name times 128.
    - Options not taken: `?` and character classes (more to specify and to document, no need identified in the first
      measurements); `**` as a separate wildcard (nothing for it to do beside `*`, a name is one string); regular
      expressions (ReDoS, and an escape syntax for adopters); case-insensitive matching (proxy names are matched
@@ -164,12 +174,15 @@ Facts (read 2026-11-28):
    - A tightening of the contract, not a loosening: a `spaces.json` that held a pattern with one of the rejected
      characters, valid before this amendment, is now refused; the contract had left the syntax open, and the plugin
      is pre-alpha.
-   - Resolver output (LOT-009): `{ bySpace, unassigned, conflicts, warnings }`, every list sorted and independent of
-     the order of the inputs; `bySpace` is a list of `{ id, declared, proxies }` (a Space known only from annotations
-     has `declared: false`); a pattern that matches no proxy is a warning, not an error. Sources are **layers** of
-     claims, the first layer with a claim on a proxy decides and a conflict inside it stops the fall-through: names of
-     `spaces.json`, its patterns, annotations; the optional native source (§1, LOT-040) is one more layer, its rank
-     set by that lot.
+   - Resolver output (LOT-009): `{ bySpace, unassigned, conflicts, warnings }`, sorted and independent of the order
+     of the inputs, except that a warning carries the JSON pointer of its pattern. `bySpace` is a list of
+     `{ id, declared, proxies }` (a Space known only from annotations has `declared: false`), and each proxy is
+     `{ name, source }` with `source` one of `name`, `pattern`, `annotation` (LOT-040 adds `native`), so that the UI
+     can say why a proxy is in a Space. A pattern that matches no proxy is a warning (code and pointer, not the
+     pattern), not an error. Ties between ids that differ only in case are broken on the raw spelling, then on the
+     source. Sources are **layers** of claims, the first layer with a claim on a proxy decides and a conflict inside
+     it stops the fall-through: names of `spaces.json`, its patterns, annotations; the optional native source (§1,
+     LOT-040) is one more layer, its rank set by that lot.
 
 ## Consequences
 
