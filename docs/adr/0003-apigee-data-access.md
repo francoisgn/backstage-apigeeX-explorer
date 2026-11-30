@@ -427,8 +427,12 @@ request when the answer omits them.
   add either); a missing required field or a wrong type is an `ApigeeResponseError` with the JSON path.
 - An environment named by the configuration that the organisation does not have is reported in the result and left out
   of the snapshot; the others are collected. A proxy revision or proxy key value map list that answers 404 after the
-  proxy was listed is skipped with a warning (`resource-vanished`). Any other error ends the run, with no further
-  request started.
+  proxy was listed, or a target server or flow hook that answers 404 after its list named it, is skipped with a
+  warning (`resource-vanished`); only the per-environment list calls can report an environment as not found. A 403 on
+  the revision or key value map names of a proxy that `apis.list` omitted skips that proxy with a warning
+  (`proxy-unreadable`) and keeps the snapshot `partial`: this is a choice made without live verification (whether such
+  a proxy can be read at all is open, #77 and LOT-027); a 403 anywhere else ends the run. Any other error ends the run,
+  with no further request started.
 - Coverage (decision 9): the snapshot is `partial` when a deployment, or a proxy name given by the caller from
   another source (`spaces.json`, the desired state), is absent from `apis.list`; `unlisted` lists the names and the
   warning `inventory-partial` names the organisation-level grant (`docs/iam-permissions.md`). The revision metadata and

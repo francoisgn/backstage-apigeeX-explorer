@@ -398,6 +398,125 @@ describe('degraded and failing runs', () => {
     expect(error.message).toContain('organization "no-such-org"');
   });
 
+  it.each([
+    ['a target server', 'environments/env-dev/targetservers/orders-backend'],
+    ['a flow hook', 'environments/env-dev/flowhooks/PreProxyFlowHook'],
+  ])(
+    'a 404 on %s does not make the environment missing: it is a vanished-resource warning',
+    async (_what, tail) => {
+      const fixtures = fixtureTransport({
+        respond: (_r, key) =>
+          key === `/v1/organizations/${ORG}/${tail}`
+            ? json(404, {})
+            : undefined,
+      });
+      const result = await makeClient(fixtures).collectInventory(ORG, ENVS);
+      expect(result.environmentErrors).toEqual([]);
+      expect(result.snapshot.environments.map(e => e.environment)).toEqual(
+        ENVS,
+      );
+      const vanished = result.warnings.filter(
+        w => w.code === 'resource-vanished',
+      );
+      expect(vanished).toHaveLength(1);
+      expect(vanished[0].message).toContain(tail.split('/').pop() as string);
+      // everything else of env-dev is still collected
+      const dev = result.snapshot.environments[0];
+      expect(dev.targetServers.length + dev.flowHooks.length).toBe(
+        expectedSnapshot.environments[0].targetServers.length +
+          expectedSnapshot.environments[0].flowHooks.length -
+          1,
+      );
+    },
+  );
+
+  it('a 404 on an environment list call still makes the environment missing', async () => {
+    const fixtures = fixtureTransport({
+      respond: (_r, key) =>
+        key === `/v1/organizations/${ORG}/environments/env-dev/flowhooks`
+          ? json(404, {})
+          : undefined,
+    });
+    const result = await makeClient(fixtures).collectInventory(ORG, ENVS);
+    expect(result.environmentErrors.map(e => e.environment)).toEqual([
+      'env-dev',
+    ]);
+  });
+
+  it('counts a proxy deployed only in a non-configured environment that apis.list omitted', async () => {
+    // inventory-api is deployed in env-dev and env-test only; the configuration asks for env-prod
+    const fixtures = fixtureTransport({ variant: 'partial-inventory' });
+    const result = await makeClient(fixtures).collectInventory(ORG, [
+      'env-prod',
+    ]);
+    expect(result.snapshot.unlisted).toEqual(['inventory-api']);
+    expect(result.snapshot.coverage).toBe('partial');
+    const warning = result.warnings.find(w => w.code === 'inventory-partial');
+    expect(warning?.message).toContain('inventory-api');
+    expect(warning?.message).toContain('docs/iam-permissions.md');
+    // it is not read: nothing configured deploys it
+    expect(
+      fixtures.requests.some(r => r.url.includes('/apis/inventory-api/')),
+    ).toBe(false);
+  });
+
+  describe('a 403 on a per-proxy read (unverified: #77, LOT-027)', () => {
+    const forbid = (tail: string) =>
+      fixtureTransport({
+        variant: 'partial-inventory',
+        respond: (_r, key) =>
+          key === `/v1/organizations/${ORG}/apis/${tail}`
+            ? json(403, { error: { status: 'PERMISSION_DENIED' } })
+            : undefined,
+      });
+
+    it.each(['inventory-api/revisions/2', 'inventory-api/keyvaluemaps'])(
+      'for a proxy apis.list omitted (%s) skips the proxy with a warning and keeps coverage partial',
+      async tail => {
+        const result = await makeClient(forbid(tail)).collectInventory(
+          ORG,
+          ENVS,
+        );
+        expect(result.snapshot.coverage).toBe('partial');
+        expect(result.snapshot.unlisted).toEqual(['inventory-api']);
+        const unreadable = result.warnings.filter(
+          w => w.code === 'proxy-unreadable',
+        );
+        expect(unreadable).toHaveLength(1);
+        expect(unreadable[0].message).toContain('inventory-api');
+        expect(unreadable[0].message).toContain('docs/iam-permissions.md');
+      },
+    );
+
+    it('for a proxy apis.list returned stays fatal', async () => {
+      const fixtures = fixtureTransport({
+        respond: (_r, key) =>
+          key === `/v1/organizations/${ORG}/apis/orders-api/revisions/7`
+            ? json(403, {})
+            : undefined,
+      });
+      const error: any = await makeClient(fixtures)
+        .collectInventory(ORG, ENVS)
+        .catch((e): any => e);
+      expect(error).toBeInstanceOf(ApigeeAuthError);
+    });
+
+    it('anywhere else stays fatal (a target server of an environment)', async () => {
+      const fixtures = fixtureTransport({
+        variant: 'partial-inventory',
+        respond: (_r, key) =>
+          key ===
+          `/v1/organizations/${ORG}/environments/env-dev/targetservers/orders-backend`
+            ? json(403, {})
+            : undefined,
+      });
+      const error: any = await makeClient(fixtures)
+        .collectInventory(ORG, ENVS)
+        .catch((e): any => e);
+      expect(error).toBeInstanceOf(ApigeeAuthError);
+    });
+  });
+
   it('skips a proxy revision or a proxy KVM list that vanished during the run, with a warning', async () => {
     const fixtures = fixtureTransport({
       respond: (_r, key) =>

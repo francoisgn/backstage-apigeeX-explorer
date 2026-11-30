@@ -31,7 +31,8 @@ export interface DeploymentsListing {
 export type InventoryWarningCode =
   | 'inventory-partial'
   | 'deployments-truncated'
-  | 'resource-vanished';
+  | 'resource-vanished'
+  | 'proxy-unreadable';
 
 export interface InventoryWarning {
   code: InventoryWarningCode;

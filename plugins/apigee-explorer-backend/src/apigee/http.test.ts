@@ -180,6 +180,23 @@ describe('ApigeeHttp', () => {
       );
     });
 
+    it('removes a bare token (no Bearer prefix) from a network error and from the logs', async () => {
+      const { transport } = scripted(
+        new Error(`socket closed, request echoed ${TOKEN} back`),
+      );
+      const { http, logs } = makeHttp(transport);
+      const error: any = await http.getJson(apis).catch((e): any => e);
+      expect(error).toBeInstanceOf(ApigeeRequestError);
+      expect(error.networkMessage).toContain('[redacted]');
+      const everything = [
+        error.message,
+        error.stack,
+        JSON.stringify(error),
+        ...logs,
+      ].join('\n');
+      expect(everything).not.toContain(TOKEN);
+    });
+
     it.each([400, 409, 412])(
       'does not retry an HTTP %i answer',
       async status => {

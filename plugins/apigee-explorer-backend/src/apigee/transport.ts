@@ -12,6 +12,9 @@ export interface ApigeeTransportResponse {
   readonly body: string;
 }
 
+/** A request the transport refused on purpose (a redirect): retrying it cannot change the outcome. */
+export class TransportRefusedError extends Error {}
+
 /**
  * Sends one request. Injected, so that tests run on recorded fixtures with no network. It rejects on a network error
  * or when the signal aborts; it never rejects on an HTTP status.
@@ -27,11 +30,22 @@ export type ApigeeTransport = (
  * (the largest, `apis.list`, grows with the number of proxies; its size was not measured, ADR 0003).
  */
 export const fetchTransport: ApigeeTransport = async request => {
-  const response = await fetch(request.url, {
-    method: request.method,
-    headers: { ...request.headers },
-    signal: request.signal,
-    redirect: 'error',
-  });
+  let response: Response;
+  try {
+    response = await fetch(request.url, {
+      method: request.method,
+      headers: { ...request.headers },
+      signal: request.signal,
+      redirect: 'error',
+    });
+  } catch (error) {
+    // `fetch` rejects with a `TypeError: fetch failed` whose cause names the redirect: another attempt would be
+    // redirected again, so it is told apart from a network error.
+    const cause = (error as { cause?: { message?: unknown } } | null)?.cause;
+    if (typeof cause?.message === 'string' && /redirect/i.test(cause.message)) {
+      throw new TransportRefusedError('a redirect was refused');
+    }
+    throw error;
+  }
   return { status: response.status, body: await response.text() };
 };

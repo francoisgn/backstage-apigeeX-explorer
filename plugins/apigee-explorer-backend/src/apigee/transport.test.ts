@@ -1,5 +1,9 @@
 import http from 'node:http';
 import type { AddressInfo } from 'node:net';
+import { ApigeeRequestError } from './errors';
+import { ApigeeHttp } from './http';
+import { RateLimiter } from './rateLimiter';
+import { apigeeRequest } from './requests';
 import { fetchTransport } from './transport';
 
 // The default transport against two servers on the loopback interface of this machine: nothing leaves it.
@@ -82,6 +86,41 @@ describe('fetchTransport', () => {
           signal: new AbortController().signal,
         }),
       ).rejects.toBeDefined();
+      expect(elsewhere.seen).toEqual([]);
+    } finally {
+      await close(stub.server);
+      await close(elsewhere.server);
+    }
+  });
+
+  it('through the HTTP layer, a refused redirect is one attempt and a typed error, not three retries', async () => {
+    const elsewhere = await listen((_req, res) => res.end('{}'));
+    const stub = await listen((_req, res) => {
+      res.statusCode = 302;
+      res.setHeader('location', `${elsewhere.url}/stolen`);
+      res.end();
+    });
+    try {
+      const clock = { now: () => Date.now(), sleep: async () => undefined };
+      const layer = new ApigeeHttp({
+        baseUrl: stub.url,
+        transport: fetchTransport, // the real one: the rejection is the one `fetch` raises
+        tokenProvider: async () => 'tok',
+        limiter: new RateLimiter(1000, clock),
+        clock,
+        random: () => 0,
+        requestTimeoutMs: 5_000,
+        maxAttempts: 3,
+        backoffBaseMs: 1,
+        backoffMaxMs: 1,
+      });
+      const error: any = await layer
+        .getJson(apigeeRequest.environmentsList('my-org'))
+        .catch((e): any => e);
+      expect(error).toBeInstanceOf(ApigeeRequestError);
+      expect(error.attempts).toBe(1);
+      expect(error.message).toMatch(/redirect/i);
+      expect(stub.seen).toHaveLength(1);
       expect(elsewhere.seen).toEqual([]);
     } finally {
       await close(stub.server);

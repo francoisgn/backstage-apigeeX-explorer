@@ -7,7 +7,11 @@ import {
   RawOrganization,
   RawTargetServer,
 } from 'backstage-plugin-apigee-explorer-common';
-import { ApigeeNotFoundError, ApigeeTimeoutError } from './errors';
+import {
+  ApigeeAuthError,
+  ApigeeNotFoundError,
+  ApigeeTimeoutError,
+} from './errors';
 import type { RequestContext } from './http';
 import { Pool } from './pool';
 import type { Reads } from './reads';
@@ -71,6 +75,10 @@ export async function collectInventory(
   const pool = new Pool(deps.concurrency);
   const warnings: InventoryWarning[] = [];
   const envErrors = new Map<string, ApigeeNotFoundError>();
+  /** What a 404 removed from the run, in no particular order until assembly. */
+  const vanished: string[] = [];
+  /** Proxies `apis.list` omitted and whose per-proxy reads were refused (403). */
+  const unreadable = new Set<string>();
 
   /** Runs a read in the pool; an environment that is not found is recorded and gives `undefined`. */
   const inEnvironment = <T>(
@@ -83,6 +91,23 @@ export async function collectInventory(
       } catch (error) {
         if (error instanceof ApigeeNotFoundError && error.environment === env) {
           if (!envErrors.has(env)) envErrors.set(env, error);
+          return undefined;
+        }
+        throw error;
+      }
+    });
+
+  /** Runs a read of one named item of an environment; a 404 on the item is a vanished resource. */
+  const inEnvironmentItem = <T>(
+    what: string,
+    read: () => Promise<T>,
+  ): Promise<T | undefined> =>
+    pool.run(async () => {
+      try {
+        return await read();
+      } catch (error) {
+        if (error instanceof ApigeeNotFoundError) {
+          vanished.push(what);
           return undefined;
         }
         throw error;
@@ -113,6 +138,11 @@ export async function collectInventory(
 
     let proxyDeployments: Deployments;
     let flowDeployments: Deployments;
+    // Names of every deployment of the organisation, configured environment or not: a proxy deployed anywhere
+    // and absent from `apis.list` shows that the inventory is incomplete (ADR 0003 section 9).
+    let deployedAnywhere: string[] = (
+      proxyListing.response.deployments ?? []
+    ).map(d => d.apiProxy as string);
     if (!proxyListing.unfollowedPageToken && !flowListing.unfollowedPageToken) {
       const configuredOnly = (list: Deployments) =>
         list.filter(d => configured.has(d.environment as string));
@@ -157,6 +187,9 @@ export async function collectInventory(
       }
     }
 
+    if (proxyListing.unfollowedPageToken || flowListing.unfollowedPageToken) {
+      deployedAnywhere = proxyDeployments.map(d => d.apiProxy as string);
+    }
     // The proxies that can be read: those `apis.list` returned, then those only a deployment names.
     const listed = (apisList.proxies ?? []).map(p => p.name);
     const listedSet = new Set(listed);
@@ -197,6 +230,10 @@ export async function collectInventory(
                     vanished: `revision ${revision} of API proxy "${proxy}"`,
                   };
                 }
+                // Unverified (#77, LOT-027): whether a proxy that `apis.list` omitted can be read at all.
+                if (error instanceof ApigeeAuthError && !listedSet.has(proxy)) {
+                  return { unreadable: proxy };
+                }
                 throw error;
               }
             }),
@@ -213,6 +250,9 @@ export async function collectInventory(
                   error.proxy === proxy
                 ) {
                   return { vanished: `key value maps of API proxy "${proxy}"` };
+                }
+                if (error instanceof ApigeeAuthError && !listedSet.has(proxy)) {
+                  return { unreadable: proxy };
                 }
                 throw error;
               }
@@ -242,15 +282,17 @@ export async function collectInventory(
         .map(async e => {
           const targetServers = await Promise.all(
             (e.targetServerNames ?? []).map(name =>
-              inEnvironment(e.env, () =>
-                reads.targetServer(organization, e.env, name, ctx),
+              inEnvironmentItem(
+                `target server "${name}" of environment "${e.env}"`,
+                () => reads.targetServer(organization, e.env, name, ctx),
               ),
             ),
           );
           const flowHooks = await Promise.all(
             (e.hookPoints ?? []).map(point =>
-              inEnvironment(e.env, () =>
-                reads.flowHook(organization, e.env, point, ctx),
+              inEnvironmentItem(
+                `flow hook ${point} of environment "${e.env}"`,
+                () => reads.flowHook(organization, e.env, point, ctx),
               ),
             ),
           );
@@ -260,12 +302,28 @@ export async function collectInventory(
 
     // Assembly, in the order of the lists above: the result does not depend on which read finished first.
     for (const result of [...revisionResults, ...proxyKvmResults]) {
-      if (result && !Array.isArray(result) && 'vanished' in result) {
-        warnings.push({
-          code: 'resource-vanished',
-          message: `The ${result.vanished} was listed and then answered 404: it is left out of this snapshot`,
-        });
+      const skipped = result as { vanished?: string };
+      if (!Array.isArray(result) && skipped.vanished) {
+        vanished.push(skipped.vanished);
       }
+    }
+    for (const what of vanished.sort()) {
+      warnings.push({
+        code: 'resource-vanished',
+        message: `The ${what} was listed and then answered 404: it is left out of this snapshot`,
+      });
+    }
+    for (const result of [...revisionResults, ...proxyKvmResults]) {
+      const skipped = result as { unreadable?: string };
+      if (!Array.isArray(result) && skipped.unreadable) {
+        unreadable.add(skipped.unreadable);
+      }
+    }
+    for (const proxy of [...unreadable].sort()) {
+      warnings.push({
+        code: 'proxy-unreadable',
+        message: `API proxy "${proxy}" is not returned by apis.list and the identity was refused (403) on its revision or key value maps: it is left out of this snapshot. Grant the plugin's read-only role at organization or project level, never per Space (docs/iam-permissions.md).`,
+      });
     }
     const proxyKeyValueMaps: Record<string, string[]> = {};
     known.forEach((proxy, i) => {
@@ -280,7 +338,8 @@ export async function collectInventory(
       deploymentsList: { deployments: proxyDeployments },
       sharedFlowDeploymentsList: { deployments: flowDeployments },
       revisions: revisionResults.filter(
-        (r): r is RawApiProxyRevision => !('vanished' in r),
+        (r): r is RawApiProxyRevision =>
+          !('vanished' in r) && !('unreadable' in r),
       ),
       organizationKeyValueMaps,
       proxyKeyValueMaps,
@@ -300,6 +359,7 @@ export async function collectInventory(
     const base = normalizeSnapshot(raw, startedAt.toISOString());
     const unlisted = unique([
       ...base.unlisted,
+      ...deployedAnywhere.filter(n => !listedSet.has(n)),
       ...(options.alsoNamedProxies ?? []).filter(n => !listedSet.has(n)),
     ]).sort();
     const snapshot: ObservedSnapshot = {

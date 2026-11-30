@@ -8,7 +8,7 @@ import {
 } from './errors';
 import type { Clock, RateLimiter } from './rateLimiter';
 import { ApigeeRequest, assertReadOnly, permissionOf } from './requests';
-import type { ApigeeTransport } from './transport';
+import { ApigeeTransport, TransportRefusedError } from './transport';
 
 /** What the client logs through: structurally a Backstage `LoggerService`, narrowed to what is used. */
 export interface ApigeeLogger {
@@ -44,6 +44,8 @@ interface Failure {
   apiStatus?: string;
   network?: string;
   timedOut?: boolean;
+  /** The transport refused the request on purpose; not retried. */
+  refused?: string;
 }
 
 /** `error.status` of a Google API error body (a short upper-case code); anything else is ignored. */
@@ -139,6 +141,16 @@ export class ApigeeHttp {
         failure = outcome.failure;
       }
 
+      if (failure.refused !== undefined) {
+        throw new ApigeeRequestError(
+          request.method,
+          attempt,
+          undefined,
+          undefined,
+          failure.refused,
+        );
+      }
+
       if (attempt < options.maxAttempts) {
         const ceiling = Math.min(
           options.backoffMaxMs,
@@ -206,6 +218,9 @@ export class ApigeeHttp {
     } catch (error) {
       if (signal?.aborted) throw signal.reason;
       if (timedOut) return { failure: { timedOut: true } };
+      if (error instanceof TransportRefusedError) {
+        return { failure: { refused: error.message } };
+      }
       return {
         failure: {
           network: redact(
