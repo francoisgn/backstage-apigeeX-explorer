@@ -1,0 +1,15 @@
+{
+  "name": "promotions-api",
+  "revision": "4",
+  "displayName": "promotions-api",
+  "createdAt": "1793620800000",
+  "lastModifiedAt": "1793620800000",
+  "basepaths": [
+    "/promotions/v1"
+  ],
+  "policies": [
+    "verify-key",
+    "quota"
+  ],
+  "type": "Application"
+}

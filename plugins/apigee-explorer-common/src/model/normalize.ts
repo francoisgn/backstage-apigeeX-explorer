@@ -1,0 +1,167 @@
+import type {
+  RawApiProxyRevision,
+  RawApisList,
+  RawDeploymentsList,
+  RawFlowHook,
+  RawSharedFlowsList,
+  RawStats,
+  RawTargetServer,
+} from './rawSchemas';
+import type {
+  Deployment,
+  EnvironmentResources,
+  FlowHookPoint,
+  ObservedSnapshot,
+  ProxyInfo,
+  TargetServer,
+  TlsInfo,
+  UsageSeries,
+} from './types';
+
+/** The raw responses of one organisation, assembled by the caller (the fixture loader, later the collectors). */
+export interface RawOrganization {
+  /** The organisation id: it is in the request path, not in any response. */
+  organization: string;
+  apisList: RawApisList;
+  sharedFlowsList: RawSharedFlowsList;
+  /** `deployments.list` without `sharedFlows`: API proxy deployments. */
+  deploymentsList: RawDeploymentsList;
+  /** `deployments.list?sharedFlows=true`: shared flow deployments. */
+  sharedFlowDeploymentsList: RawDeploymentsList;
+  revisions: RawApiProxyRevision[];
+  organizationKeyValueMaps: string[];
+  proxyKeyValueMaps: Record<string, string[]>;
+  environments: Array<{
+    environment: string;
+    targetServers: RawTargetServer[];
+    flowHooks: RawFlowHook[];
+    keyValueMaps: string[];
+  }>;
+}
+
+const iso = (ms: string | number): string => new Date(Number(ms)).toISOString();
+
+function listed(p: NonNullable<RawApisList['proxies']>[number]): ProxyInfo {
+  const out: ProxyInfo = { name: p.name, revisions: p.revision ?? [] };
+  if (p.latestRevisionId !== undefined) out.latestRevisionId = p.latestRevisionId;
+  if (p.metaData?.createdAt !== undefined) out.createdAt = iso(p.metaData.createdAt);
+  if (p.metaData?.lastModifiedAt !== undefined) out.lastModifiedAt = iso(p.metaData.lastModifiedAt);
+  if (p.space !== undefined) out.space = p.space;
+  return out;
+}
+
+function tls(t: NonNullable<RawTargetServer['sSLInfo']>): TlsInfo {
+  const out: TlsInfo = {};
+  for (const k of [
+    'enabled',
+    'clientAuthEnabled',
+    'keyStore',
+    'keyAlias',
+    'trustStore',
+    'ignoreValidationErrors',
+    'protocols',
+    'ciphers',
+    'enforce',
+  ] as const) {
+    if (t[k] !== undefined) (out as Record<string, unknown>)[k] = t[k];
+  }
+  if (t.commonName) out.commonName = { ...t.commonName };
+  return out;
+}
+
+function targetServer(t: RawTargetServer): TargetServer {
+  const out: TargetServer = { name: t.name, host: t.host, port: t.port };
+  if (t.isEnabled !== undefined) out.enabled = t.isEnabled;
+  if (t.protocol !== undefined) out.protocol = t.protocol;
+  if (t.sSLInfo !== undefined) out.tls = tls(t.sSLInfo);
+  return out;
+}
+
+function deployments(raw: RawDeploymentsList, kind: Deployment['kind']): Deployment[] {
+  return (raw.deployments ?? []).map(d => ({
+    kind,
+    name: d.apiProxy ?? '',
+    environment: d.environment ?? '',
+    revision: d.revision ?? '',
+    deployStartTime: iso(d.deployStartTime ?? '0'),
+  }));
+}
+
+/**
+ * Normalises the raw responses of one organisation. A proxy named by a deployment but absent from `apis.list` makes the
+ * snapshot `partial` (ADR 0003 section 9). Pure: the instant is an argument.
+ */
+export function normalizeSnapshot(raw: RawOrganization, collectedAt: string): ObservedSnapshot {
+  const proxies = (raw.apisList.proxies ?? []).map(listed);
+  const known = new Set(proxies.map(p => p.name));
+  const proxyDeployments = deployments(raw.deploymentsList, 'proxy');
+  const unlisted = [...new Set(proxyDeployments.map(d => d.name).filter(n => !known.has(n)))].sort();
+  // A proxy that no deployment names but `apis.list` omits cannot be seen; only deployments reveal a gap.
+  const environments: EnvironmentResources[] = raw.environments.map(e => ({
+    environment: e.environment,
+    targetServers: e.targetServers.map(targetServer),
+    flowHooks: e.flowHooks.map(h => ({
+      hookPoint: h.flowHookPoint as FlowHookPoint,
+      ...(h.sharedFlow ? { sharedFlow: h.sharedFlow } : {}),
+    })),
+    keyValueMaps: e.keyValueMaps,
+  }));
+  return {
+    organization: raw.organization,
+    collectedAt,
+    coverage: unlisted.length ? 'partial' : 'complete',
+    unlisted,
+    proxies,
+    sharedFlows: (raw.sharedFlowsList.sharedFlows ?? []).map(listed),
+    deployments: [...proxyDeployments, ...deployments(raw.sharedFlowDeploymentsList, 'sharedFlow')],
+    revisionInfo: raw.revisions.map(r => ({
+      proxy: r.name ?? '',
+      revision: r.revision ?? '',
+      ...(r.basepaths ? { basepaths: r.basepaths } : {}),
+      ...(r.sharedFlows ? { sharedFlows: r.sharedFlows } : {}),
+      ...(r.targetServers ? { targetServers: r.targetServers } : {}),
+    })),
+    organizationKeyValueMaps: raw.organizationKeyValueMaps,
+    proxyKeyValueMaps: Object.entries(raw.proxyKeyValueMaps).flatMap(([proxy, names]) =>
+      names.map(name => ({ proxy, name })),
+    ),
+    environments,
+  };
+}
+
+const METRIC_FIELDS: Record<string, 'requests' | 'errors' | undefined> = {
+  'sum(message_count)': 'requests',
+  'sum(is_error)': 'errors',
+};
+
+/**
+ * Normalises one `stats` response (dimension `apiproxy`, `timeUnit=day`, `select=sum(message_count),sum(is_error)`)
+ * into one daily series per proxy, newest day first. Values arrive as strings ("39.0"); a day with no bucket is
+ * absent, never zero-filled.
+ */
+export function normalizeUsage(environment: string, stats: RawStats): UsageSeries[] {
+  const out: UsageSeries[] = [];
+  for (const env of stats.environments ?? []) {
+    if (env.name !== undefined && env.name !== environment) continue;
+    for (const dim of env.dimensions ?? []) {
+      const proxy = dim.individualNames?.[0] ?? dim.name ?? '';
+      const byDate = new Map<string, { requests: number; errors: number }>();
+      for (const m of dim.metrics ?? []) {
+        const field = METRIC_FIELDS[m.name ?? ''];
+        if (!field) continue;
+        for (const v of m.values ?? []) {
+          if (typeof v === 'string') continue;
+          const date = new Date(v.timestamp).toISOString().slice(0, 10);
+          const day = byDate.get(date) ?? { requests: 0, errors: 0 };
+          day[field] = Number(v.value);
+          byDate.set(date, day);
+        }
+      }
+      const days = [...byDate.entries()]
+        .sort(([a], [b]) => (a < b ? 1 : -1))
+        .map(([date, d]) => ({ date, ...d }));
+      if (days.length) out.push({ environment, proxy, days });
+    }
+  }
+  return out;
+}

@@ -1,0 +1,15 @@
+{
+  "name": "accounts-api",
+  "revision": "3",
+  "displayName": "accounts-api",
+  "createdAt": "1794139200000",
+  "lastModifiedAt": "1794139200000",
+  "basepaths": [
+    "/accounts/v1"
+  ],
+  "policies": [
+    "verify-key",
+    "quota"
+  ],
+  "type": "Application"
+}

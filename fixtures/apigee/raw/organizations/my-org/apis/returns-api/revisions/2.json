@@ -1,0 +1,15 @@
+{
+  "name": "returns-api",
+  "revision": "2",
+  "displayName": "returns-api",
+  "createdAt": "1793793600000",
+  "lastModifiedAt": "1793793600000",
+  "basepaths": [
+    "/returns/v1"
+  ],
+  "policies": [
+    "verify-key",
+    "quota"
+  ],
+  "type": "Application"
+}

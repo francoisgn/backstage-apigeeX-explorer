@@ -1,0 +1,5 @@
+{
+  "flowHookPoint": "PreProxyFlowHook",
+  "continueOnError": true,
+  "sharedFlow": "common-auth"
+}

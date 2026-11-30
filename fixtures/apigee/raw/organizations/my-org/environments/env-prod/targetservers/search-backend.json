@@ -1,0 +1,10 @@
+{
+  "name": "search-backend",
+  "host": "search-backend.prod.example",
+  "port": 443,
+  "isEnabled": true,
+  "protocol": "HTTP",
+  "sSLInfo": {
+    "enabled": true
+  }
+}

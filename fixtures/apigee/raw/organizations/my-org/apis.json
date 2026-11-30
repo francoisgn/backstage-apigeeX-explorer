@@ -1,0 +1,642 @@
+{
+  "proxies": [
+    {
+      "name": "orders-api",
+      "revision": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8"
+      ],
+      "latestRevisionId": "8",
+      "metaData": {
+        "createdAt": "1752840000000",
+        "lastModifiedAt": "1795608000000"
+      },
+      "readOnly": false,
+      "apiProxyType": "PROGRAMMABLE"
+    },
+    {
+      "name": "payments-api",
+      "revision": [
+        "1",
+        "2",
+        "3",
+        "4"
+      ],
+      "latestRevisionId": "4",
+      "metaData": {
+        "createdAt": "1752840000000",
+        "lastModifiedAt": "1795608000000"
+      },
+      "readOnly": false,
+      "apiProxyType": "PROGRAMMABLE"
+    },
+    {
+      "name": "inventory-api",
+      "revision": [
+        "1",
+        "2"
+      ],
+      "latestRevisionId": "2",
+      "metaData": {
+        "createdAt": "1752840000000",
+        "lastModifiedAt": "1795608000000"
+      },
+      "readOnly": false,
+      "apiProxyType": "PROGRAMMABLE"
+    },
+    {
+      "name": "shipping-api",
+      "revision": [
+        "1"
+      ],
+      "latestRevisionId": "1",
+      "metaData": {
+        "createdAt": "1752840000000",
+        "lastModifiedAt": "1795608000000"
+      },
+      "readOnly": false,
+      "apiProxyType": "PROGRAMMABLE"
+    },
+    {
+      "name": "legacy-orders-api",
+      "revision": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9",
+        "10",
+        "11",
+        "12"
+      ],
+      "latestRevisionId": "12",
+      "metaData": {
+        "createdAt": "1752840000000",
+        "lastModifiedAt": "1795608000000"
+      },
+      "readOnly": false,
+      "apiProxyType": "PROGRAMMABLE"
+    },
+    {
+      "name": "quarterly-reports-api",
+      "revision": [
+        "1",
+        "2",
+        "3"
+      ],
+      "latestRevisionId": "3",
+      "metaData": {
+        "createdAt": "1752840000000",
+        "lastModifiedAt": "1795608000000"
+      },
+      "readOnly": false,
+      "apiProxyType": "PROGRAMMABLE"
+    },
+    {
+      "name": "retired-reports-api",
+      "revision": [
+        "1",
+        "2"
+      ],
+      "latestRevisionId": "2",
+      "metaData": {
+        "createdAt": "1752840000000",
+        "lastModifiedAt": "1795608000000"
+      },
+      "readOnly": false,
+      "apiProxyType": "PROGRAMMABLE"
+    },
+    {
+      "name": "partner-sync-api",
+      "revision": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5"
+      ],
+      "latestRevisionId": "5",
+      "metaData": {
+        "createdAt": "1752840000000",
+        "lastModifiedAt": "1795608000000"
+      },
+      "readOnly": false,
+      "apiProxyType": "PROGRAMMABLE"
+    },
+    {
+      "name": "flaky-api",
+      "revision": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9"
+      ],
+      "latestRevisionId": "9",
+      "metaData": {
+        "createdAt": "1752840000000",
+        "lastModifiedAt": "1795608000000"
+      },
+      "readOnly": false,
+      "apiProxyType": "PROGRAMMABLE"
+    },
+    {
+      "name": "new-api",
+      "revision": [
+        "1"
+      ],
+      "latestRevisionId": "1",
+      "metaData": {
+        "createdAt": "1752840000000",
+        "lastModifiedAt": "1795608000000"
+      },
+      "readOnly": false,
+      "apiProxyType": "PROGRAMMABLE"
+    },
+    {
+      "name": "undeployed-api",
+      "revision": [
+        "1",
+        "2",
+        "3"
+      ],
+      "latestRevisionId": "3",
+      "metaData": {
+        "createdAt": "1752840000000",
+        "lastModifiedAt": "1795608000000"
+      },
+      "readOnly": false,
+      "apiProxyType": "PROGRAMMABLE"
+    },
+    {
+      "name": "sandbox-api",
+      "revision": [
+        "1"
+      ],
+      "latestRevisionId": "1",
+      "metaData": {
+        "createdAt": "1752840000000",
+        "lastModifiedAt": "1795608000000"
+      },
+      "readOnly": false,
+      "apiProxyType": "PROGRAMMABLE"
+    },
+    {
+      "name": "internal-tools-api",
+      "revision": [
+        "1",
+        "2",
+        "3"
+      ],
+      "latestRevisionId": "3",
+      "metaData": {
+        "createdAt": "1752840000000",
+        "lastModifiedAt": "1795608000000"
+      },
+      "readOnly": false,
+      "apiProxyType": "PROGRAMMABLE"
+    },
+    {
+      "name": "tracking-api",
+      "revision": [
+        "1",
+        "2"
+      ],
+      "latestRevisionId": "2",
+      "metaData": {
+        "createdAt": "1752840000000",
+        "lastModifiedAt": "1795608000000"
+      },
+      "readOnly": false,
+      "apiProxyType": "PROGRAMMABLE"
+    },
+    {
+      "name": "customers-api",
+      "revision": [
+        "1",
+        "2"
+      ],
+      "latestRevisionId": "2",
+      "metaData": {
+        "createdAt": "1752840000000",
+        "lastModifiedAt": "1795608000000"
+      },
+      "readOnly": false,
+      "apiProxyType": "PROGRAMMABLE"
+    },
+    {
+      "name": "accounts-api",
+      "revision": [
+        "1",
+        "2",
+        "3"
+      ],
+      "latestRevisionId": "3",
+      "metaData": {
+        "createdAt": "1752840000000",
+        "lastModifiedAt": "1795608000000"
+      },
+      "readOnly": false,
+      "apiProxyType": "PROGRAMMABLE"
+    },
+    {
+      "name": "billing-api",
+      "revision": [
+        "1",
+        "2",
+        "3",
+        "4"
+      ],
+      "latestRevisionId": "4",
+      "metaData": {
+        "createdAt": "1752840000000",
+        "lastModifiedAt": "1795608000000"
+      },
+      "readOnly": false,
+      "apiProxyType": "PROGRAMMABLE"
+    },
+    {
+      "name": "invoices-api",
+      "revision": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5"
+      ],
+      "latestRevisionId": "5",
+      "metaData": {
+        "createdAt": "1752840000000",
+        "lastModifiedAt": "1795608000000"
+      },
+      "readOnly": false,
+      "apiProxyType": "PROGRAMMABLE"
+    },
+    {
+      "name": "refunds-api",
+      "revision": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6"
+      ],
+      "latestRevisionId": "6",
+      "metaData": {
+        "createdAt": "1752840000000",
+        "lastModifiedAt": "1795608000000"
+      },
+      "readOnly": false,
+      "apiProxyType": "PROGRAMMABLE"
+    },
+    {
+      "name": "returns-api",
+      "revision": [
+        "1",
+        "2"
+      ],
+      "latestRevisionId": "2",
+      "metaData": {
+        "createdAt": "1752840000000",
+        "lastModifiedAt": "1795608000000"
+      },
+      "readOnly": false,
+      "apiProxyType": "PROGRAMMABLE"
+    },
+    {
+      "name": "pricing-api",
+      "revision": [
+        "1",
+        "2",
+        "3"
+      ],
+      "latestRevisionId": "3",
+      "metaData": {
+        "createdAt": "1752840000000",
+        "lastModifiedAt": "1795608000000"
+      },
+      "readOnly": false,
+      "apiProxyType": "PROGRAMMABLE"
+    },
+    {
+      "name": "promotions-api",
+      "revision": [
+        "1",
+        "2",
+        "3",
+        "4"
+      ],
+      "latestRevisionId": "4",
+      "metaData": {
+        "createdAt": "1752840000000",
+        "lastModifiedAt": "1795608000000"
+      },
+      "readOnly": false,
+      "apiProxyType": "PROGRAMMABLE"
+    },
+    {
+      "name": "search-api",
+      "revision": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5"
+      ],
+      "latestRevisionId": "5",
+      "metaData": {
+        "createdAt": "1752840000000",
+        "lastModifiedAt": "1795608000000"
+      },
+      "readOnly": false,
+      "apiProxyType": "PROGRAMMABLE"
+    },
+    {
+      "name": "reviews-api",
+      "revision": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6"
+      ],
+      "latestRevisionId": "6",
+      "metaData": {
+        "createdAt": "1752840000000",
+        "lastModifiedAt": "1795608000000"
+      },
+      "readOnly": false,
+      "apiProxyType": "PROGRAMMABLE"
+    },
+    {
+      "name": "notifications-api",
+      "revision": [
+        "1",
+        "2"
+      ],
+      "latestRevisionId": "2",
+      "metaData": {
+        "createdAt": "1752840000000",
+        "lastModifiedAt": "1795608000000"
+      },
+      "readOnly": false,
+      "apiProxyType": "PROGRAMMABLE"
+    },
+    {
+      "name": "identity-api",
+      "revision": [
+        "1",
+        "2",
+        "3"
+      ],
+      "latestRevisionId": "3",
+      "metaData": {
+        "createdAt": "1752840000000",
+        "lastModifiedAt": "1795608000000"
+      },
+      "readOnly": false,
+      "apiProxyType": "PROGRAMMABLE"
+    },
+    {
+      "name": "catalog-api",
+      "revision": [
+        "1",
+        "2",
+        "3",
+        "4"
+      ],
+      "latestRevisionId": "4",
+      "metaData": {
+        "createdAt": "1752840000000",
+        "lastModifiedAt": "1795608000000"
+      },
+      "readOnly": false,
+      "apiProxyType": "PROGRAMMABLE"
+    },
+    {
+      "name": "carts-api",
+      "revision": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5"
+      ],
+      "latestRevisionId": "5",
+      "metaData": {
+        "createdAt": "1752840000000",
+        "lastModifiedAt": "1795608000000"
+      },
+      "readOnly": false,
+      "apiProxyType": "PROGRAMMABLE"
+    },
+    {
+      "name": "checkout-api",
+      "revision": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6"
+      ],
+      "latestRevisionId": "6",
+      "metaData": {
+        "createdAt": "1752840000000",
+        "lastModifiedAt": "1795608000000"
+      },
+      "readOnly": false,
+      "apiProxyType": "PROGRAMMABLE"
+    },
+    {
+      "name": "coupons-api",
+      "revision": [
+        "1",
+        "2"
+      ],
+      "latestRevisionId": "2",
+      "metaData": {
+        "createdAt": "1752840000000",
+        "lastModifiedAt": "1795608000000"
+      },
+      "readOnly": false,
+      "apiProxyType": "PROGRAMMABLE"
+    },
+    {
+      "name": "loyalty-api",
+      "revision": [
+        "1",
+        "2",
+        "3"
+      ],
+      "latestRevisionId": "3",
+      "metaData": {
+        "createdAt": "1752840000000",
+        "lastModifiedAt": "1795608000000"
+      },
+      "readOnly": false,
+      "apiProxyType": "PROGRAMMABLE"
+    },
+    {
+      "name": "warehouse-api",
+      "revision": [
+        "1",
+        "2",
+        "3",
+        "4"
+      ],
+      "latestRevisionId": "4",
+      "metaData": {
+        "createdAt": "1752840000000",
+        "lastModifiedAt": "1795608000000"
+      },
+      "readOnly": false,
+      "apiProxyType": "PROGRAMMABLE"
+    },
+    {
+      "name": "suppliers-api",
+      "revision": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5"
+      ],
+      "latestRevisionId": "5",
+      "metaData": {
+        "createdAt": "1752840000000",
+        "lastModifiedAt": "1795608000000"
+      },
+      "readOnly": false,
+      "apiProxyType": "PROGRAMMABLE"
+    },
+    {
+      "name": "fulfilment-api",
+      "revision": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6"
+      ],
+      "latestRevisionId": "6",
+      "metaData": {
+        "createdAt": "1752840000000",
+        "lastModifiedAt": "1795608000000"
+      },
+      "readOnly": false,
+      "apiProxyType": "PROGRAMMABLE"
+    },
+    {
+      "name": "addresses-api",
+      "revision": [
+        "1",
+        "2"
+      ],
+      "latestRevisionId": "2",
+      "metaData": {
+        "createdAt": "1752840000000",
+        "lastModifiedAt": "1795608000000"
+      },
+      "readOnly": false,
+      "apiProxyType": "PROGRAMMABLE"
+    },
+    {
+      "name": "taxes-api",
+      "revision": [
+        "1",
+        "2",
+        "3"
+      ],
+      "latestRevisionId": "3",
+      "metaData": {
+        "createdAt": "1752840000000",
+        "lastModifiedAt": "1795608000000"
+      },
+      "readOnly": false,
+      "apiProxyType": "PROGRAMMABLE"
+    },
+    {
+      "name": "currencies-api",
+      "revision": [
+        "1",
+        "2",
+        "3",
+        "4"
+      ],
+      "latestRevisionId": "4",
+      "metaData": {
+        "createdAt": "1752840000000",
+        "lastModifiedAt": "1795608000000"
+      },
+      "readOnly": false,
+      "apiProxyType": "PROGRAMMABLE"
+    },
+    {
+      "name": "ratings-api",
+      "revision": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5"
+      ],
+      "latestRevisionId": "5",
+      "metaData": {
+        "createdAt": "1752840000000",
+        "lastModifiedAt": "1795608000000"
+      },
+      "readOnly": false,
+      "apiProxyType": "PROGRAMMABLE"
+    },
+    {
+      "name": "wishlists-api",
+      "revision": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6"
+      ],
+      "latestRevisionId": "6",
+      "metaData": {
+        "createdAt": "1752840000000",
+        "lastModifiedAt": "1795608000000"
+      },
+      "readOnly": false,
+      "apiProxyType": "PROGRAMMABLE"
+    },
+    {
+      "name": "recommendations-api",
+      "revision": [
+        "1",
+        "2"
+      ],
+      "latestRevisionId": "2",
+      "metaData": {
+        "createdAt": "1752840000000",
+        "lastModifiedAt": "1795608000000"
+      },
+      "readOnly": false,
+      "apiProxyType": "PROGRAMMABLE"
+    }
+  ]
+}

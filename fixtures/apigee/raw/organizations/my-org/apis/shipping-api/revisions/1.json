@@ -1,0 +1,15 @@
+{
+  "name": "shipping-api",
+  "revision": "1",
+  "displayName": "shipping-api",
+  "createdAt": "1778673600000",
+  "lastModifiedAt": "1778673600000",
+  "basepaths": [
+    "/shipping/v1"
+  ],
+  "policies": [
+    "verify-key",
+    "quota"
+  ],
+  "type": "Application"
+}

@@ -1,0 +1,15 @@
+{
+  "name": "reviews-api",
+  "revision": "6",
+  "displayName": "reviews-api",
+  "createdAt": "1793448000000",
+  "lastModifiedAt": "1793448000000",
+  "basepaths": [
+    "/reviews/v1"
+  ],
+  "policies": [
+    "verify-key",
+    "quota"
+  ],
+  "type": "Application"
+}

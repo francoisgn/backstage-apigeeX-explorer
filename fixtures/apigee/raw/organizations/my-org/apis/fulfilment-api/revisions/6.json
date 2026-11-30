@@ -1,0 +1,15 @@
+{
+  "name": "fulfilment-api",
+  "revision": "6",
+  "displayName": "fulfilment-api",
+  "createdAt": "1792584000000",
+  "lastModifiedAt": "1792584000000",
+  "basepaths": [
+    "/fulfilment/v1"
+  ],
+  "policies": [
+    "verify-key",
+    "quota"
+  ],
+  "type": "Application"
+}

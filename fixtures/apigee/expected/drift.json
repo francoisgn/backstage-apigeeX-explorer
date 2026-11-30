@@ -1,0 +1,1282 @@
+[
+  {
+    "kind": "in-sync",
+    "resourceType": "proxy",
+    "environment": "env-dev",
+    "name": "accounts-api",
+    "attributes": [],
+    "notDeclared": []
+  },
+  {
+    "kind": "in-sync",
+    "resourceType": "proxy",
+    "environment": "env-dev",
+    "name": "addresses-api",
+    "attributes": [],
+    "notDeclared": []
+  },
+  {
+    "kind": "in-sync",
+    "resourceType": "proxy",
+    "environment": "env-dev",
+    "name": "billing-api",
+    "attributes": [],
+    "notDeclared": []
+  },
+  {
+    "kind": "in-sync",
+    "resourceType": "proxy",
+    "environment": "env-dev",
+    "name": "carts-api",
+    "attributes": [],
+    "notDeclared": []
+  },
+  {
+    "kind": "in-sync",
+    "resourceType": "proxy",
+    "environment": "env-dev",
+    "name": "catalog-api",
+    "attributes": [],
+    "notDeclared": []
+  },
+  {
+    "kind": "in-sync",
+    "resourceType": "proxy",
+    "environment": "env-dev",
+    "name": "checkout-api",
+    "attributes": [],
+    "notDeclared": []
+  },
+  {
+    "kind": "in-sync",
+    "resourceType": "proxy",
+    "environment": "env-dev",
+    "name": "coupons-api",
+    "attributes": [],
+    "notDeclared": []
+  },
+  {
+    "kind": "in-sync",
+    "resourceType": "proxy",
+    "environment": "env-dev",
+    "name": "currencies-api",
+    "attributes": [],
+    "notDeclared": []
+  },
+  {
+    "kind": "in-sync",
+    "resourceType": "proxy",
+    "environment": "env-dev",
+    "name": "customers-api",
+    "attributes": [],
+    "notDeclared": []
+  },
+  {
+    "kind": "in-sync",
+    "resourceType": "proxy",
+    "environment": "env-dev",
+    "name": "fulfilment-api",
+    "attributes": [],
+    "notDeclared": []
+  },
+  {
+    "kind": "in-sync",
+    "resourceType": "proxy",
+    "environment": "env-dev",
+    "name": "identity-api",
+    "attributes": [],
+    "notDeclared": []
+  },
+  {
+    "kind": "in-sync",
+    "resourceType": "proxy",
+    "environment": "env-dev",
+    "name": "internal-tools-api",
+    "attributes": [],
+    "notDeclared": []
+  },
+  {
+    "kind": "in-sync",
+    "resourceType": "proxy",
+    "environment": "env-dev",
+    "name": "inventory-api",
+    "attributes": [],
+    "notDeclared": []
+  },
+  {
+    "kind": "in-sync",
+    "resourceType": "proxy",
+    "environment": "env-dev",
+    "name": "invoices-api",
+    "attributes": [],
+    "notDeclared": []
+  },
+  {
+    "kind": "in-sync",
+    "resourceType": "proxy",
+    "environment": "env-dev",
+    "name": "loyalty-api",
+    "attributes": [],
+    "notDeclared": []
+  },
+  {
+    "kind": "in-sync",
+    "resourceType": "proxy",
+    "environment": "env-dev",
+    "name": "notifications-api",
+    "attributes": [],
+    "notDeclared": []
+  },
+  {
+    "kind": "in-sync",
+    "resourceType": "proxy",
+    "environment": "env-dev",
+    "name": "orders-api",
+    "attributes": [],
+    "notDeclared": []
+  },
+  {
+    "kind": "in-sync",
+    "resourceType": "proxy",
+    "environment": "env-dev",
+    "name": "payments-api",
+    "attributes": [],
+    "notDeclared": []
+  },
+  {
+    "kind": "in-sync",
+    "resourceType": "proxy",
+    "environment": "env-dev",
+    "name": "pricing-api",
+    "attributes": [],
+    "notDeclared": []
+  },
+  {
+    "kind": "in-sync",
+    "resourceType": "proxy",
+    "environment": "env-dev",
+    "name": "promotions-api",
+    "attributes": [],
+    "notDeclared": []
+  },
+  {
+    "kind": "in-sync",
+    "resourceType": "proxy",
+    "environment": "env-dev",
+    "name": "ratings-api",
+    "attributes": [],
+    "notDeclared": []
+  },
+  {
+    "kind": "in-sync",
+    "resourceType": "proxy",
+    "environment": "env-dev",
+    "name": "recommendations-api",
+    "attributes": [],
+    "notDeclared": []
+  },
+  {
+    "kind": "in-sync",
+    "resourceType": "proxy",
+    "environment": "env-dev",
+    "name": "refunds-api",
+    "attributes": [],
+    "notDeclared": []
+  },
+  {
+    "kind": "in-sync",
+    "resourceType": "proxy",
+    "environment": "env-dev",
+    "name": "returns-api",
+    "attributes": [],
+    "notDeclared": []
+  },
+  {
+    "kind": "in-sync",
+    "resourceType": "proxy",
+    "environment": "env-dev",
+    "name": "reviews-api",
+    "attributes": [],
+    "notDeclared": []
+  },
+  {
+    "kind": "excluded",
+    "resourceType": "proxy",
+    "environment": "env-dev",
+    "name": "sandbox-api",
+    "attributes": [],
+    "notDeclared": [],
+    "reason": "demo sandbox, not managed by IaC"
+  },
+  {
+    "kind": "in-sync",
+    "resourceType": "proxy",
+    "environment": "env-dev",
+    "name": "search-api",
+    "attributes": [],
+    "notDeclared": []
+  },
+  {
+    "kind": "in-sync",
+    "resourceType": "proxy",
+    "environment": "env-dev",
+    "name": "suppliers-api",
+    "attributes": [],
+    "notDeclared": []
+  },
+  {
+    "kind": "in-sync",
+    "resourceType": "proxy",
+    "environment": "env-dev",
+    "name": "taxes-api",
+    "attributes": [],
+    "notDeclared": []
+  },
+  {
+    "kind": "in-sync",
+    "resourceType": "proxy",
+    "environment": "env-dev",
+    "name": "tracking-api",
+    "attributes": [],
+    "notDeclared": [
+      "revision"
+    ]
+  },
+  {
+    "kind": "in-sync",
+    "resourceType": "proxy",
+    "environment": "env-dev",
+    "name": "warehouse-api",
+    "attributes": [],
+    "notDeclared": []
+  },
+  {
+    "kind": "in-sync",
+    "resourceType": "proxy",
+    "environment": "env-dev",
+    "name": "wishlists-api",
+    "attributes": [],
+    "notDeclared": []
+  },
+  {
+    "kind": "in-sync",
+    "resourceType": "sharedFlow",
+    "environment": "env-dev",
+    "name": "common-auth",
+    "attributes": [],
+    "notDeclared": []
+  },
+  {
+    "kind": "unmanaged",
+    "resourceType": "sharedFlow",
+    "environment": "env-dev",
+    "name": "dev-debug",
+    "attributes": [],
+    "notDeclared": []
+  },
+  {
+    "kind": "in-sync",
+    "resourceType": "sharedFlow",
+    "environment": "env-dev",
+    "name": "rate-guard",
+    "attributes": [],
+    "notDeclared": []
+  },
+  {
+    "kind": "in-sync",
+    "resourceType": "targetServer",
+    "environment": "env-dev",
+    "name": "orders-backend",
+    "attributes": [],
+    "notDeclared": [
+      "enabled",
+      "protocol",
+      "tls.enabled",
+      "tls.clientAuthEnabled",
+      "tls.ignoreValidationErrors",
+      "tls.enforce",
+      "tls.protocols",
+      "tls.ciphers",
+      "tls.keyStore",
+      "tls.keyAlias",
+      "tls.trustStore",
+      "tls.commonName.value",
+      "tls.commonName.wildcardMatch"
+    ]
+  },
+  {
+    "kind": "in-sync",
+    "resourceType": "targetServer",
+    "environment": "env-dev",
+    "name": "payments-backend",
+    "attributes": [],
+    "notDeclared": []
+  },
+  {
+    "kind": "unmanaged",
+    "resourceType": "targetServer",
+    "environment": "env-dev",
+    "name": "tmp-backend",
+    "attributes": [],
+    "notDeclared": []
+  },
+  {
+    "kind": "unmanaged",
+    "resourceType": "flowHook",
+    "environment": "env-dev",
+    "name": "PreProxyFlowHook",
+    "attributes": [],
+    "notDeclared": []
+  },
+  {
+    "kind": "in-sync",
+    "resourceType": "keyValueMap",
+    "environment": "env-dev",
+    "name": "feature-flags",
+    "scope": "environment",
+    "attributes": [],
+    "notDeclared": []
+  },
+  {
+    "kind": "unmanaged",
+    "resourceType": "keyValueMap",
+    "environment": "env-dev",
+    "name": "tmp-scratch",
+    "scope": "environment",
+    "attributes": [],
+    "notDeclared": []
+  },
+  {
+    "kind": "in-sync",
+    "resourceType": "keyValueMap",
+    "environment": "env-dev",
+    "name": "orders-api/orders-cache-config",
+    "scope": "proxy",
+    "attributes": [],
+    "notDeclared": []
+  },
+  {
+    "kind": "unmanaged",
+    "resourceType": "keyValueMap",
+    "environment": "env-dev",
+    "name": "payments-api/payments-limits",
+    "scope": "proxy",
+    "attributes": [],
+    "notDeclared": []
+  },
+  {
+    "kind": "in-sync",
+    "resourceType": "proxy",
+    "environment": "env-test",
+    "name": "accounts-api",
+    "attributes": [],
+    "notDeclared": []
+  },
+  {
+    "kind": "in-sync",
+    "resourceType": "proxy",
+    "environment": "env-test",
+    "name": "addresses-api",
+    "attributes": [],
+    "notDeclared": []
+  },
+  {
+    "kind": "in-sync",
+    "resourceType": "proxy",
+    "environment": "env-test",
+    "name": "billing-api",
+    "attributes": [],
+    "notDeclared": []
+  },
+  {
+    "kind": "in-sync",
+    "resourceType": "proxy",
+    "environment": "env-test",
+    "name": "carts-api",
+    "attributes": [],
+    "notDeclared": []
+  },
+  {
+    "kind": "in-sync",
+    "resourceType": "proxy",
+    "environment": "env-test",
+    "name": "catalog-api",
+    "attributes": [],
+    "notDeclared": []
+  },
+  {
+    "kind": "in-sync",
+    "resourceType": "proxy",
+    "environment": "env-test",
+    "name": "checkout-api",
+    "attributes": [],
+    "notDeclared": []
+  },
+  {
+    "kind": "in-sync",
+    "resourceType": "proxy",
+    "environment": "env-test",
+    "name": "coupons-api",
+    "attributes": [],
+    "notDeclared": []
+  },
+  {
+    "kind": "in-sync",
+    "resourceType": "proxy",
+    "environment": "env-test",
+    "name": "currencies-api",
+    "attributes": [],
+    "notDeclared": []
+  },
+  {
+    "kind": "in-sync",
+    "resourceType": "proxy",
+    "environment": "env-test",
+    "name": "customers-api",
+    "attributes": [],
+    "notDeclared": []
+  },
+  {
+    "kind": "in-sync",
+    "resourceType": "proxy",
+    "environment": "env-test",
+    "name": "fulfilment-api",
+    "attributes": [],
+    "notDeclared": []
+  },
+  {
+    "kind": "in-sync",
+    "resourceType": "proxy",
+    "environment": "env-test",
+    "name": "identity-api",
+    "attributes": [],
+    "notDeclared": []
+  },
+  {
+    "kind": "in-sync",
+    "resourceType": "proxy",
+    "environment": "env-test",
+    "name": "internal-tools-api",
+    "attributes": [],
+    "notDeclared": []
+  },
+  {
+    "kind": "in-sync",
+    "resourceType": "proxy",
+    "environment": "env-test",
+    "name": "inventory-api",
+    "attributes": [],
+    "notDeclared": []
+  },
+  {
+    "kind": "in-sync",
+    "resourceType": "proxy",
+    "environment": "env-test",
+    "name": "invoices-api",
+    "attributes": [],
+    "notDeclared": []
+  },
+  {
+    "kind": "in-sync",
+    "resourceType": "proxy",
+    "environment": "env-test",
+    "name": "loyalty-api",
+    "attributes": [],
+    "notDeclared": []
+  },
+  {
+    "kind": "in-sync",
+    "resourceType": "proxy",
+    "environment": "env-test",
+    "name": "notifications-api",
+    "attributes": [],
+    "notDeclared": []
+  },
+  {
+    "kind": "in-sync",
+    "resourceType": "proxy",
+    "environment": "env-test",
+    "name": "orders-api",
+    "attributes": [],
+    "notDeclared": []
+  },
+  {
+    "kind": "in-sync",
+    "resourceType": "proxy",
+    "environment": "env-test",
+    "name": "payments-api",
+    "attributes": [],
+    "notDeclared": []
+  },
+  {
+    "kind": "in-sync",
+    "resourceType": "proxy",
+    "environment": "env-test",
+    "name": "pricing-api",
+    "attributes": [],
+    "notDeclared": []
+  },
+  {
+    "kind": "in-sync",
+    "resourceType": "proxy",
+    "environment": "env-test",
+    "name": "promotions-api",
+    "attributes": [],
+    "notDeclared": []
+  },
+  {
+    "kind": "in-sync",
+    "resourceType": "proxy",
+    "environment": "env-test",
+    "name": "ratings-api",
+    "attributes": [],
+    "notDeclared": []
+  },
+  {
+    "kind": "in-sync",
+    "resourceType": "proxy",
+    "environment": "env-test",
+    "name": "recommendations-api",
+    "attributes": [],
+    "notDeclared": []
+  },
+  {
+    "kind": "in-sync",
+    "resourceType": "proxy",
+    "environment": "env-test",
+    "name": "refunds-api",
+    "attributes": [],
+    "notDeclared": []
+  },
+  {
+    "kind": "in-sync",
+    "resourceType": "proxy",
+    "environment": "env-test",
+    "name": "returns-api",
+    "attributes": [],
+    "notDeclared": []
+  },
+  {
+    "kind": "in-sync",
+    "resourceType": "proxy",
+    "environment": "env-test",
+    "name": "reviews-api",
+    "attributes": [],
+    "notDeclared": []
+  },
+  {
+    "kind": "in-sync",
+    "resourceType": "proxy",
+    "environment": "env-test",
+    "name": "search-api",
+    "attributes": [],
+    "notDeclared": []
+  },
+  {
+    "kind": "in-sync",
+    "resourceType": "proxy",
+    "environment": "env-test",
+    "name": "suppliers-api",
+    "attributes": [],
+    "notDeclared": []
+  },
+  {
+    "kind": "in-sync",
+    "resourceType": "proxy",
+    "environment": "env-test",
+    "name": "taxes-api",
+    "attributes": [],
+    "notDeclared": []
+  },
+  {
+    "kind": "in-sync",
+    "resourceType": "proxy",
+    "environment": "env-test",
+    "name": "tracking-api",
+    "attributes": [],
+    "notDeclared": []
+  },
+  {
+    "kind": "in-sync",
+    "resourceType": "proxy",
+    "environment": "env-test",
+    "name": "warehouse-api",
+    "attributes": [],
+    "notDeclared": []
+  },
+  {
+    "kind": "in-sync",
+    "resourceType": "proxy",
+    "environment": "env-test",
+    "name": "wishlists-api",
+    "attributes": [],
+    "notDeclared": []
+  },
+  {
+    "kind": "in-sync",
+    "resourceType": "sharedFlow",
+    "environment": "env-test",
+    "name": "audit-log",
+    "attributes": [],
+    "notDeclared": []
+  },
+  {
+    "kind": "in-sync",
+    "resourceType": "sharedFlow",
+    "environment": "env-test",
+    "name": "common-auth",
+    "attributes": [],
+    "notDeclared": []
+  },
+  {
+    "kind": "in-sync",
+    "resourceType": "sharedFlow",
+    "environment": "env-test",
+    "name": "error-handler",
+    "attributes": [],
+    "notDeclared": []
+  },
+  {
+    "kind": "in-sync",
+    "resourceType": "targetServer",
+    "environment": "env-test",
+    "name": "orders-backend",
+    "attributes": [],
+    "notDeclared": [
+      "tls.clientAuthEnabled",
+      "tls.ignoreValidationErrors",
+      "tls.enforce",
+      "tls.protocols",
+      "tls.ciphers",
+      "tls.keyStore",
+      "tls.keyAlias",
+      "tls.trustStore",
+      "tls.commonName.value",
+      "tls.commonName.wildcardMatch"
+    ]
+  },
+  {
+    "kind": "in-sync",
+    "resourceType": "targetServer",
+    "environment": "env-test",
+    "name": "payments-backend",
+    "attributes": [],
+    "notDeclared": []
+  },
+  {
+    "kind": "changed",
+    "resourceType": "flowHook",
+    "environment": "env-test",
+    "name": "PostProxyFlowHook",
+    "attributes": [
+      {
+        "attribute": "sharedFlow",
+        "expected": "audit-logging",
+        "actual": "audit-log"
+      }
+    ],
+    "notDeclared": []
+  },
+  {
+    "kind": "in-sync",
+    "resourceType": "keyValueMap",
+    "environment": "env-test",
+    "name": "feature-flags",
+    "scope": "environment",
+    "attributes": [],
+    "notDeclared": []
+  },
+  {
+    "kind": "missing",
+    "resourceType": "keyValueMap",
+    "environment": "env-test",
+    "name": "partner-routes",
+    "scope": "environment",
+    "attributes": [],
+    "notDeclared": []
+  },
+  {
+    "kind": "in-sync",
+    "resourceType": "keyValueMap",
+    "environment": "env-test",
+    "name": "orders-api/orders-cache-config",
+    "scope": "proxy",
+    "attributes": [],
+    "notDeclared": []
+  },
+  {
+    "kind": "unmanaged",
+    "resourceType": "keyValueMap",
+    "environment": "env-test",
+    "name": "payments-api/payments-limits",
+    "scope": "proxy",
+    "attributes": [],
+    "notDeclared": []
+  },
+  {
+    "kind": "in-sync",
+    "resourceType": "proxy",
+    "environment": "env-prod",
+    "name": "accounts-api",
+    "attributes": [],
+    "notDeclared": []
+  },
+  {
+    "kind": "in-sync",
+    "resourceType": "proxy",
+    "environment": "env-prod",
+    "name": "addresses-api",
+    "attributes": [],
+    "notDeclared": []
+  },
+  {
+    "kind": "in-sync",
+    "resourceType": "proxy",
+    "environment": "env-prod",
+    "name": "billing-api",
+    "attributes": [],
+    "notDeclared": []
+  },
+  {
+    "kind": "in-sync",
+    "resourceType": "proxy",
+    "environment": "env-prod",
+    "name": "catalog-api",
+    "attributes": [],
+    "notDeclared": []
+  },
+  {
+    "kind": "in-sync",
+    "resourceType": "proxy",
+    "environment": "env-prod",
+    "name": "checkout-api",
+    "attributes": [],
+    "notDeclared": []
+  },
+  {
+    "kind": "in-sync",
+    "resourceType": "proxy",
+    "environment": "env-prod",
+    "name": "coupons-api",
+    "attributes": [],
+    "notDeclared": []
+  },
+  {
+    "kind": "in-sync",
+    "resourceType": "proxy",
+    "environment": "env-prod",
+    "name": "customers-api",
+    "attributes": [],
+    "notDeclared": []
+  },
+  {
+    "kind": "in-sync",
+    "resourceType": "proxy",
+    "environment": "env-prod",
+    "name": "flaky-api",
+    "attributes": [],
+    "notDeclared": []
+  },
+  {
+    "kind": "in-sync",
+    "resourceType": "proxy",
+    "environment": "env-prod",
+    "name": "fulfilment-api",
+    "attributes": [],
+    "notDeclared": []
+  },
+  {
+    "kind": "in-sync",
+    "resourceType": "proxy",
+    "environment": "env-prod",
+    "name": "identity-api",
+    "attributes": [],
+    "notDeclared": []
+  },
+  {
+    "kind": "missing",
+    "resourceType": "proxy",
+    "environment": "env-prod",
+    "name": "inventory-api",
+    "attributes": [],
+    "notDeclared": []
+  },
+  {
+    "kind": "in-sync",
+    "resourceType": "proxy",
+    "environment": "env-prod",
+    "name": "invoices-api",
+    "attributes": [],
+    "notDeclared": []
+  },
+  {
+    "kind": "in-sync",
+    "resourceType": "proxy",
+    "environment": "env-prod",
+    "name": "legacy-orders-api",
+    "attributes": [],
+    "notDeclared": []
+  },
+  {
+    "kind": "in-sync",
+    "resourceType": "proxy",
+    "environment": "env-prod",
+    "name": "loyalty-api",
+    "attributes": [],
+    "notDeclared": []
+  },
+  {
+    "kind": "in-sync",
+    "resourceType": "proxy",
+    "environment": "env-prod",
+    "name": "new-api",
+    "attributes": [],
+    "notDeclared": []
+  },
+  {
+    "kind": "in-sync",
+    "resourceType": "proxy",
+    "environment": "env-prod",
+    "name": "notifications-api",
+    "attributes": [],
+    "notDeclared": []
+  },
+  {
+    "kind": "in-sync",
+    "resourceType": "proxy",
+    "environment": "env-prod",
+    "name": "orders-api",
+    "attributes": [],
+    "notDeclared": []
+  },
+  {
+    "kind": "in-sync",
+    "resourceType": "proxy",
+    "environment": "env-prod",
+    "name": "partner-sync-api",
+    "attributes": [],
+    "notDeclared": []
+  },
+  {
+    "kind": "changed",
+    "resourceType": "proxy",
+    "environment": "env-prod",
+    "name": "payments-api",
+    "attributes": [
+      {
+        "attribute": "revision",
+        "expected": "3",
+        "actual": "4"
+      }
+    ],
+    "notDeclared": []
+  },
+  {
+    "kind": "in-sync",
+    "resourceType": "proxy",
+    "environment": "env-prod",
+    "name": "pricing-api",
+    "attributes": [],
+    "notDeclared": []
+  },
+  {
+    "kind": "in-sync",
+    "resourceType": "proxy",
+    "environment": "env-prod",
+    "name": "promotions-api",
+    "attributes": [],
+    "notDeclared": []
+  },
+  {
+    "kind": "in-sync",
+    "resourceType": "proxy",
+    "environment": "env-prod",
+    "name": "quarterly-reports-api",
+    "attributes": [],
+    "notDeclared": []
+  },
+  {
+    "kind": "in-sync",
+    "resourceType": "proxy",
+    "environment": "env-prod",
+    "name": "ratings-api",
+    "attributes": [],
+    "notDeclared": []
+  },
+  {
+    "kind": "in-sync",
+    "resourceType": "proxy",
+    "environment": "env-prod",
+    "name": "recommendations-api",
+    "attributes": [],
+    "notDeclared": []
+  },
+  {
+    "kind": "in-sync",
+    "resourceType": "proxy",
+    "environment": "env-prod",
+    "name": "retired-reports-api",
+    "attributes": [],
+    "notDeclared": []
+  },
+  {
+    "kind": "in-sync",
+    "resourceType": "proxy",
+    "environment": "env-prod",
+    "name": "returns-api",
+    "attributes": [],
+    "notDeclared": []
+  },
+  {
+    "kind": "in-sync",
+    "resourceType": "proxy",
+    "environment": "env-prod",
+    "name": "reviews-api",
+    "attributes": [],
+    "notDeclared": []
+  },
+  {
+    "kind": "in-sync",
+    "resourceType": "proxy",
+    "environment": "env-prod",
+    "name": "search-api",
+    "attributes": [],
+    "notDeclared": []
+  },
+  {
+    "kind": "unmanaged",
+    "resourceType": "proxy",
+    "environment": "env-prod",
+    "name": "shipping-api",
+    "attributes": [],
+    "notDeclared": []
+  },
+  {
+    "kind": "in-sync",
+    "resourceType": "proxy",
+    "environment": "env-prod",
+    "name": "suppliers-api",
+    "attributes": [],
+    "notDeclared": []
+  },
+  {
+    "kind": "in-sync",
+    "resourceType": "proxy",
+    "environment": "env-prod",
+    "name": "taxes-api",
+    "attributes": [],
+    "notDeclared": []
+  },
+  {
+    "kind": "in-sync",
+    "resourceType": "proxy",
+    "environment": "env-prod",
+    "name": "tracking-api",
+    "attributes": [],
+    "notDeclared": []
+  },
+  {
+    "kind": "in-sync",
+    "resourceType": "proxy",
+    "environment": "env-prod",
+    "name": "warehouse-api",
+    "attributes": [],
+    "notDeclared": []
+  },
+  {
+    "kind": "in-sync",
+    "resourceType": "proxy",
+    "environment": "env-prod",
+    "name": "wishlists-api",
+    "attributes": [],
+    "notDeclared": []
+  },
+  {
+    "kind": "in-sync",
+    "resourceType": "sharedFlow",
+    "environment": "env-prod",
+    "name": "common-auth",
+    "attributes": [],
+    "notDeclared": []
+  },
+  {
+    "kind": "unmanaged",
+    "resourceType": "sharedFlow",
+    "environment": "env-prod",
+    "name": "cors-policy",
+    "attributes": [],
+    "notDeclared": []
+  },
+  {
+    "kind": "changed",
+    "resourceType": "sharedFlow",
+    "environment": "env-prod",
+    "name": "error-handler",
+    "attributes": [
+      {
+        "attribute": "revision",
+        "expected": "4",
+        "actual": "5"
+      }
+    ],
+    "notDeclared": []
+  },
+  {
+    "kind": "missing",
+    "resourceType": "sharedFlow",
+    "environment": "env-prod",
+    "name": "legacy-auth-flow",
+    "attributes": [],
+    "notDeclared": []
+  },
+  {
+    "kind": "in-sync",
+    "resourceType": "sharedFlow",
+    "environment": "env-prod",
+    "name": "trace-tail",
+    "attributes": [],
+    "notDeclared": []
+  },
+  {
+    "kind": "in-sync",
+    "resourceType": "targetServer",
+    "environment": "env-prod",
+    "name": "events-backend",
+    "attributes": [],
+    "notDeclared": [
+      "tls.clientAuthEnabled",
+      "tls.ignoreValidationErrors",
+      "tls.enforce",
+      "tls.protocols",
+      "tls.ciphers",
+      "tls.keyStore",
+      "tls.keyAlias",
+      "tls.trustStore",
+      "tls.commonName.value",
+      "tls.commonName.wildcardMatch"
+    ]
+  },
+  {
+    "kind": "changed",
+    "resourceType": "targetServer",
+    "environment": "env-prod",
+    "name": "inventory-backend",
+    "attributes": [
+      {
+        "attribute": "port",
+        "expected": 443,
+        "actual": 8443
+      },
+      {
+        "attribute": "enabled",
+        "expected": true,
+        "actual": false
+      }
+    ],
+    "notDeclared": [
+      "tls.clientAuthEnabled",
+      "tls.ignoreValidationErrors",
+      "tls.enforce",
+      "tls.protocols",
+      "tls.ciphers",
+      "tls.keyStore",
+      "tls.keyAlias",
+      "tls.trustStore",
+      "tls.commonName.value",
+      "tls.commonName.wildcardMatch"
+    ]
+  },
+  {
+    "kind": "changed",
+    "resourceType": "targetServer",
+    "environment": "env-prod",
+    "name": "ledger-backend",
+    "attributes": [
+      {
+        "attribute": "tls.protocols",
+        "expected": [
+          "TLSv1.2",
+          "TLSv1.3"
+        ],
+        "actual": [
+          "TLSv1.3",
+          "TLSv1.2"
+        ]
+      }
+    ],
+    "notDeclared": [
+      "tls.clientAuthEnabled",
+      "tls.ignoreValidationErrors",
+      "tls.enforce",
+      "tls.ciphers",
+      "tls.keyStore",
+      "tls.keyAlias",
+      "tls.trustStore",
+      "tls.commonName.value",
+      "tls.commonName.wildcardMatch"
+    ]
+  },
+  {
+    "kind": "unmanaged",
+    "resourceType": "targetServer",
+    "environment": "env-prod",
+    "name": "legacy-backend",
+    "attributes": [],
+    "notDeclared": []
+  },
+  {
+    "kind": "in-sync",
+    "resourceType": "targetServer",
+    "environment": "env-prod",
+    "name": "orders-backend",
+    "attributes": [],
+    "notDeclared": [
+      "tls.clientAuthEnabled",
+      "tls.ignoreValidationErrors",
+      "tls.enforce",
+      "tls.protocols",
+      "tls.ciphers",
+      "tls.keyStore",
+      "tls.keyAlias",
+      "tls.trustStore",
+      "tls.commonName.value",
+      "tls.commonName.wildcardMatch"
+    ]
+  },
+  {
+    "kind": "in-sync",
+    "resourceType": "targetServer",
+    "environment": "env-prod",
+    "name": "payments-backend",
+    "attributes": [],
+    "notDeclared": []
+  },
+  {
+    "kind": "missing",
+    "resourceType": "targetServer",
+    "environment": "env-prod",
+    "name": "reports-backend",
+    "attributes": [],
+    "notDeclared": []
+  },
+  {
+    "kind": "changed",
+    "resourceType": "targetServer",
+    "environment": "env-prod",
+    "name": "search-backend",
+    "attributes": [
+      {
+        "attribute": "host",
+        "expected": "search-backend-v2.prod.example",
+        "actual": "search-backend.prod.example"
+      }
+    ],
+    "notDeclared": [
+      "tls.clientAuthEnabled",
+      "tls.ignoreValidationErrors",
+      "tls.enforce",
+      "tls.protocols",
+      "tls.ciphers",
+      "tls.keyStore",
+      "tls.keyAlias",
+      "tls.trustStore",
+      "tls.commonName.value",
+      "tls.commonName.wildcardMatch"
+    ]
+  },
+  {
+    "kind": "changed",
+    "resourceType": "targetServer",
+    "environment": "env-prod",
+    "name": "shipping-backend",
+    "attributes": [
+      {
+        "attribute": "tls.enabled",
+        "expected": true,
+        "actual": false
+      }
+    ],
+    "notDeclared": [
+      "tls.clientAuthEnabled",
+      "tls.ignoreValidationErrors",
+      "tls.enforce",
+      "tls.protocols",
+      "tls.ciphers",
+      "tls.keyStore",
+      "tls.keyAlias",
+      "tls.trustStore",
+      "tls.commonName.value",
+      "tls.commonName.wildcardMatch"
+    ]
+  },
+  {
+    "kind": "in-sync",
+    "resourceType": "flowHook",
+    "environment": "env-prod",
+    "name": "PreProxyFlowHook",
+    "attributes": [],
+    "notDeclared": []
+  },
+  {
+    "kind": "missing",
+    "resourceType": "flowHook",
+    "environment": "env-prod",
+    "name": "PostTargetFlowHook",
+    "attributes": [],
+    "notDeclared": []
+  },
+  {
+    "kind": "in-sync",
+    "resourceType": "keyValueMap",
+    "environment": "env-prod",
+    "name": "feature-flags",
+    "scope": "environment",
+    "attributes": [],
+    "notDeclared": []
+  },
+  {
+    "kind": "in-sync",
+    "resourceType": "keyValueMap",
+    "environment": "env-prod",
+    "name": "partner-routes",
+    "scope": "environment",
+    "attributes": [],
+    "notDeclared": []
+  },
+  {
+    "kind": "in-sync",
+    "resourceType": "keyValueMap",
+    "environment": "env-prod",
+    "name": "orders-api/orders-cache-config",
+    "scope": "proxy",
+    "attributes": [],
+    "notDeclared": []
+  },
+  {
+    "kind": "unmanaged",
+    "resourceType": "keyValueMap",
+    "environment": "env-prod",
+    "name": "payments-api/payments-limits",
+    "scope": "proxy",
+    "attributes": [],
+    "notDeclared": []
+  },
+  {
+    "kind": "in-sync",
+    "resourceType": "keyValueMap",
+    "environment": null,
+    "name": "org-config",
+    "scope": "organization",
+    "attributes": [],
+    "notDeclared": []
+  },
+  {
+    "kind": "unmanaged",
+    "resourceType": "keyValueMap",
+    "environment": null,
+    "name": "org-legacy-map",
+    "scope": "organization",
+    "attributes": [],
+    "notDeclared": []
+  }
+]

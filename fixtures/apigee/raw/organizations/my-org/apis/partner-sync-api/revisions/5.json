@@ -1,0 +1,15 @@
+{
+  "name": "partner-sync-api",
+  "revision": "5",
+  "displayName": "partner-sync-api",
+  "createdAt": "1778673600000",
+  "lastModifiedAt": "1778673600000",
+  "basepaths": [
+    "/partner-sync/v1"
+  ],
+  "policies": [
+    "verify-key",
+    "quota"
+  ],
+  "type": "Application"
+}

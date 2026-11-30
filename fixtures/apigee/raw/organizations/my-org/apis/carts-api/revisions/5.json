@@ -1,0 +1,15 @@
+{
+  "name": "carts-api",
+  "revision": "5",
+  "displayName": "carts-api",
+  "createdAt": "1793102400000",
+  "lastModifiedAt": "1793102400000",
+  "basepaths": [
+    "/carts/v1"
+  ],
+  "policies": [
+    "verify-key",
+    "quota"
+  ],
+  "type": "Application"
+}

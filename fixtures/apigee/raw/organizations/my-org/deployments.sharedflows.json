@@ -1,0 +1,64 @@
+{
+  "deployments": [
+    {
+      "environment": "env-dev",
+      "apiProxy": "common-auth",
+      "revision": "3",
+      "deployStartTime": "1791720000000"
+    },
+    {
+      "environment": "env-dev",
+      "apiProxy": "rate-guard",
+      "revision": "1",
+      "deployStartTime": "1793448000000"
+    },
+    {
+      "environment": "env-dev",
+      "apiProxy": "dev-debug",
+      "revision": "1",
+      "deployStartTime": "1795003200000"
+    },
+    {
+      "environment": "env-test",
+      "apiProxy": "common-auth",
+      "revision": "3",
+      "deployStartTime": "1791720000000"
+    },
+    {
+      "environment": "env-test",
+      "apiProxy": "audit-log",
+      "revision": "2",
+      "deployStartTime": "1792584000000"
+    },
+    {
+      "environment": "env-test",
+      "apiProxy": "error-handler",
+      "revision": "5",
+      "deployStartTime": "1789992000000"
+    },
+    {
+      "environment": "env-prod",
+      "apiProxy": "common-auth",
+      "revision": "3",
+      "deployStartTime": "1791720000000"
+    },
+    {
+      "environment": "env-prod",
+      "apiProxy": "trace-tail",
+      "revision": "1",
+      "deployStartTime": "1790856000000"
+    },
+    {
+      "environment": "env-prod",
+      "apiProxy": "error-handler",
+      "revision": "5",
+      "deployStartTime": "1789992000000"
+    },
+    {
+      "environment": "env-prod",
+      "apiProxy": "cors-policy",
+      "revision": "2",
+      "deployStartTime": "1788264000000"
+    }
+  ]
+}

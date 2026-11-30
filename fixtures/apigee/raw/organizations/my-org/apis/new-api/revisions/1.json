@@ -1,0 +1,15 @@
+{
+  "name": "new-api",
+  "revision": "1",
+  "displayName": "new-api",
+  "createdAt": "1795089600000",
+  "lastModifiedAt": "1795089600000",
+  "basepaths": [
+    "/new/v1"
+  ],
+  "policies": [
+    "verify-key",
+    "quota"
+  ],
+  "type": "Application"
+}

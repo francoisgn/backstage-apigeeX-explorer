@@ -1,0 +1,5 @@
+{
+  "name": "legacy-backend",
+  "host": "legacy-backend.prod.example",
+  "port": 80
+}

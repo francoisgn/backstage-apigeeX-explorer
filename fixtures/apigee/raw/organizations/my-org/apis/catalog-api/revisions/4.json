@@ -1,0 +1,15 @@
+{
+  "name": "catalog-api",
+  "revision": "4",
+  "displayName": "catalog-api",
+  "createdAt": "1793188800000",
+  "lastModifiedAt": "1793188800000",
+  "basepaths": [
+    "/catalog/v1"
+  ],
+  "policies": [
+    "verify-key",
+    "quota"
+  ],
+  "type": "Application"
+}

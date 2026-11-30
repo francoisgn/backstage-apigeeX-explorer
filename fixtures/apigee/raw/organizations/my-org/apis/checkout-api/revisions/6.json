@@ -1,0 +1,15 @@
+{
+  "name": "checkout-api",
+  "revision": "6",
+  "displayName": "checkout-api",
+  "createdAt": "1793016000000",
+  "lastModifiedAt": "1793016000000",
+  "basepaths": [
+    "/checkout/v1"
+  ],
+  "policies": [
+    "verify-key",
+    "quota"
+  ],
+  "type": "Application"
+}

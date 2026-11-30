@@ -1,0 +1,15 @@
+{
+  "name": "suppliers-api",
+  "revision": "5",
+  "displayName": "suppliers-api",
+  "createdAt": "1792670400000",
+  "lastModifiedAt": "1792670400000",
+  "basepaths": [
+    "/suppliers/v1"
+  ],
+  "policies": [
+    "verify-key",
+    "quota"
+  ],
+  "type": "Application"
+}

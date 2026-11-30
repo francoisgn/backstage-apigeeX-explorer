@@ -1,0 +1,10 @@
+{
+  "name": "orders-backend",
+  "host": "orders-backend.dev.example",
+  "port": 443,
+  "isEnabled": true,
+  "protocol": "HTTP",
+  "sSLInfo": {
+    "enabled": true
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "name": "ratings-api",
+  "revision": "5",
+  "displayName": "ratings-api",
+  "createdAt": "1792238400000",
+  "lastModifiedAt": "1792238400000",
+  "basepaths": [
+    "/ratings/v1"
+  ],
+  "policies": [
+    "verify-key",
+    "quota"
+  ],
+  "type": "Application"
+}
