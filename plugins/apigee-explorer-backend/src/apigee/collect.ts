@@ -188,7 +188,12 @@ export async function collectInventory(
     }
 
     if (proxyListing.unfollowedPageToken || flowListing.unfollowedPageToken) {
-      deployedAnywhere = proxyDeployments.map(d => d.apiProxy as string);
+      // The truncated organisation-level page already named some proxies of every environment: keep them, and add
+      // what the per-environment calls named. Replacing the first by the second would forget the other environments.
+      deployedAnywhere = unique([
+        ...deployedAnywhere,
+        ...proxyDeployments.map(d => d.apiProxy as string),
+      ]);
     }
     // The proxies that can be read: those `apis.list` returned, then those only a deployment names.
     const listed = (apisList.proxies ?? []).map(p => p.name);
@@ -231,7 +236,11 @@ export async function collectInventory(
                   };
                 }
                 // Unverified (#77, LOT-027): whether a proxy that `apis.list` omitted can be read at all.
-                if (error instanceof ApigeeAuthError && !listedSet.has(proxy)) {
+                if (
+                  error instanceof ApigeeAuthError &&
+                  error.status === 403 &&
+                  !listedSet.has(proxy)
+                ) {
                   return { unreadable: proxy };
                 }
                 throw error;
@@ -251,7 +260,11 @@ export async function collectInventory(
                 ) {
                   return { vanished: `key value maps of API proxy "${proxy}"` };
                 }
-                if (error instanceof ApigeeAuthError && !listedSet.has(proxy)) {
+                if (
+                  error instanceof ApigeeAuthError &&
+                  error.status === 403 &&
+                  !listedSet.has(proxy)
+                ) {
                   return { unreadable: proxy };
                 }
                 throw error;

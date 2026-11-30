@@ -128,6 +128,47 @@ describe('fetchTransport', () => {
     }
   });
 
+  it('an error whose text mentions a redirect, but is not one, stays a retryable network error', async () => {
+    // what `fetch` raises for an unknown host, with "redirect" in the host name (a DNS lookup is not made: fetch is replaced)
+    const dnsError = Object.assign(new TypeError('fetch failed'), {
+      cause: new Error('getaddrinfo ENOTFOUND redirect.example'),
+    });
+    const spy = jest.spyOn(globalThis, 'fetch').mockRejectedValue(dnsError);
+    try {
+      await expect(
+        fetchTransport({
+          method: 'GET',
+          url: 'https://redirect.example/v1/organizations/my-org/apis',
+          headers: {},
+          signal: new AbortController().signal,
+        }),
+      ).rejects.toBe(dnsError);
+
+      const clock = { now: () => Date.now(), sleep: async () => undefined };
+      const layer = new ApigeeHttp({
+        baseUrl: 'https://redirect.example',
+        transport: fetchTransport,
+        tokenProvider: async () => 'tok',
+        limiter: new RateLimiter(1000, clock),
+        clock,
+        random: () => 0,
+        requestTimeoutMs: 5_000,
+        maxAttempts: 3,
+        backoffBaseMs: 1,
+        backoffMaxMs: 1,
+      });
+      spy.mockClear();
+      const error: any = await layer
+        .getJson(apigeeRequest.environmentsList('my-org'))
+        .catch((e): any => e);
+      expect(error).toBeInstanceOf(ApigeeRequestError);
+      expect(error.attempts).toBe(3);
+      expect(spy).toHaveBeenCalledTimes(3);
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
   it('rejects when the signal aborts', async () => {
     const stub = await listen(() => undefined); // never answers
     const controller = new AbortController();

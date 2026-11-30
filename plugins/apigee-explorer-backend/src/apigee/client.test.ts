@@ -430,6 +430,52 @@ describe('degraded and failing runs', () => {
     },
   );
 
+  it('on the per-environment fallback, a ghost proxy deployed in a non-configured environment still makes the snapshot partial', async () => {
+    const ORG_DEPLOYMENTS = `/v1/organizations/${ORG}/deployments`;
+    const fixtures = fixtureTransport({
+      respond: (_request, key) => {
+        if (key === ORG_DEPLOYMENTS) {
+          // a truncated page: it carries a token, and names a proxy that only env-prod deploys
+          return json(200, {
+            deployments: [
+              { apiProxy: 'orders-api', revision: '7', environment: 'env-dev' },
+              {
+                apiProxy: 'ghost-proxy',
+                revision: '1',
+                environment: 'env-prod',
+              },
+            ],
+            nextPageToken: 'opaque-page-token',
+          });
+        }
+        const match =
+          /\/environments\/env-dev\/deployments(\?sharedFlows=true)?$/.exec(
+            key,
+          );
+        if (match) {
+          const file = match[1]
+            ? 'raw/organizations/my-org/deployments.sharedflows.json'
+            : 'raw/organizations/my-org/deployments.json';
+          return json(200, perEnvironment(file, 'env-dev'));
+        }
+        return undefined;
+      },
+    });
+    const result = await makeClient(fixtures).collectInventory(ORG, [
+      'env-dev',
+    ]);
+    expect(result.warnings.map(w => w.code)).toContain('deployments-truncated');
+    expect(result.snapshot.unlisted).toEqual(['ghost-proxy']);
+    expect(result.snapshot.coverage).toBe('partial');
+    expect(
+      result.warnings.find(w => w.code === 'inventory-partial')?.message,
+    ).toContain('ghost-proxy');
+    // not configured, so not read
+    expect(
+      fixtures.requests.some(r => r.url.includes('/apis/ghost-proxy/')),
+    ).toBe(false);
+  });
+
   it('a 404 on an environment list call still makes the environment missing', async () => {
     const fixtures = fixtureTransport({
       respond: (_r, key) =>
@@ -500,6 +546,24 @@ describe('degraded and failing runs', () => {
         .catch((e): any => e);
       expect(error).toBeInstanceOf(ApigeeAuthError);
     });
+
+    it.each(['inventory-api/revisions/2', 'inventory-api/keyvaluemaps'])(
+      'only a 403 is skipped: a 401 on %s stays fatal',
+      async tail => {
+        const fixtures = fixtureTransport({
+          variant: 'partial-inventory',
+          respond: (_r, key) =>
+            key === `/v1/organizations/${ORG}/apis/${tail}`
+              ? json(401, {})
+              : undefined,
+        });
+        const error: any = await makeClient(fixtures)
+          .collectInventory(ORG, ENVS)
+          .catch((e): any => e);
+        expect(error).toBeInstanceOf(ApigeeAuthError);
+        expect(error.status).toBe(401);
+      },
+    );
 
     it('anywhere else stays fatal (a target server of an environment)', async () => {
       const fixtures = fixtureTransport({

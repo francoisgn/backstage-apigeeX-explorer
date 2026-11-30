@@ -39,10 +39,12 @@ export const fetchTransport: ApigeeTransport = async request => {
       redirect: 'error',
     });
   } catch (error) {
-    // `fetch` rejects with a `TypeError: fetch failed` whose cause names the redirect: another attempt would be
-    // redirected again, so it is told apart from a network error.
+    // With `redirect: 'error'`, `fetch` rejects with a `TypeError: fetch failed` whose cause is an `Error` with exactly
+    // the message "unexpected redirect" (read on Node 24.22.3, undici). Another attempt would be redirected again, so
+    // it is told apart from a network error; any other cause, a DNS error for a host named "redirect..." included,
+    // stays retryable.
     const cause = (error as { cause?: { message?: unknown } } | null)?.cause;
-    if (typeof cause?.message === 'string' && /redirect/i.test(cause.message)) {
+    if (cause?.message === 'unexpected redirect') {
       throw new TransportRefusedError('a redirect was refused');
     }
     throw error;
