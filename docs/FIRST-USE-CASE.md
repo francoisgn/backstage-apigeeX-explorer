@@ -50,7 +50,9 @@ of the ADR named in the last column (a dated note, or the Decision section while
 
 ## Procedure
 
-1. The operator takes the measurements M1 to M8 on the first use case and hands over the anonymised answers.
+1. The operator takes the measurements M1 to M8 on the first use case and hands over the anonymised answers. An agent
+   running in the adopter's environment can take them with the prompt of
+   [first-use-case-prompt.md](first-use-case-prompt.md) (read-only, anonymised, one report).
 2. Each answer is recorded in the ADR it closes, in one docs PR that also ticks the row here.
 3. The operator accepts ADRs 0002 to 0007 (status Accepted, `docs/adr/README.md` updated) and decides DEC-4.
 4. The frozen lots move to `status: ready`; their acceptance criteria are adjusted first if a measurement changed them.
