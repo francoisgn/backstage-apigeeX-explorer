@@ -1,0 +1,10 @@
+{
+  "name": "shipping-backend",
+  "host": "shipping-backend.prod.example",
+  "port": 443,
+  "isEnabled": true,
+  "protocol": "HTTP",
+  "sSLInfo": {
+    "enabled": false
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "name": "search-api",
+  "revision": "5",
+  "displayName": "search-api",
+  "createdAt": "1793534400000",
+  "lastModifiedAt": "1793534400000",
+  "basepaths": [
+    "/search/v1"
+  ],
+  "policies": [
+    "verify-key",
+    "quota"
+  ],
+  "type": "Application"
+}

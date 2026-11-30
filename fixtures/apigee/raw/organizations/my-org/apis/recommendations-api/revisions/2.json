@@ -1,0 +1,15 @@
+{
+  "name": "recommendations-api",
+  "revision": "2",
+  "displayName": "recommendations-api",
+  "createdAt": "1792065600000",
+  "lastModifiedAt": "1792065600000",
+  "basepaths": [
+    "/recommendations/v1"
+  ],
+  "policies": [
+    "verify-key",
+    "quota"
+  ],
+  "type": "Application"
+}

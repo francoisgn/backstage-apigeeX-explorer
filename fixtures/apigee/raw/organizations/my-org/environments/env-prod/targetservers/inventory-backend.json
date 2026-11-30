@@ -1,0 +1,10 @@
+{
+  "name": "inventory-backend",
+  "host": "inventory-backend.prod.example",
+  "port": 8443,
+  "isEnabled": false,
+  "protocol": "HTTP",
+  "sSLInfo": {
+    "enabled": true
+  }
+}

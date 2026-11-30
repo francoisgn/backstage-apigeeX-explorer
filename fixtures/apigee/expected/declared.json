@@ -1,0 +1,765 @@
+{
+  "generatedAt": "2026-11-30T06:00:00Z",
+  "organization": "my-org",
+  "keyValueMaps": [
+    {
+      "name": "org-config"
+    }
+  ],
+  "environments": {
+    "env-dev": {
+      "proxies": [
+        {
+          "name": "orders-api",
+          "revision": "7",
+          "sourceUrl": "https://git.example/my-org/iac/proxies/orders-api",
+          "keyValueMaps": [
+            {
+              "name": "orders-cache-config"
+            }
+          ]
+        },
+        {
+          "name": "payments-api",
+          "revision": "4",
+          "sourceUrl": "https://git.example/my-org/iac/proxies/payments-api",
+          "keyValueMaps": []
+        },
+        {
+          "name": "inventory-api",
+          "revision": "2",
+          "sourceUrl": "https://git.example/my-org/iac/proxies/inventory-api"
+        },
+        {
+          "name": "internal-tools-api",
+          "revision": "3",
+          "sourceUrl": "https://git.example/my-org/iac/proxies/internal-tools-api"
+        },
+        {
+          "name": "tracking-api",
+          "sourceUrl": "https://git.example/my-org/iac/proxies/tracking-api"
+        },
+        {
+          "name": "customers-api",
+          "revision": "2",
+          "sourceUrl": "https://git.example/my-org/iac/proxies/customers-api"
+        },
+        {
+          "name": "accounts-api",
+          "revision": "3",
+          "sourceUrl": "https://git.example/my-org/iac/proxies/accounts-api"
+        },
+        {
+          "name": "billing-api",
+          "revision": "4",
+          "sourceUrl": "https://git.example/my-org/iac/proxies/billing-api"
+        },
+        {
+          "name": "invoices-api",
+          "revision": "5",
+          "sourceUrl": "https://git.example/my-org/iac/proxies/invoices-api"
+        },
+        {
+          "name": "refunds-api",
+          "revision": "6",
+          "sourceUrl": "https://git.example/my-org/iac/proxies/refunds-api"
+        },
+        {
+          "name": "returns-api",
+          "revision": "2",
+          "sourceUrl": "https://git.example/my-org/iac/proxies/returns-api"
+        },
+        {
+          "name": "pricing-api",
+          "revision": "3",
+          "sourceUrl": "https://git.example/my-org/iac/proxies/pricing-api"
+        },
+        {
+          "name": "promotions-api",
+          "revision": "4",
+          "sourceUrl": "https://git.example/my-org/iac/proxies/promotions-api"
+        },
+        {
+          "name": "search-api",
+          "revision": "5",
+          "sourceUrl": "https://git.example/my-org/iac/proxies/search-api"
+        },
+        {
+          "name": "reviews-api",
+          "revision": "6",
+          "sourceUrl": "https://git.example/my-org/iac/proxies/reviews-api"
+        },
+        {
+          "name": "notifications-api",
+          "revision": "2",
+          "sourceUrl": "https://git.example/my-org/iac/proxies/notifications-api"
+        },
+        {
+          "name": "identity-api",
+          "revision": "3",
+          "sourceUrl": "https://git.example/my-org/iac/proxies/identity-api"
+        },
+        {
+          "name": "catalog-api",
+          "revision": "4",
+          "sourceUrl": "https://git.example/my-org/iac/proxies/catalog-api"
+        },
+        {
+          "name": "carts-api",
+          "revision": "5",
+          "sourceUrl": "https://git.example/my-org/iac/proxies/carts-api"
+        },
+        {
+          "name": "checkout-api",
+          "revision": "6",
+          "sourceUrl": "https://git.example/my-org/iac/proxies/checkout-api"
+        },
+        {
+          "name": "coupons-api",
+          "revision": "2",
+          "sourceUrl": "https://git.example/my-org/iac/proxies/coupons-api"
+        },
+        {
+          "name": "loyalty-api",
+          "revision": "3",
+          "sourceUrl": "https://git.example/my-org/iac/proxies/loyalty-api"
+        },
+        {
+          "name": "warehouse-api",
+          "revision": "4",
+          "sourceUrl": "https://git.example/my-org/iac/proxies/warehouse-api"
+        },
+        {
+          "name": "suppliers-api",
+          "revision": "5",
+          "sourceUrl": "https://git.example/my-org/iac/proxies/suppliers-api"
+        },
+        {
+          "name": "fulfilment-api",
+          "revision": "6",
+          "sourceUrl": "https://git.example/my-org/iac/proxies/fulfilment-api"
+        },
+        {
+          "name": "addresses-api",
+          "revision": "2",
+          "sourceUrl": "https://git.example/my-org/iac/proxies/addresses-api"
+        },
+        {
+          "name": "taxes-api",
+          "revision": "3",
+          "sourceUrl": "https://git.example/my-org/iac/proxies/taxes-api"
+        },
+        {
+          "name": "currencies-api",
+          "revision": "4",
+          "sourceUrl": "https://git.example/my-org/iac/proxies/currencies-api"
+        },
+        {
+          "name": "ratings-api",
+          "revision": "5",
+          "sourceUrl": "https://git.example/my-org/iac/proxies/ratings-api"
+        },
+        {
+          "name": "wishlists-api",
+          "revision": "6",
+          "sourceUrl": "https://git.example/my-org/iac/proxies/wishlists-api"
+        },
+        {
+          "name": "recommendations-api",
+          "revision": "2",
+          "sourceUrl": "https://git.example/my-org/iac/proxies/recommendations-api"
+        }
+      ],
+      "sharedFlows": [
+        {
+          "name": "common-auth",
+          "revision": "3"
+        },
+        {
+          "name": "rate-guard",
+          "revision": "1"
+        }
+      ],
+      "targetServers": [
+        {
+          "name": "orders-backend",
+          "host": "orders-backend.dev.example",
+          "port": 443
+        },
+        {
+          "name": "payments-backend",
+          "host": "payments-backend.dev.example",
+          "port": 443,
+          "enabled": true,
+          "protocol": "HTTP",
+          "tls": {
+            "enabled": true,
+            "clientAuthEnabled": true,
+            "keyStore": "ks-payments",
+            "keyAlias": "alias-payments",
+            "trustStore": "ts-partners",
+            "ignoreValidationErrors": false,
+            "protocols": [
+              "TLSv1.2",
+              "TLSv1.3"
+            ],
+            "ciphers": [
+              "TLS_AES_128_GCM_SHA256"
+            ],
+            "commonName": {
+              "value": "payments-backend.example",
+              "wildcardMatch": false
+            },
+            "enforce": true
+          }
+        }
+      ],
+      "keyValueMaps": [
+        {
+          "name": "feature-flags"
+        }
+      ]
+    },
+    "env-test": {
+      "proxies": [
+        {
+          "name": "orders-api",
+          "revision": "7",
+          "sourceUrl": "https://git.example/my-org/iac/proxies/orders-api",
+          "keyValueMaps": [
+            {
+              "name": "orders-cache-config"
+            }
+          ]
+        },
+        {
+          "name": "payments-api",
+          "revision": "4",
+          "sourceUrl": "https://git.example/my-org/iac/proxies/payments-api",
+          "keyValueMaps": []
+        },
+        {
+          "name": "inventory-api",
+          "revision": "2",
+          "sourceUrl": "https://git.example/my-org/iac/proxies/inventory-api"
+        },
+        {
+          "name": "internal-tools-api",
+          "revision": "3",
+          "sourceUrl": "https://git.example/my-org/iac/proxies/internal-tools-api"
+        },
+        {
+          "name": "tracking-api",
+          "revision": "2",
+          "sourceUrl": "https://git.example/my-org/iac/proxies/tracking-api"
+        },
+        {
+          "name": "customers-api",
+          "revision": "2",
+          "sourceUrl": "https://git.example/my-org/iac/proxies/customers-api"
+        },
+        {
+          "name": "accounts-api",
+          "revision": "3",
+          "sourceUrl": "https://git.example/my-org/iac/proxies/accounts-api"
+        },
+        {
+          "name": "billing-api",
+          "revision": "4",
+          "sourceUrl": "https://git.example/my-org/iac/proxies/billing-api"
+        },
+        {
+          "name": "invoices-api",
+          "revision": "5",
+          "sourceUrl": "https://git.example/my-org/iac/proxies/invoices-api"
+        },
+        {
+          "name": "refunds-api",
+          "revision": "6",
+          "sourceUrl": "https://git.example/my-org/iac/proxies/refunds-api"
+        },
+        {
+          "name": "returns-api",
+          "revision": "2",
+          "sourceUrl": "https://git.example/my-org/iac/proxies/returns-api"
+        },
+        {
+          "name": "pricing-api",
+          "revision": "3",
+          "sourceUrl": "https://git.example/my-org/iac/proxies/pricing-api"
+        },
+        {
+          "name": "promotions-api",
+          "revision": "4",
+          "sourceUrl": "https://git.example/my-org/iac/proxies/promotions-api"
+        },
+        {
+          "name": "search-api",
+          "revision": "5",
+          "sourceUrl": "https://git.example/my-org/iac/proxies/search-api"
+        },
+        {
+          "name": "reviews-api",
+          "revision": "6",
+          "sourceUrl": "https://git.example/my-org/iac/proxies/reviews-api"
+        },
+        {
+          "name": "notifications-api",
+          "revision": "2",
+          "sourceUrl": "https://git.example/my-org/iac/proxies/notifications-api"
+        },
+        {
+          "name": "identity-api",
+          "revision": "3",
+          "sourceUrl": "https://git.example/my-org/iac/proxies/identity-api"
+        },
+        {
+          "name": "catalog-api",
+          "revision": "4",
+          "sourceUrl": "https://git.example/my-org/iac/proxies/catalog-api"
+        },
+        {
+          "name": "carts-api",
+          "revision": "5",
+          "sourceUrl": "https://git.example/my-org/iac/proxies/carts-api"
+        },
+        {
+          "name": "checkout-api",
+          "revision": "6",
+          "sourceUrl": "https://git.example/my-org/iac/proxies/checkout-api"
+        },
+        {
+          "name": "coupons-api",
+          "revision": "2",
+          "sourceUrl": "https://git.example/my-org/iac/proxies/coupons-api"
+        },
+        {
+          "name": "loyalty-api",
+          "revision": "3",
+          "sourceUrl": "https://git.example/my-org/iac/proxies/loyalty-api"
+        },
+        {
+          "name": "warehouse-api",
+          "revision": "4",
+          "sourceUrl": "https://git.example/my-org/iac/proxies/warehouse-api"
+        },
+        {
+          "name": "suppliers-api",
+          "revision": "5",
+          "sourceUrl": "https://git.example/my-org/iac/proxies/suppliers-api"
+        },
+        {
+          "name": "fulfilment-api",
+          "revision": "6",
+          "sourceUrl": "https://git.example/my-org/iac/proxies/fulfilment-api"
+        },
+        {
+          "name": "addresses-api",
+          "revision": "2",
+          "sourceUrl": "https://git.example/my-org/iac/proxies/addresses-api"
+        },
+        {
+          "name": "taxes-api",
+          "revision": "3",
+          "sourceUrl": "https://git.example/my-org/iac/proxies/taxes-api"
+        },
+        {
+          "name": "currencies-api",
+          "revision": "4",
+          "sourceUrl": "https://git.example/my-org/iac/proxies/currencies-api"
+        },
+        {
+          "name": "ratings-api",
+          "revision": "5",
+          "sourceUrl": "https://git.example/my-org/iac/proxies/ratings-api"
+        },
+        {
+          "name": "wishlists-api",
+          "revision": "6",
+          "sourceUrl": "https://git.example/my-org/iac/proxies/wishlists-api"
+        },
+        {
+          "name": "recommendations-api",
+          "revision": "2",
+          "sourceUrl": "https://git.example/my-org/iac/proxies/recommendations-api"
+        }
+      ],
+      "sharedFlows": [
+        {
+          "name": "common-auth",
+          "revision": "3"
+        },
+        {
+          "name": "audit-log",
+          "revision": "2"
+        },
+        {
+          "name": "error-handler",
+          "revision": "5"
+        }
+      ],
+      "targetServers": [
+        {
+          "name": "orders-backend",
+          "host": "orders-backend.test.example",
+          "port": 443,
+          "enabled": true,
+          "protocol": "HTTP",
+          "tls": {
+            "enabled": true
+          }
+        },
+        {
+          "name": "payments-backend",
+          "host": "payments-backend.test.example",
+          "port": 443,
+          "enabled": true,
+          "protocol": "HTTP",
+          "tls": {
+            "enabled": true,
+            "clientAuthEnabled": true,
+            "keyStore": "ks-payments",
+            "keyAlias": "alias-payments",
+            "trustStore": "ts-partners",
+            "ignoreValidationErrors": false,
+            "protocols": [
+              "TLSv1.2",
+              "TLSv1.3"
+            ],
+            "ciphers": [
+              "TLS_AES_128_GCM_SHA256"
+            ],
+            "commonName": {
+              "value": "payments-backend.example",
+              "wildcardMatch": false
+            },
+            "enforce": true
+          }
+        }
+      ],
+      "keyValueMaps": [
+        {
+          "name": "feature-flags"
+        },
+        {
+          "name": "partner-routes"
+        }
+      ],
+      "flowHooks": [
+        {
+          "point": "PostProxyFlowHook",
+          "sharedFlow": "audit-logging"
+        }
+      ]
+    },
+    "env-prod": {
+      "proxies": [
+        {
+          "name": "orders-api",
+          "revision": "6",
+          "sourceUrl": "https://git.example/my-org/iac/proxies/orders-api",
+          "keyValueMaps": [
+            {
+              "name": "orders-cache-config"
+            }
+          ]
+        },
+        {
+          "name": "payments-api",
+          "revision": "3",
+          "sourceUrl": "https://git.example/my-org/iac/proxies/payments-api",
+          "keyValueMaps": []
+        },
+        {
+          "name": "legacy-orders-api",
+          "revision": "12",
+          "sourceUrl": "https://git.example/my-org/iac/proxies/legacy-orders-api"
+        },
+        {
+          "name": "quarterly-reports-api",
+          "revision": "3",
+          "sourceUrl": "https://git.example/my-org/iac/proxies/quarterly-reports-api"
+        },
+        {
+          "name": "retired-reports-api",
+          "revision": "2",
+          "sourceUrl": "https://git.example/my-org/iac/proxies/retired-reports-api"
+        },
+        {
+          "name": "partner-sync-api",
+          "revision": "5",
+          "sourceUrl": "https://git.example/my-org/iac/proxies/partner-sync-api"
+        },
+        {
+          "name": "flaky-api",
+          "revision": "9",
+          "sourceUrl": "https://git.example/my-org/iac/proxies/flaky-api"
+        },
+        {
+          "name": "new-api",
+          "revision": "1",
+          "sourceUrl": "https://git.example/my-org/iac/proxies/new-api"
+        },
+        {
+          "name": "tracking-api",
+          "revision": "2",
+          "sourceUrl": "https://git.example/my-org/iac/proxies/tracking-api"
+        },
+        {
+          "name": "customers-api",
+          "revision": "2",
+          "sourceUrl": "https://git.example/my-org/iac/proxies/customers-api"
+        },
+        {
+          "name": "accounts-api",
+          "revision": "3",
+          "sourceUrl": "https://git.example/my-org/iac/proxies/accounts-api"
+        },
+        {
+          "name": "billing-api",
+          "revision": "4",
+          "sourceUrl": "https://git.example/my-org/iac/proxies/billing-api"
+        },
+        {
+          "name": "invoices-api",
+          "revision": "5",
+          "sourceUrl": "https://git.example/my-org/iac/proxies/invoices-api"
+        },
+        {
+          "name": "returns-api",
+          "revision": "2",
+          "sourceUrl": "https://git.example/my-org/iac/proxies/returns-api"
+        },
+        {
+          "name": "pricing-api",
+          "revision": "3",
+          "sourceUrl": "https://git.example/my-org/iac/proxies/pricing-api"
+        },
+        {
+          "name": "promotions-api",
+          "revision": "4",
+          "sourceUrl": "https://git.example/my-org/iac/proxies/promotions-api"
+        },
+        {
+          "name": "search-api",
+          "revision": "5",
+          "sourceUrl": "https://git.example/my-org/iac/proxies/search-api"
+        },
+        {
+          "name": "reviews-api",
+          "revision": "6",
+          "sourceUrl": "https://git.example/my-org/iac/proxies/reviews-api"
+        },
+        {
+          "name": "notifications-api",
+          "revision": "2",
+          "sourceUrl": "https://git.example/my-org/iac/proxies/notifications-api"
+        },
+        {
+          "name": "identity-api",
+          "revision": "3",
+          "sourceUrl": "https://git.example/my-org/iac/proxies/identity-api"
+        },
+        {
+          "name": "catalog-api",
+          "revision": "4",
+          "sourceUrl": "https://git.example/my-org/iac/proxies/catalog-api"
+        },
+        {
+          "name": "checkout-api",
+          "revision": "6",
+          "sourceUrl": "https://git.example/my-org/iac/proxies/checkout-api"
+        },
+        {
+          "name": "coupons-api",
+          "revision": "2",
+          "sourceUrl": "https://git.example/my-org/iac/proxies/coupons-api"
+        },
+        {
+          "name": "loyalty-api",
+          "revision": "3",
+          "sourceUrl": "https://git.example/my-org/iac/proxies/loyalty-api"
+        },
+        {
+          "name": "warehouse-api",
+          "revision": "4",
+          "sourceUrl": "https://git.example/my-org/iac/proxies/warehouse-api"
+        },
+        {
+          "name": "suppliers-api",
+          "revision": "5",
+          "sourceUrl": "https://git.example/my-org/iac/proxies/suppliers-api"
+        },
+        {
+          "name": "fulfilment-api",
+          "revision": "6",
+          "sourceUrl": "https://git.example/my-org/iac/proxies/fulfilment-api"
+        },
+        {
+          "name": "addresses-api",
+          "revision": "2",
+          "sourceUrl": "https://git.example/my-org/iac/proxies/addresses-api"
+        },
+        {
+          "name": "taxes-api",
+          "revision": "3",
+          "sourceUrl": "https://git.example/my-org/iac/proxies/taxes-api"
+        },
+        {
+          "name": "ratings-api",
+          "revision": "5",
+          "sourceUrl": "https://git.example/my-org/iac/proxies/ratings-api"
+        },
+        {
+          "name": "wishlists-api",
+          "revision": "6",
+          "sourceUrl": "https://git.example/my-org/iac/proxies/wishlists-api"
+        },
+        {
+          "name": "recommendations-api",
+          "revision": "2",
+          "sourceUrl": "https://git.example/my-org/iac/proxies/recommendations-api"
+        },
+        {
+          "name": "inventory-api",
+          "revision": "2",
+          "sourceUrl": "https://git.example/my-org/iac/proxies/inventory-api"
+        }
+      ],
+      "sharedFlows": [
+        {
+          "name": "common-auth",
+          "revision": "3"
+        },
+        {
+          "name": "trace-tail",
+          "revision": "1"
+        },
+        {
+          "name": "error-handler",
+          "revision": "4"
+        },
+        {
+          "name": "legacy-auth-flow",
+          "revision": "1"
+        }
+      ],
+      "targetServers": [
+        {
+          "name": "orders-backend",
+          "host": "orders-backend.prod.example",
+          "port": 443,
+          "enabled": true,
+          "protocol": "HTTP",
+          "tls": {
+            "enabled": true
+          }
+        },
+        {
+          "name": "payments-backend",
+          "host": "payments-backend.prod.example",
+          "port": 443,
+          "enabled": true,
+          "protocol": "HTTP",
+          "tls": {
+            "enabled": true,
+            "clientAuthEnabled": true,
+            "keyStore": "ks-payments",
+            "keyAlias": "alias-payments",
+            "trustStore": "ts-partners",
+            "ignoreValidationErrors": false,
+            "protocols": [
+              "TLSv1.2",
+              "TLSv1.3"
+            ],
+            "ciphers": [
+              "TLS_AES_128_GCM_SHA256"
+            ],
+            "commonName": {
+              "value": "payments-backend.example",
+              "wildcardMatch": false
+            },
+            "enforce": true
+          }
+        },
+        {
+          "name": "inventory-backend",
+          "host": "inventory-backend.prod.example",
+          "port": 443,
+          "enabled": true,
+          "protocol": "HTTP",
+          "tls": {
+            "enabled": true
+          }
+        },
+        {
+          "name": "shipping-backend",
+          "host": "shipping-backend.prod.example",
+          "port": 443,
+          "enabled": true,
+          "protocol": "HTTP",
+          "tls": {
+            "enabled": true
+          }
+        },
+        {
+          "name": "search-backend",
+          "host": "search-backend-v2.prod.example",
+          "port": 443,
+          "enabled": true,
+          "protocol": "HTTP",
+          "tls": {
+            "enabled": true
+          }
+        },
+        {
+          "name": "ledger-backend",
+          "host": "ledger-backend.prod.example",
+          "port": 443,
+          "enabled": true,
+          "protocol": "HTTP",
+          "tls": {
+            "enabled": true,
+            "protocols": [
+              "TLSv1.2",
+              "TLSv1.3"
+            ]
+          }
+        },
+        {
+          "name": "events-backend",
+          "host": "events-backend.prod.example",
+          "port": 443,
+          "enabled": true,
+          "protocol": "GRPC_TARGET",
+          "tls": {
+            "enabled": true
+          }
+        },
+        {
+          "name": "reports-backend",
+          "host": "reports-backend.prod.example",
+          "port": 443
+        }
+      ],
+      "keyValueMaps": [
+        {
+          "name": "feature-flags"
+        },
+        {
+          "name": "partner-routes"
+        }
+      ],
+      "flowHooks": [
+        {
+          "point": "PreProxyFlowHook",
+          "sharedFlow": "common-auth"
+        },
+        {
+          "point": "PostTargetFlowHook",
+          "sharedFlow": "trace-tail"
+        }
+      ]
+    }
+  }
+}

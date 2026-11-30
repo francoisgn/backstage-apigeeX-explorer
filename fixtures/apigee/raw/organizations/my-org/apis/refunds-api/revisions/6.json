@@ -1,0 +1,15 @@
+{
+  "name": "refunds-api",
+  "revision": "6",
+  "displayName": "refunds-api",
+  "createdAt": "1793880000000",
+  "lastModifiedAt": "1793880000000",
+  "basepaths": [
+    "/refunds/v1"
+  ],
+  "policies": [
+    "verify-key",
+    "quota"
+  ],
+  "type": "Application"
+}

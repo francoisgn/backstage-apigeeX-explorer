@@ -1,0 +1,15 @@
+{
+  "name": "sandbox-api",
+  "revision": "1",
+  "displayName": "sandbox-api",
+  "createdAt": "1794657600000",
+  "lastModifiedAt": "1794657600000",
+  "basepaths": [
+    "/sandbox/v1"
+  ],
+  "policies": [
+    "verify-key",
+    "quota"
+  ],
+  "type": "Application"
+}

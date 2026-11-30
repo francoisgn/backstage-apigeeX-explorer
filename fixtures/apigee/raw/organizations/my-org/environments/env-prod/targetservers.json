@@ -1,0 +1,10 @@
+[
+  "orders-backend",
+  "payments-backend",
+  "inventory-backend",
+  "shipping-backend",
+  "search-backend",
+  "ledger-backend",
+  "events-backend",
+  "legacy-backend"
+]

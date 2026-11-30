@@ -1,0 +1,18 @@
+{
+  "name": "payments-api",
+  "revision": "4",
+  "displayName": "payments-api",
+  "createdAt": "1793361600000",
+  "lastModifiedAt": "1793361600000",
+  "basepaths": [
+    "/payments/v1"
+  ],
+  "policies": [
+    "verify-key",
+    "quota"
+  ],
+  "type": "Application",
+  "targetServers": [
+    "payments-backend"
+  ]
+}

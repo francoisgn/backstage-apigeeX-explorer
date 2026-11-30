@@ -1,0 +1,15 @@
+{
+  "name": "legacy-orders-api",
+  "revision": "12",
+  "displayName": "legacy-orders-api",
+  "createdAt": "1761393600000",
+  "lastModifiedAt": "1761393600000",
+  "basepaths": [
+    "/legacy-orders/v1"
+  ],
+  "policies": [
+    "verify-key",
+    "quota"
+  ],
+  "type": "Application"
+}

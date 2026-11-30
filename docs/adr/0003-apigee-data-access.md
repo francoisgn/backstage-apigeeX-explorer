@@ -238,6 +238,23 @@ The database service gives each plugin a Knex client, "scoped per plugin", with 
   `state`) → observed on `organizations.deployments.list`: `environment`, `apiProxy`, `revision`, `deployStartTime`
   (an epoch-milliseconds string) and `proxyDeploymentType`; `state` was not among them. LOT-005 builds the fixtures
   on this shape, with synthetic names, and checks it against the reference page.
+- *Closed 2026-11-30 (LOT-005, amendment):* **fields of `Deployment` and of the `stats` response.** The method pages
+  ([deployments.list](https://docs.cloud.google.com/apigee/docs/reference/apis/apigee/rest/v1/organizations.deployments/list),
+  [stats.get](https://docs.cloud.google.com/apigee/docs/reference/apis/apigee/rest/v1/organizations.environments.stats/get))
+  name the response types (`ListDeploymentsResponse`, `Stats`) but do not list their fields; the
+  [stats resource page](https://docs.cloud.google.com/apigee/docs/reference/apis/apigee/rest/v1/organizations.environments.stats)
+  lists `Stats`, `EnvironmentStats`, `DimensionMetric` and `Metric`. The fields below are those of the REST API
+  definition the reference is generated from (`https://apigee.googleapis.com/$discovery/rest?version=v1`, revision
+  20261112, read 2026-11-30). `ListDeploymentsResponse`: `deployments[]`. `Deployment`: `revision`, `environment`,
+  `apiProxy`, `deployStartTime` (int64, milliseconds since epoch), `proxyDeploymentType` (`STANDARD`, `EXTENSIBLE`,
+  `PROXY_DEPLOYMENT_TYPE_UNSPECIFIED`), `state` (`READY`, `PROGRESSING`, `ERROR`, `RUNTIME_STATE_UNSPECIFIED`; "displayed
+  only when viewing deployment status", which agrees with its absence from the observed items), `serviceAccount`,
+  `errors`, `routeConflicts`, `instances`, `pods`; the definition has no shared-flow field. `Stats`: `environments[]`
+  (`name`, `metrics[]`, `dimensions[]`), `hosts[]`, `metaData` (`notices[]`, `errors[]`); `DimensionMetric`: `name`
+  (deprecated), `individualNames[]`, `metrics[]`; `Metric`: `name`, `values[]` as strings or `{ value, timestamp }`.
+  `fixtures/README.md` cites every field and lists what stays unverified (element types of the `ListValue` responses,
+  empty Analytics buckets, error bodies); `fixtures/apigee/` records them with synthetic names and the strict schemas of
+  `plugins/apigee-explorer-common/src/model/rawSchemas.ts` reject any other field.
 - Per-method permission for the methods not listed as verified above, and whether every one of those permissions is
   supported in a custom role: LOT-027. *Partly closed 2026-11-30:* the per-method permissions are listed under
   "Measurements of the first use case" below; that every one of them is accepted in a custom role is still to be

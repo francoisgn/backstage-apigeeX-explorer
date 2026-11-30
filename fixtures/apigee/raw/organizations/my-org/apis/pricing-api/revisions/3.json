@@ -1,0 +1,15 @@
+{
+  "name": "pricing-api",
+  "revision": "3",
+  "displayName": "pricing-api",
+  "createdAt": "1793707200000",
+  "lastModifiedAt": "1793707200000",
+  "basepaths": [
+    "/pricing/v1"
+  ],
+  "policies": [
+    "verify-key",
+    "quota"
+  ],
+  "type": "Application"
+}

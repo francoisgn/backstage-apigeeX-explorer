@@ -1,0 +1,15 @@
+{
+  "name": "wishlists-api",
+  "revision": "6",
+  "displayName": "wishlists-api",
+  "createdAt": "1792152000000",
+  "lastModifiedAt": "1792152000000",
+  "basepaths": [
+    "/wishlists/v1"
+  ],
+  "policies": [
+    "verify-key",
+    "quota"
+  ],
+  "type": "Application"
+}

@@ -1,0 +1,15 @@
+{
+  "name": "coupons-api",
+  "revision": "2",
+  "displayName": "coupons-api",
+  "createdAt": "1792929600000",
+  "lastModifiedAt": "1792929600000",
+  "basepaths": [
+    "/coupons/v1"
+  ],
+  "policies": [
+    "verify-key",
+    "quota"
+  ],
+  "type": "Application"
+}

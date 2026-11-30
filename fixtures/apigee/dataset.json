@@ -1,0 +1,1813 @@
+{
+  "description": "Synthetic Apigee X organisation: raw API responses with their requests, and the expected normalised results. See fixtures/README.md.",
+  "datasetVersion": 1,
+  "now": "2026-11-30T12:00:00.000Z",
+  "organization": "my-org",
+  "environments": [
+    "env-dev",
+    "env-test",
+    "env-prod"
+  ],
+  "windows": [
+    7,
+    30,
+    90
+  ],
+  "illustrativeConfig": {
+    "note": "Values of ADR 0004 section 6 used to derive the expected verdicts; an adopter configures its own (ADR 0007).",
+    "dormancy": {
+      "rules": [
+        {
+          "id": "dead",
+          "windowDays": 90,
+          "maxRequests": 0,
+          "minDeployedDays": 90,
+          "severity": "high"
+        },
+        {
+          "id": "dormant",
+          "windowDays": 30,
+          "maxRequests": 0,
+          "minDeployedDays": 30,
+          "severity": "medium"
+        },
+        {
+          "id": "failing",
+          "windowDays": 7,
+          "minRequests": 100,
+          "minErrorRate": 0.5,
+          "severity": "medium",
+          "environments": [
+            "env-prod"
+          ]
+        }
+      ],
+      "exceptions": {
+        "batch": {
+          "skipRules": [
+            "dormant"
+          ]
+        },
+        "longview": {
+          "windowDaysOverride": 90
+        },
+        "quiet": {
+          "skipRules": "all"
+        }
+      }
+    },
+    "exceptionAssignments": [
+      {
+        "proxy": "quarterly-reports-api",
+        "lifecycleException": "batch"
+      },
+      {
+        "proxy": "retired-reports-api",
+        "lifecycleException": "batch",
+        "expiresAt": "2026-11-01T12:00:00Z"
+      },
+      {
+        "proxy": "ratings-api",
+        "lifecycleException": "longview"
+      },
+      {
+        "proxy": "wishlists-api",
+        "lifecycleException": "no-such-class"
+      },
+      {
+        "proxy": "taxes-api",
+        "lifecycleException": "quiet"
+      }
+    ],
+    "driftExclusions": [
+      {
+        "resourceType": "proxy",
+        "environment": "env-dev",
+        "name": "sandbox-api",
+        "reason": "demo sandbox, not managed by IaC"
+      },
+      {
+        "resourceType": "targetServer",
+        "environment": "env-prod",
+        "name": "ghost-backend",
+        "reason": "decommissioned backend, left in the exclusions by mistake"
+      }
+    ],
+    "usageToleranceHours": 24
+  },
+  "lastSeen": [
+    {
+      "environment": "env-prod",
+      "proxy": "legacy-orders-api",
+      "date": "2026-02-11"
+    },
+    {
+      "environment": "env-dev",
+      "proxy": "sandbox-api",
+      "date": "2026-07-03"
+    }
+  ],
+  "files": [
+    {
+      "path": "raw/organizations/my-org/environments.json",
+      "kind": "environments.list",
+      "request": {
+        "method": "GET",
+        "path": "/v1/organizations/my-org/environments"
+      }
+    },
+    {
+      "path": "raw/organizations/my-org/apis.json",
+      "kind": "apis.list",
+      "request": {
+        "method": "GET",
+        "path": "/v1/organizations/my-org/apis",
+        "query": {
+          "includeRevisions": "true",
+          "includeMetaData": "true"
+        }
+      }
+    },
+    {
+      "path": "raw/variants/partial-inventory/organizations/my-org/apis.json",
+      "kind": "apis.list",
+      "request": {
+        "method": "GET",
+        "path": "/v1/organizations/my-org/apis",
+        "query": {
+          "includeRevisions": "true",
+          "includeMetaData": "true"
+        }
+      },
+      "variant": "partial-inventory"
+    },
+    {
+      "path": "raw/organizations/my-org/sharedflows.json",
+      "kind": "sharedflows.list",
+      "request": {
+        "method": "GET",
+        "path": "/v1/organizations/my-org/sharedflows",
+        "query": {
+          "includeRevisions": "true",
+          "includeMetaData": "true"
+        }
+      }
+    },
+    {
+      "path": "raw/organizations/my-org/deployments.json",
+      "kind": "deployments.list",
+      "request": {
+        "method": "GET",
+        "path": "/v1/organizations/my-org/deployments"
+      }
+    },
+    {
+      "path": "raw/organizations/my-org/deployments.sharedflows.json",
+      "kind": "deployments.list",
+      "request": {
+        "method": "GET",
+        "path": "/v1/organizations/my-org/deployments",
+        "query": {
+          "sharedFlows": "true"
+        }
+      },
+      "sharedFlows": true
+    },
+    {
+      "path": "raw/organizations/my-org/apis/orders-api/revisions/7.json",
+      "kind": "apis.revisions.get",
+      "request": {
+        "method": "GET",
+        "path": "/v1/organizations/my-org/apis/orders-api/revisions/7"
+      },
+      "proxy": "orders-api",
+      "revision": "7"
+    },
+    {
+      "path": "raw/organizations/my-org/apis/orders-api/revisions/6.json",
+      "kind": "apis.revisions.get",
+      "request": {
+        "method": "GET",
+        "path": "/v1/organizations/my-org/apis/orders-api/revisions/6"
+      },
+      "proxy": "orders-api",
+      "revision": "6"
+    },
+    {
+      "path": "raw/organizations/my-org/apis/payments-api/revisions/4.json",
+      "kind": "apis.revisions.get",
+      "request": {
+        "method": "GET",
+        "path": "/v1/organizations/my-org/apis/payments-api/revisions/4"
+      },
+      "proxy": "payments-api",
+      "revision": "4"
+    },
+    {
+      "path": "raw/organizations/my-org/apis/inventory-api/revisions/2.json",
+      "kind": "apis.revisions.get",
+      "request": {
+        "method": "GET",
+        "path": "/v1/organizations/my-org/apis/inventory-api/revisions/2"
+      },
+      "proxy": "inventory-api",
+      "revision": "2"
+    },
+    {
+      "path": "raw/organizations/my-org/apis/shipping-api/revisions/1.json",
+      "kind": "apis.revisions.get",
+      "request": {
+        "method": "GET",
+        "path": "/v1/organizations/my-org/apis/shipping-api/revisions/1"
+      },
+      "proxy": "shipping-api",
+      "revision": "1"
+    },
+    {
+      "path": "raw/organizations/my-org/apis/legacy-orders-api/revisions/12.json",
+      "kind": "apis.revisions.get",
+      "request": {
+        "method": "GET",
+        "path": "/v1/organizations/my-org/apis/legacy-orders-api/revisions/12"
+      },
+      "proxy": "legacy-orders-api",
+      "revision": "12"
+    },
+    {
+      "path": "raw/organizations/my-org/apis/quarterly-reports-api/revisions/3.json",
+      "kind": "apis.revisions.get",
+      "request": {
+        "method": "GET",
+        "path": "/v1/organizations/my-org/apis/quarterly-reports-api/revisions/3"
+      },
+      "proxy": "quarterly-reports-api",
+      "revision": "3"
+    },
+    {
+      "path": "raw/organizations/my-org/apis/retired-reports-api/revisions/2.json",
+      "kind": "apis.revisions.get",
+      "request": {
+        "method": "GET",
+        "path": "/v1/organizations/my-org/apis/retired-reports-api/revisions/2"
+      },
+      "proxy": "retired-reports-api",
+      "revision": "2"
+    },
+    {
+      "path": "raw/organizations/my-org/apis/partner-sync-api/revisions/5.json",
+      "kind": "apis.revisions.get",
+      "request": {
+        "method": "GET",
+        "path": "/v1/organizations/my-org/apis/partner-sync-api/revisions/5"
+      },
+      "proxy": "partner-sync-api",
+      "revision": "5"
+    },
+    {
+      "path": "raw/organizations/my-org/apis/flaky-api/revisions/9.json",
+      "kind": "apis.revisions.get",
+      "request": {
+        "method": "GET",
+        "path": "/v1/organizations/my-org/apis/flaky-api/revisions/9"
+      },
+      "proxy": "flaky-api",
+      "revision": "9"
+    },
+    {
+      "path": "raw/organizations/my-org/apis/new-api/revisions/1.json",
+      "kind": "apis.revisions.get",
+      "request": {
+        "method": "GET",
+        "path": "/v1/organizations/my-org/apis/new-api/revisions/1"
+      },
+      "proxy": "new-api",
+      "revision": "1"
+    },
+    {
+      "path": "raw/organizations/my-org/apis/sandbox-api/revisions/1.json",
+      "kind": "apis.revisions.get",
+      "request": {
+        "method": "GET",
+        "path": "/v1/organizations/my-org/apis/sandbox-api/revisions/1"
+      },
+      "proxy": "sandbox-api",
+      "revision": "1"
+    },
+    {
+      "path": "raw/organizations/my-org/apis/internal-tools-api/revisions/3.json",
+      "kind": "apis.revisions.get",
+      "request": {
+        "method": "GET",
+        "path": "/v1/organizations/my-org/apis/internal-tools-api/revisions/3"
+      },
+      "proxy": "internal-tools-api",
+      "revision": "3"
+    },
+    {
+      "path": "raw/organizations/my-org/apis/tracking-api/revisions/2.json",
+      "kind": "apis.revisions.get",
+      "request": {
+        "method": "GET",
+        "path": "/v1/organizations/my-org/apis/tracking-api/revisions/2"
+      },
+      "proxy": "tracking-api",
+      "revision": "2"
+    },
+    {
+      "path": "raw/organizations/my-org/apis/customers-api/revisions/2.json",
+      "kind": "apis.revisions.get",
+      "request": {
+        "method": "GET",
+        "path": "/v1/organizations/my-org/apis/customers-api/revisions/2"
+      },
+      "proxy": "customers-api",
+      "revision": "2"
+    },
+    {
+      "path": "raw/organizations/my-org/apis/accounts-api/revisions/3.json",
+      "kind": "apis.revisions.get",
+      "request": {
+        "method": "GET",
+        "path": "/v1/organizations/my-org/apis/accounts-api/revisions/3"
+      },
+      "proxy": "accounts-api",
+      "revision": "3"
+    },
+    {
+      "path": "raw/organizations/my-org/apis/billing-api/revisions/4.json",
+      "kind": "apis.revisions.get",
+      "request": {
+        "method": "GET",
+        "path": "/v1/organizations/my-org/apis/billing-api/revisions/4"
+      },
+      "proxy": "billing-api",
+      "revision": "4"
+    },
+    {
+      "path": "raw/organizations/my-org/apis/invoices-api/revisions/5.json",
+      "kind": "apis.revisions.get",
+      "request": {
+        "method": "GET",
+        "path": "/v1/organizations/my-org/apis/invoices-api/revisions/5"
+      },
+      "proxy": "invoices-api",
+      "revision": "5"
+    },
+    {
+      "path": "raw/organizations/my-org/apis/refunds-api/revisions/6.json",
+      "kind": "apis.revisions.get",
+      "request": {
+        "method": "GET",
+        "path": "/v1/organizations/my-org/apis/refunds-api/revisions/6"
+      },
+      "proxy": "refunds-api",
+      "revision": "6"
+    },
+    {
+      "path": "raw/organizations/my-org/apis/returns-api/revisions/2.json",
+      "kind": "apis.revisions.get",
+      "request": {
+        "method": "GET",
+        "path": "/v1/organizations/my-org/apis/returns-api/revisions/2"
+      },
+      "proxy": "returns-api",
+      "revision": "2"
+    },
+    {
+      "path": "raw/organizations/my-org/apis/pricing-api/revisions/3.json",
+      "kind": "apis.revisions.get",
+      "request": {
+        "method": "GET",
+        "path": "/v1/organizations/my-org/apis/pricing-api/revisions/3"
+      },
+      "proxy": "pricing-api",
+      "revision": "3"
+    },
+    {
+      "path": "raw/organizations/my-org/apis/promotions-api/revisions/4.json",
+      "kind": "apis.revisions.get",
+      "request": {
+        "method": "GET",
+        "path": "/v1/organizations/my-org/apis/promotions-api/revisions/4"
+      },
+      "proxy": "promotions-api",
+      "revision": "4"
+    },
+    {
+      "path": "raw/organizations/my-org/apis/search-api/revisions/5.json",
+      "kind": "apis.revisions.get",
+      "request": {
+        "method": "GET",
+        "path": "/v1/organizations/my-org/apis/search-api/revisions/5"
+      },
+      "proxy": "search-api",
+      "revision": "5"
+    },
+    {
+      "path": "raw/organizations/my-org/apis/reviews-api/revisions/6.json",
+      "kind": "apis.revisions.get",
+      "request": {
+        "method": "GET",
+        "path": "/v1/organizations/my-org/apis/reviews-api/revisions/6"
+      },
+      "proxy": "reviews-api",
+      "revision": "6"
+    },
+    {
+      "path": "raw/organizations/my-org/apis/notifications-api/revisions/2.json",
+      "kind": "apis.revisions.get",
+      "request": {
+        "method": "GET",
+        "path": "/v1/organizations/my-org/apis/notifications-api/revisions/2"
+      },
+      "proxy": "notifications-api",
+      "revision": "2"
+    },
+    {
+      "path": "raw/organizations/my-org/apis/identity-api/revisions/3.json",
+      "kind": "apis.revisions.get",
+      "request": {
+        "method": "GET",
+        "path": "/v1/organizations/my-org/apis/identity-api/revisions/3"
+      },
+      "proxy": "identity-api",
+      "revision": "3"
+    },
+    {
+      "path": "raw/organizations/my-org/apis/catalog-api/revisions/4.json",
+      "kind": "apis.revisions.get",
+      "request": {
+        "method": "GET",
+        "path": "/v1/organizations/my-org/apis/catalog-api/revisions/4"
+      },
+      "proxy": "catalog-api",
+      "revision": "4"
+    },
+    {
+      "path": "raw/organizations/my-org/apis/carts-api/revisions/5.json",
+      "kind": "apis.revisions.get",
+      "request": {
+        "method": "GET",
+        "path": "/v1/organizations/my-org/apis/carts-api/revisions/5"
+      },
+      "proxy": "carts-api",
+      "revision": "5"
+    },
+    {
+      "path": "raw/organizations/my-org/apis/checkout-api/revisions/6.json",
+      "kind": "apis.revisions.get",
+      "request": {
+        "method": "GET",
+        "path": "/v1/organizations/my-org/apis/checkout-api/revisions/6"
+      },
+      "proxy": "checkout-api",
+      "revision": "6"
+    },
+    {
+      "path": "raw/organizations/my-org/apis/coupons-api/revisions/2.json",
+      "kind": "apis.revisions.get",
+      "request": {
+        "method": "GET",
+        "path": "/v1/organizations/my-org/apis/coupons-api/revisions/2"
+      },
+      "proxy": "coupons-api",
+      "revision": "2"
+    },
+    {
+      "path": "raw/organizations/my-org/apis/loyalty-api/revisions/3.json",
+      "kind": "apis.revisions.get",
+      "request": {
+        "method": "GET",
+        "path": "/v1/organizations/my-org/apis/loyalty-api/revisions/3"
+      },
+      "proxy": "loyalty-api",
+      "revision": "3"
+    },
+    {
+      "path": "raw/organizations/my-org/apis/warehouse-api/revisions/4.json",
+      "kind": "apis.revisions.get",
+      "request": {
+        "method": "GET",
+        "path": "/v1/organizations/my-org/apis/warehouse-api/revisions/4"
+      },
+      "proxy": "warehouse-api",
+      "revision": "4"
+    },
+    {
+      "path": "raw/organizations/my-org/apis/suppliers-api/revisions/5.json",
+      "kind": "apis.revisions.get",
+      "request": {
+        "method": "GET",
+        "path": "/v1/organizations/my-org/apis/suppliers-api/revisions/5"
+      },
+      "proxy": "suppliers-api",
+      "revision": "5"
+    },
+    {
+      "path": "raw/organizations/my-org/apis/fulfilment-api/revisions/6.json",
+      "kind": "apis.revisions.get",
+      "request": {
+        "method": "GET",
+        "path": "/v1/organizations/my-org/apis/fulfilment-api/revisions/6"
+      },
+      "proxy": "fulfilment-api",
+      "revision": "6"
+    },
+    {
+      "path": "raw/organizations/my-org/apis/addresses-api/revisions/2.json",
+      "kind": "apis.revisions.get",
+      "request": {
+        "method": "GET",
+        "path": "/v1/organizations/my-org/apis/addresses-api/revisions/2"
+      },
+      "proxy": "addresses-api",
+      "revision": "2"
+    },
+    {
+      "path": "raw/organizations/my-org/apis/taxes-api/revisions/3.json",
+      "kind": "apis.revisions.get",
+      "request": {
+        "method": "GET",
+        "path": "/v1/organizations/my-org/apis/taxes-api/revisions/3"
+      },
+      "proxy": "taxes-api",
+      "revision": "3"
+    },
+    {
+      "path": "raw/organizations/my-org/apis/currencies-api/revisions/4.json",
+      "kind": "apis.revisions.get",
+      "request": {
+        "method": "GET",
+        "path": "/v1/organizations/my-org/apis/currencies-api/revisions/4"
+      },
+      "proxy": "currencies-api",
+      "revision": "4"
+    },
+    {
+      "path": "raw/organizations/my-org/apis/ratings-api/revisions/5.json",
+      "kind": "apis.revisions.get",
+      "request": {
+        "method": "GET",
+        "path": "/v1/organizations/my-org/apis/ratings-api/revisions/5"
+      },
+      "proxy": "ratings-api",
+      "revision": "5"
+    },
+    {
+      "path": "raw/organizations/my-org/apis/wishlists-api/revisions/6.json",
+      "kind": "apis.revisions.get",
+      "request": {
+        "method": "GET",
+        "path": "/v1/organizations/my-org/apis/wishlists-api/revisions/6"
+      },
+      "proxy": "wishlists-api",
+      "revision": "6"
+    },
+    {
+      "path": "raw/organizations/my-org/apis/recommendations-api/revisions/2.json",
+      "kind": "apis.revisions.get",
+      "request": {
+        "method": "GET",
+        "path": "/v1/organizations/my-org/apis/recommendations-api/revisions/2"
+      },
+      "proxy": "recommendations-api",
+      "revision": "2"
+    },
+    {
+      "path": "raw/organizations/my-org/keyvaluemaps.json",
+      "kind": "keyvaluemaps.list",
+      "request": {
+        "method": "GET",
+        "path": "/v1/organizations/my-org/keyvaluemaps"
+      },
+      "scope": "organization"
+    },
+    {
+      "path": "raw/organizations/my-org/apis/orders-api/keyvaluemaps.json",
+      "kind": "keyvaluemaps.list",
+      "request": {
+        "method": "GET",
+        "path": "/v1/organizations/my-org/apis/orders-api/keyvaluemaps"
+      },
+      "scope": "proxy",
+      "proxy": "orders-api"
+    },
+    {
+      "path": "raw/organizations/my-org/apis/payments-api/keyvaluemaps.json",
+      "kind": "keyvaluemaps.list",
+      "request": {
+        "method": "GET",
+        "path": "/v1/organizations/my-org/apis/payments-api/keyvaluemaps"
+      },
+      "scope": "proxy",
+      "proxy": "payments-api"
+    },
+    {
+      "path": "raw/organizations/my-org/apis/inventory-api/keyvaluemaps.json",
+      "kind": "keyvaluemaps.list",
+      "request": {
+        "method": "GET",
+        "path": "/v1/organizations/my-org/apis/inventory-api/keyvaluemaps"
+      },
+      "scope": "proxy",
+      "proxy": "inventory-api"
+    },
+    {
+      "path": "raw/organizations/my-org/apis/shipping-api/keyvaluemaps.json",
+      "kind": "keyvaluemaps.list",
+      "request": {
+        "method": "GET",
+        "path": "/v1/organizations/my-org/apis/shipping-api/keyvaluemaps"
+      },
+      "scope": "proxy",
+      "proxy": "shipping-api"
+    },
+    {
+      "path": "raw/organizations/my-org/apis/legacy-orders-api/keyvaluemaps.json",
+      "kind": "keyvaluemaps.list",
+      "request": {
+        "method": "GET",
+        "path": "/v1/organizations/my-org/apis/legacy-orders-api/keyvaluemaps"
+      },
+      "scope": "proxy",
+      "proxy": "legacy-orders-api"
+    },
+    {
+      "path": "raw/organizations/my-org/apis/quarterly-reports-api/keyvaluemaps.json",
+      "kind": "keyvaluemaps.list",
+      "request": {
+        "method": "GET",
+        "path": "/v1/organizations/my-org/apis/quarterly-reports-api/keyvaluemaps"
+      },
+      "scope": "proxy",
+      "proxy": "quarterly-reports-api"
+    },
+    {
+      "path": "raw/organizations/my-org/apis/retired-reports-api/keyvaluemaps.json",
+      "kind": "keyvaluemaps.list",
+      "request": {
+        "method": "GET",
+        "path": "/v1/organizations/my-org/apis/retired-reports-api/keyvaluemaps"
+      },
+      "scope": "proxy",
+      "proxy": "retired-reports-api"
+    },
+    {
+      "path": "raw/organizations/my-org/apis/partner-sync-api/keyvaluemaps.json",
+      "kind": "keyvaluemaps.list",
+      "request": {
+        "method": "GET",
+        "path": "/v1/organizations/my-org/apis/partner-sync-api/keyvaluemaps"
+      },
+      "scope": "proxy",
+      "proxy": "partner-sync-api"
+    },
+    {
+      "path": "raw/organizations/my-org/apis/flaky-api/keyvaluemaps.json",
+      "kind": "keyvaluemaps.list",
+      "request": {
+        "method": "GET",
+        "path": "/v1/organizations/my-org/apis/flaky-api/keyvaluemaps"
+      },
+      "scope": "proxy",
+      "proxy": "flaky-api"
+    },
+    {
+      "path": "raw/organizations/my-org/apis/new-api/keyvaluemaps.json",
+      "kind": "keyvaluemaps.list",
+      "request": {
+        "method": "GET",
+        "path": "/v1/organizations/my-org/apis/new-api/keyvaluemaps"
+      },
+      "scope": "proxy",
+      "proxy": "new-api"
+    },
+    {
+      "path": "raw/organizations/my-org/apis/undeployed-api/keyvaluemaps.json",
+      "kind": "keyvaluemaps.list",
+      "request": {
+        "method": "GET",
+        "path": "/v1/organizations/my-org/apis/undeployed-api/keyvaluemaps"
+      },
+      "scope": "proxy",
+      "proxy": "undeployed-api"
+    },
+    {
+      "path": "raw/organizations/my-org/apis/sandbox-api/keyvaluemaps.json",
+      "kind": "keyvaluemaps.list",
+      "request": {
+        "method": "GET",
+        "path": "/v1/organizations/my-org/apis/sandbox-api/keyvaluemaps"
+      },
+      "scope": "proxy",
+      "proxy": "sandbox-api"
+    },
+    {
+      "path": "raw/organizations/my-org/apis/internal-tools-api/keyvaluemaps.json",
+      "kind": "keyvaluemaps.list",
+      "request": {
+        "method": "GET",
+        "path": "/v1/organizations/my-org/apis/internal-tools-api/keyvaluemaps"
+      },
+      "scope": "proxy",
+      "proxy": "internal-tools-api"
+    },
+    {
+      "path": "raw/organizations/my-org/apis/tracking-api/keyvaluemaps.json",
+      "kind": "keyvaluemaps.list",
+      "request": {
+        "method": "GET",
+        "path": "/v1/organizations/my-org/apis/tracking-api/keyvaluemaps"
+      },
+      "scope": "proxy",
+      "proxy": "tracking-api"
+    },
+    {
+      "path": "raw/organizations/my-org/apis/customers-api/keyvaluemaps.json",
+      "kind": "keyvaluemaps.list",
+      "request": {
+        "method": "GET",
+        "path": "/v1/organizations/my-org/apis/customers-api/keyvaluemaps"
+      },
+      "scope": "proxy",
+      "proxy": "customers-api"
+    },
+    {
+      "path": "raw/organizations/my-org/apis/accounts-api/keyvaluemaps.json",
+      "kind": "keyvaluemaps.list",
+      "request": {
+        "method": "GET",
+        "path": "/v1/organizations/my-org/apis/accounts-api/keyvaluemaps"
+      },
+      "scope": "proxy",
+      "proxy": "accounts-api"
+    },
+    {
+      "path": "raw/organizations/my-org/apis/billing-api/keyvaluemaps.json",
+      "kind": "keyvaluemaps.list",
+      "request": {
+        "method": "GET",
+        "path": "/v1/organizations/my-org/apis/billing-api/keyvaluemaps"
+      },
+      "scope": "proxy",
+      "proxy": "billing-api"
+    },
+    {
+      "path": "raw/organizations/my-org/apis/invoices-api/keyvaluemaps.json",
+      "kind": "keyvaluemaps.list",
+      "request": {
+        "method": "GET",
+        "path": "/v1/organizations/my-org/apis/invoices-api/keyvaluemaps"
+      },
+      "scope": "proxy",
+      "proxy": "invoices-api"
+    },
+    {
+      "path": "raw/organizations/my-org/apis/refunds-api/keyvaluemaps.json",
+      "kind": "keyvaluemaps.list",
+      "request": {
+        "method": "GET",
+        "path": "/v1/organizations/my-org/apis/refunds-api/keyvaluemaps"
+      },
+      "scope": "proxy",
+      "proxy": "refunds-api"
+    },
+    {
+      "path": "raw/organizations/my-org/apis/returns-api/keyvaluemaps.json",
+      "kind": "keyvaluemaps.list",
+      "request": {
+        "method": "GET",
+        "path": "/v1/organizations/my-org/apis/returns-api/keyvaluemaps"
+      },
+      "scope": "proxy",
+      "proxy": "returns-api"
+    },
+    {
+      "path": "raw/organizations/my-org/apis/pricing-api/keyvaluemaps.json",
+      "kind": "keyvaluemaps.list",
+      "request": {
+        "method": "GET",
+        "path": "/v1/organizations/my-org/apis/pricing-api/keyvaluemaps"
+      },
+      "scope": "proxy",
+      "proxy": "pricing-api"
+    },
+    {
+      "path": "raw/organizations/my-org/apis/promotions-api/keyvaluemaps.json",
+      "kind": "keyvaluemaps.list",
+      "request": {
+        "method": "GET",
+        "path": "/v1/organizations/my-org/apis/promotions-api/keyvaluemaps"
+      },
+      "scope": "proxy",
+      "proxy": "promotions-api"
+    },
+    {
+      "path": "raw/organizations/my-org/apis/search-api/keyvaluemaps.json",
+      "kind": "keyvaluemaps.list",
+      "request": {
+        "method": "GET",
+        "path": "/v1/organizations/my-org/apis/search-api/keyvaluemaps"
+      },
+      "scope": "proxy",
+      "proxy": "search-api"
+    },
+    {
+      "path": "raw/organizations/my-org/apis/reviews-api/keyvaluemaps.json",
+      "kind": "keyvaluemaps.list",
+      "request": {
+        "method": "GET",
+        "path": "/v1/organizations/my-org/apis/reviews-api/keyvaluemaps"
+      },
+      "scope": "proxy",
+      "proxy": "reviews-api"
+    },
+    {
+      "path": "raw/organizations/my-org/apis/notifications-api/keyvaluemaps.json",
+      "kind": "keyvaluemaps.list",
+      "request": {
+        "method": "GET",
+        "path": "/v1/organizations/my-org/apis/notifications-api/keyvaluemaps"
+      },
+      "scope": "proxy",
+      "proxy": "notifications-api"
+    },
+    {
+      "path": "raw/organizations/my-org/apis/identity-api/keyvaluemaps.json",
+      "kind": "keyvaluemaps.list",
+      "request": {
+        "method": "GET",
+        "path": "/v1/organizations/my-org/apis/identity-api/keyvaluemaps"
+      },
+      "scope": "proxy",
+      "proxy": "identity-api"
+    },
+    {
+      "path": "raw/organizations/my-org/apis/catalog-api/keyvaluemaps.json",
+      "kind": "keyvaluemaps.list",
+      "request": {
+        "method": "GET",
+        "path": "/v1/organizations/my-org/apis/catalog-api/keyvaluemaps"
+      },
+      "scope": "proxy",
+      "proxy": "catalog-api"
+    },
+    {
+      "path": "raw/organizations/my-org/apis/carts-api/keyvaluemaps.json",
+      "kind": "keyvaluemaps.list",
+      "request": {
+        "method": "GET",
+        "path": "/v1/organizations/my-org/apis/carts-api/keyvaluemaps"
+      },
+      "scope": "proxy",
+      "proxy": "carts-api"
+    },
+    {
+      "path": "raw/organizations/my-org/apis/checkout-api/keyvaluemaps.json",
+      "kind": "keyvaluemaps.list",
+      "request": {
+        "method": "GET",
+        "path": "/v1/organizations/my-org/apis/checkout-api/keyvaluemaps"
+      },
+      "scope": "proxy",
+      "proxy": "checkout-api"
+    },
+    {
+      "path": "raw/organizations/my-org/apis/coupons-api/keyvaluemaps.json",
+      "kind": "keyvaluemaps.list",
+      "request": {
+        "method": "GET",
+        "path": "/v1/organizations/my-org/apis/coupons-api/keyvaluemaps"
+      },
+      "scope": "proxy",
+      "proxy": "coupons-api"
+    },
+    {
+      "path": "raw/organizations/my-org/apis/loyalty-api/keyvaluemaps.json",
+      "kind": "keyvaluemaps.list",
+      "request": {
+        "method": "GET",
+        "path": "/v1/organizations/my-org/apis/loyalty-api/keyvaluemaps"
+      },
+      "scope": "proxy",
+      "proxy": "loyalty-api"
+    },
+    {
+      "path": "raw/organizations/my-org/apis/warehouse-api/keyvaluemaps.json",
+      "kind": "keyvaluemaps.list",
+      "request": {
+        "method": "GET",
+        "path": "/v1/organizations/my-org/apis/warehouse-api/keyvaluemaps"
+      },
+      "scope": "proxy",
+      "proxy": "warehouse-api"
+    },
+    {
+      "path": "raw/organizations/my-org/apis/suppliers-api/keyvaluemaps.json",
+      "kind": "keyvaluemaps.list",
+      "request": {
+        "method": "GET",
+        "path": "/v1/organizations/my-org/apis/suppliers-api/keyvaluemaps"
+      },
+      "scope": "proxy",
+      "proxy": "suppliers-api"
+    },
+    {
+      "path": "raw/organizations/my-org/apis/fulfilment-api/keyvaluemaps.json",
+      "kind": "keyvaluemaps.list",
+      "request": {
+        "method": "GET",
+        "path": "/v1/organizations/my-org/apis/fulfilment-api/keyvaluemaps"
+      },
+      "scope": "proxy",
+      "proxy": "fulfilment-api"
+    },
+    {
+      "path": "raw/organizations/my-org/apis/addresses-api/keyvaluemaps.json",
+      "kind": "keyvaluemaps.list",
+      "request": {
+        "method": "GET",
+        "path": "/v1/organizations/my-org/apis/addresses-api/keyvaluemaps"
+      },
+      "scope": "proxy",
+      "proxy": "addresses-api"
+    },
+    {
+      "path": "raw/organizations/my-org/apis/taxes-api/keyvaluemaps.json",
+      "kind": "keyvaluemaps.list",
+      "request": {
+        "method": "GET",
+        "path": "/v1/organizations/my-org/apis/taxes-api/keyvaluemaps"
+      },
+      "scope": "proxy",
+      "proxy": "taxes-api"
+    },
+    {
+      "path": "raw/organizations/my-org/apis/currencies-api/keyvaluemaps.json",
+      "kind": "keyvaluemaps.list",
+      "request": {
+        "method": "GET",
+        "path": "/v1/organizations/my-org/apis/currencies-api/keyvaluemaps"
+      },
+      "scope": "proxy",
+      "proxy": "currencies-api"
+    },
+    {
+      "path": "raw/organizations/my-org/apis/ratings-api/keyvaluemaps.json",
+      "kind": "keyvaluemaps.list",
+      "request": {
+        "method": "GET",
+        "path": "/v1/organizations/my-org/apis/ratings-api/keyvaluemaps"
+      },
+      "scope": "proxy",
+      "proxy": "ratings-api"
+    },
+    {
+      "path": "raw/organizations/my-org/apis/wishlists-api/keyvaluemaps.json",
+      "kind": "keyvaluemaps.list",
+      "request": {
+        "method": "GET",
+        "path": "/v1/organizations/my-org/apis/wishlists-api/keyvaluemaps"
+      },
+      "scope": "proxy",
+      "proxy": "wishlists-api"
+    },
+    {
+      "path": "raw/organizations/my-org/apis/recommendations-api/keyvaluemaps.json",
+      "kind": "keyvaluemaps.list",
+      "request": {
+        "method": "GET",
+        "path": "/v1/organizations/my-org/apis/recommendations-api/keyvaluemaps"
+      },
+      "scope": "proxy",
+      "proxy": "recommendations-api"
+    },
+    {
+      "path": "raw/organizations/my-org/environments/env-dev/targetservers.json",
+      "kind": "targetservers.list",
+      "request": {
+        "method": "GET",
+        "path": "/v1/organizations/my-org/environments/env-dev/targetservers"
+      },
+      "environment": "env-dev"
+    },
+    {
+      "path": "raw/organizations/my-org/environments/env-dev/targetservers/orders-backend.json",
+      "kind": "targetservers.get",
+      "request": {
+        "method": "GET",
+        "path": "/v1/organizations/my-org/environments/env-dev/targetservers/orders-backend"
+      },
+      "environment": "env-dev"
+    },
+    {
+      "path": "raw/organizations/my-org/environments/env-dev/targetservers/payments-backend.json",
+      "kind": "targetservers.get",
+      "request": {
+        "method": "GET",
+        "path": "/v1/organizations/my-org/environments/env-dev/targetservers/payments-backend"
+      },
+      "environment": "env-dev"
+    },
+    {
+      "path": "raw/organizations/my-org/environments/env-dev/targetservers/tmp-backend.json",
+      "kind": "targetservers.get",
+      "request": {
+        "method": "GET",
+        "path": "/v1/organizations/my-org/environments/env-dev/targetservers/tmp-backend"
+      },
+      "environment": "env-dev"
+    },
+    {
+      "path": "raw/organizations/my-org/environments/env-dev/keyvaluemaps.json",
+      "kind": "keyvaluemaps.list",
+      "request": {
+        "method": "GET",
+        "path": "/v1/organizations/my-org/environments/env-dev/keyvaluemaps"
+      },
+      "scope": "environment",
+      "environment": "env-dev"
+    },
+    {
+      "path": "raw/organizations/my-org/environments/env-test/targetservers.json",
+      "kind": "targetservers.list",
+      "request": {
+        "method": "GET",
+        "path": "/v1/organizations/my-org/environments/env-test/targetservers"
+      },
+      "environment": "env-test"
+    },
+    {
+      "path": "raw/organizations/my-org/environments/env-test/targetservers/orders-backend.json",
+      "kind": "targetservers.get",
+      "request": {
+        "method": "GET",
+        "path": "/v1/organizations/my-org/environments/env-test/targetservers/orders-backend"
+      },
+      "environment": "env-test"
+    },
+    {
+      "path": "raw/organizations/my-org/environments/env-test/targetservers/payments-backend.json",
+      "kind": "targetservers.get",
+      "request": {
+        "method": "GET",
+        "path": "/v1/organizations/my-org/environments/env-test/targetservers/payments-backend"
+      },
+      "environment": "env-test"
+    },
+    {
+      "path": "raw/organizations/my-org/environments/env-test/keyvaluemaps.json",
+      "kind": "keyvaluemaps.list",
+      "request": {
+        "method": "GET",
+        "path": "/v1/organizations/my-org/environments/env-test/keyvaluemaps"
+      },
+      "scope": "environment",
+      "environment": "env-test"
+    },
+    {
+      "path": "raw/organizations/my-org/environments/env-prod/targetservers.json",
+      "kind": "targetservers.list",
+      "request": {
+        "method": "GET",
+        "path": "/v1/organizations/my-org/environments/env-prod/targetservers"
+      },
+      "environment": "env-prod"
+    },
+    {
+      "path": "raw/organizations/my-org/environments/env-prod/targetservers/orders-backend.json",
+      "kind": "targetservers.get",
+      "request": {
+        "method": "GET",
+        "path": "/v1/organizations/my-org/environments/env-prod/targetservers/orders-backend"
+      },
+      "environment": "env-prod"
+    },
+    {
+      "path": "raw/organizations/my-org/environments/env-prod/targetservers/payments-backend.json",
+      "kind": "targetservers.get",
+      "request": {
+        "method": "GET",
+        "path": "/v1/organizations/my-org/environments/env-prod/targetservers/payments-backend"
+      },
+      "environment": "env-prod"
+    },
+    {
+      "path": "raw/organizations/my-org/environments/env-prod/targetservers/inventory-backend.json",
+      "kind": "targetservers.get",
+      "request": {
+        "method": "GET",
+        "path": "/v1/organizations/my-org/environments/env-prod/targetservers/inventory-backend"
+      },
+      "environment": "env-prod"
+    },
+    {
+      "path": "raw/organizations/my-org/environments/env-prod/targetservers/shipping-backend.json",
+      "kind": "targetservers.get",
+      "request": {
+        "method": "GET",
+        "path": "/v1/organizations/my-org/environments/env-prod/targetservers/shipping-backend"
+      },
+      "environment": "env-prod"
+    },
+    {
+      "path": "raw/organizations/my-org/environments/env-prod/targetservers/search-backend.json",
+      "kind": "targetservers.get",
+      "request": {
+        "method": "GET",
+        "path": "/v1/organizations/my-org/environments/env-prod/targetservers/search-backend"
+      },
+      "environment": "env-prod"
+    },
+    {
+      "path": "raw/organizations/my-org/environments/env-prod/targetservers/ledger-backend.json",
+      "kind": "targetservers.get",
+      "request": {
+        "method": "GET",
+        "path": "/v1/organizations/my-org/environments/env-prod/targetservers/ledger-backend"
+      },
+      "environment": "env-prod"
+    },
+    {
+      "path": "raw/organizations/my-org/environments/env-prod/targetservers/events-backend.json",
+      "kind": "targetservers.get",
+      "request": {
+        "method": "GET",
+        "path": "/v1/organizations/my-org/environments/env-prod/targetservers/events-backend"
+      },
+      "environment": "env-prod"
+    },
+    {
+      "path": "raw/organizations/my-org/environments/env-prod/targetservers/legacy-backend.json",
+      "kind": "targetservers.get",
+      "request": {
+        "method": "GET",
+        "path": "/v1/organizations/my-org/environments/env-prod/targetservers/legacy-backend"
+      },
+      "environment": "env-prod"
+    },
+    {
+      "path": "raw/organizations/my-org/environments/env-prod/keyvaluemaps.json",
+      "kind": "keyvaluemaps.list",
+      "request": {
+        "method": "GET",
+        "path": "/v1/organizations/my-org/environments/env-prod/keyvaluemaps"
+      },
+      "scope": "environment",
+      "environment": "env-prod"
+    },
+    {
+      "path": "raw/organizations/my-org/environments/env-dev/flowhooks.json",
+      "kind": "flowhooks.list",
+      "request": {
+        "method": "GET",
+        "path": "/v1/organizations/my-org/environments/env-dev/flowhooks"
+      },
+      "environment": "env-dev"
+    },
+    {
+      "path": "raw/organizations/my-org/environments/env-dev/flowhooks/PreProxyFlowHook.json",
+      "kind": "flowhooks.get",
+      "request": {
+        "method": "GET",
+        "path": "/v1/organizations/my-org/environments/env-dev/flowhooks/PreProxyFlowHook"
+      },
+      "environment": "env-dev"
+    },
+    {
+      "path": "raw/organizations/my-org/environments/env-dev/flowhooks/PostProxyFlowHook.json",
+      "kind": "flowhooks.get",
+      "request": {
+        "method": "GET",
+        "path": "/v1/organizations/my-org/environments/env-dev/flowhooks/PostProxyFlowHook"
+      },
+      "environment": "env-dev"
+    },
+    {
+      "path": "raw/organizations/my-org/environments/env-dev/flowhooks/PreTargetFlowHook.json",
+      "kind": "flowhooks.get",
+      "request": {
+        "method": "GET",
+        "path": "/v1/organizations/my-org/environments/env-dev/flowhooks/PreTargetFlowHook"
+      },
+      "environment": "env-dev"
+    },
+    {
+      "path": "raw/organizations/my-org/environments/env-dev/flowhooks/PostTargetFlowHook.json",
+      "kind": "flowhooks.get",
+      "request": {
+        "method": "GET",
+        "path": "/v1/organizations/my-org/environments/env-dev/flowhooks/PostTargetFlowHook"
+      },
+      "environment": "env-dev"
+    },
+    {
+      "path": "raw/organizations/my-org/environments/env-test/flowhooks.json",
+      "kind": "flowhooks.list",
+      "request": {
+        "method": "GET",
+        "path": "/v1/organizations/my-org/environments/env-test/flowhooks"
+      },
+      "environment": "env-test"
+    },
+    {
+      "path": "raw/organizations/my-org/environments/env-test/flowhooks/PreProxyFlowHook.json",
+      "kind": "flowhooks.get",
+      "request": {
+        "method": "GET",
+        "path": "/v1/organizations/my-org/environments/env-test/flowhooks/PreProxyFlowHook"
+      },
+      "environment": "env-test"
+    },
+    {
+      "path": "raw/organizations/my-org/environments/env-test/flowhooks/PostProxyFlowHook.json",
+      "kind": "flowhooks.get",
+      "request": {
+        "method": "GET",
+        "path": "/v1/organizations/my-org/environments/env-test/flowhooks/PostProxyFlowHook"
+      },
+      "environment": "env-test"
+    },
+    {
+      "path": "raw/organizations/my-org/environments/env-test/flowhooks/PreTargetFlowHook.json",
+      "kind": "flowhooks.get",
+      "request": {
+        "method": "GET",
+        "path": "/v1/organizations/my-org/environments/env-test/flowhooks/PreTargetFlowHook"
+      },
+      "environment": "env-test"
+    },
+    {
+      "path": "raw/organizations/my-org/environments/env-test/flowhooks/PostTargetFlowHook.json",
+      "kind": "flowhooks.get",
+      "request": {
+        "method": "GET",
+        "path": "/v1/organizations/my-org/environments/env-test/flowhooks/PostTargetFlowHook"
+      },
+      "environment": "env-test"
+    },
+    {
+      "path": "raw/organizations/my-org/environments/env-prod/flowhooks.json",
+      "kind": "flowhooks.list",
+      "request": {
+        "method": "GET",
+        "path": "/v1/organizations/my-org/environments/env-prod/flowhooks"
+      },
+      "environment": "env-prod"
+    },
+    {
+      "path": "raw/organizations/my-org/environments/env-prod/flowhooks/PreProxyFlowHook.json",
+      "kind": "flowhooks.get",
+      "request": {
+        "method": "GET",
+        "path": "/v1/organizations/my-org/environments/env-prod/flowhooks/PreProxyFlowHook"
+      },
+      "environment": "env-prod"
+    },
+    {
+      "path": "raw/organizations/my-org/environments/env-prod/flowhooks/PostProxyFlowHook.json",
+      "kind": "flowhooks.get",
+      "request": {
+        "method": "GET",
+        "path": "/v1/organizations/my-org/environments/env-prod/flowhooks/PostProxyFlowHook"
+      },
+      "environment": "env-prod"
+    },
+    {
+      "path": "raw/organizations/my-org/environments/env-prod/flowhooks/PreTargetFlowHook.json",
+      "kind": "flowhooks.get",
+      "request": {
+        "method": "GET",
+        "path": "/v1/organizations/my-org/environments/env-prod/flowhooks/PreTargetFlowHook"
+      },
+      "environment": "env-prod"
+    },
+    {
+      "path": "raw/organizations/my-org/environments/env-prod/flowhooks/PostTargetFlowHook.json",
+      "kind": "flowhooks.get",
+      "request": {
+        "method": "GET",
+        "path": "/v1/organizations/my-org/environments/env-prod/flowhooks/PostTargetFlowHook"
+      },
+      "environment": "env-prod"
+    },
+    {
+      "path": "raw/organizations/my-org/environments/env-dev/stats/apiproxy.json",
+      "kind": "stats.get",
+      "request": {
+        "method": "GET",
+        "path": "/v1/organizations/my-org/environments/env-dev/stats/apiproxy",
+        "query": {
+          "select": "sum(message_count),sum(is_error)",
+          "timeUnit": "day",
+          "timeRange": "11/11/2026 00:00~11/30/2026 12:00",
+          "sortby": "sum(message_count)",
+          "limit": "1000",
+          "offset": "0"
+        }
+      },
+      "environment": "env-dev",
+      "coverageDays": 20
+    },
+    {
+      "path": "raw/organizations/my-org/environments/env-prod/stats/apiproxy.json",
+      "kind": "stats.get",
+      "request": {
+        "method": "GET",
+        "path": "/v1/organizations/my-org/environments/env-prod/stats/apiproxy",
+        "query": {
+          "select": "sum(message_count),sum(is_error)",
+          "timeUnit": "day",
+          "timeRange": "08/31/2026 00:00~11/30/2026 12:00",
+          "sortby": "sum(message_count)",
+          "limit": "1000",
+          "offset": "0"
+        }
+      },
+      "environment": "env-prod",
+      "coverageDays": 92
+    }
+  ],
+  "expected": {
+    "snapshot": "expected/snapshot.json",
+    "usageSeries": "expected/usage-series.json",
+    "usage": "expected/usage.json",
+    "declared": "expected/declared.json",
+    "drift": "expected/drift.json"
+  },
+  "variants": [
+    {
+      "id": "partial-inventory",
+      "description": "apis.list omits inventory-api while deployments.list names it: coverage partial, a declared item that is not observed is unknown instead of missing",
+      "rawOverride": {
+        "apis.list": "raw/variants/partial-inventory/organizations/my-org/apis.json"
+      },
+      "expectedCoverage": "partial",
+      "expectedUnlisted": [
+        "inventory-api"
+      ],
+      "expectedFindings": [
+        {
+          "kind": "unknown",
+          "resourceType": "proxy",
+          "environment": "env-prod",
+          "name": "inventory-api",
+          "reason": "inventory-incomplete"
+        }
+      ]
+    },
+    {
+      "id": "usage-run-stale",
+      "description": "the last usage run of env-prod is older than the tolerance: every verdict of that environment is unknown, whatever the buckets say",
+      "environment": "env-prod",
+      "lastRunAt": "2026-11-27T12:00:00Z",
+      "allItems": "unknown",
+      "reason": "usage-run-stale"
+    },
+    {
+      "id": "desired-state-stale",
+      "description": "the declared state is older than maxDesiredAgeHours: every item is unknown",
+      "declaredOverride": {
+        "generatedAt": "2026-11-20T12:00:00Z"
+      },
+      "maxDesiredAgeHours": 48,
+      "reportDeviation": "desired-state-stale",
+      "allItems": "unknown"
+    },
+    {
+      "id": "desired-state-invalid",
+      "description": "a document missing identity fields required by ADR 0002 section 8 (organisation, generation time, proxy name): every item is unknown",
+      "declaredFile": "expected/declared.invalid.json",
+      "reportDeviation": "desired-state-invalid",
+      "allItems": "unknown"
+    },
+    {
+      "id": "desired-state-absent",
+      "description": "drift is configured and no document could be loaded: every item is unknown; no file",
+      "reportDeviation": "desired-state-absent",
+      "allItems": "unknown"
+    }
+  ],
+  "expectedConfigWarnings": {
+    "undefinedExceptionClasses": [
+      {
+        "proxy": "wishlists-api",
+        "class": "no-such-class"
+      }
+    ],
+    "unusedExclusions": [
+      {
+        "resourceType": "targetServer",
+        "environment": "env-prod",
+        "name": "ghost-backend"
+      }
+    ]
+  },
+  "cases": [
+    {
+      "id": "drift-in-sync",
+      "category": "drift",
+      "value": "in-sync",
+      "environment": "env-prod",
+      "resourceType": "proxy",
+      "name": "orders-api",
+      "note": "declared revision equals the observed one"
+    },
+    {
+      "id": "drift-changed-revision",
+      "category": "drift",
+      "value": "changed",
+      "environment": "env-prod",
+      "resourceType": "proxy",
+      "name": "payments-api",
+      "note": "declared revision 3, observed 4"
+    },
+    {
+      "id": "drift-missing",
+      "category": "drift",
+      "value": "missing",
+      "environment": "env-prod",
+      "resourceType": "proxy",
+      "name": "inventory-api",
+      "note": "declared in env-prod, deployed only in env-dev and env-test"
+    },
+    {
+      "id": "drift-unmanaged",
+      "category": "drift",
+      "value": "unmanaged",
+      "environment": "env-prod",
+      "resourceType": "proxy",
+      "name": "shipping-api",
+      "note": "deployed, not declared"
+    },
+    {
+      "id": "drift-excluded",
+      "category": "drift",
+      "value": "excluded",
+      "environment": "env-dev",
+      "resourceType": "proxy",
+      "name": "sandbox-api",
+      "note": "matches an explicit exclusion with a reason"
+    },
+    {
+      "id": "drift-unknown",
+      "category": "drift",
+      "value": "unknown",
+      "environment": "env-prod",
+      "resourceType": "proxy",
+      "name": "inventory-api",
+      "note": "variant partial-inventory: declared, not observed, inventory incomplete"
+    },
+    {
+      "id": "drift-not-declared",
+      "category": "drift",
+      "value": "in-sync",
+      "environment": "env-dev",
+      "resourceType": "proxy",
+      "name": "tracking-api",
+      "note": "declared without revision: listed under notDeclared, not a deviation"
+    },
+    {
+      "id": "drift-changed-target-server",
+      "category": "drift",
+      "value": "changed",
+      "environment": "env-prod",
+      "resourceType": "targetServer",
+      "name": "search-backend",
+      "note": "host differs"
+    },
+    {
+      "id": "drift-changed-two-attributes",
+      "category": "drift",
+      "value": "changed",
+      "environment": "env-prod",
+      "resourceType": "targetServer",
+      "name": "inventory-backend",
+      "note": "port and enabled differ: one entry per attribute"
+    },
+    {
+      "id": "drift-changed-tls-protocols-order",
+      "category": "drift",
+      "value": "changed",
+      "environment": "env-prod",
+      "resourceType": "targetServer",
+      "name": "ledger-backend",
+      "note": "tls.protocols compared element by element, order included"
+    },
+    {
+      "id": "drift-changed-tls-enabled",
+      "category": "drift",
+      "value": "changed",
+      "environment": "env-prod",
+      "resourceType": "targetServer",
+      "name": "shipping-backend",
+      "note": "tls.enabled differs"
+    },
+    {
+      "id": "drift-in-sync-full-tls",
+      "category": "drift",
+      "value": "in-sync",
+      "environment": "env-prod",
+      "resourceType": "targetServer",
+      "name": "payments-backend",
+      "note": "every compared TLS attribute declared and equal"
+    },
+    {
+      "id": "drift-missing-target-server",
+      "category": "drift",
+      "value": "missing",
+      "environment": "env-prod",
+      "resourceType": "targetServer",
+      "name": "reports-backend",
+      "note": "declared, not observed"
+    },
+    {
+      "id": "drift-unmanaged-target-server",
+      "category": "drift",
+      "value": "unmanaged",
+      "environment": "env-prod",
+      "resourceType": "targetServer",
+      "name": "legacy-backend",
+      "note": "observed, not declared; the response has no isEnabled, protocol or sSLInfo"
+    },
+    {
+      "id": "drift-changed-shared-flow",
+      "category": "drift",
+      "value": "changed",
+      "environment": "env-prod",
+      "resourceType": "sharedFlow",
+      "name": "error-handler",
+      "note": "declared revision 4, observed 5"
+    },
+    {
+      "id": "drift-missing-shared-flow",
+      "category": "drift",
+      "value": "missing",
+      "environment": "env-prod",
+      "resourceType": "sharedFlow",
+      "name": "legacy-auth-flow",
+      "note": "declared, not deployed"
+    },
+    {
+      "id": "drift-unmanaged-shared-flow",
+      "category": "drift",
+      "value": "unmanaged",
+      "environment": "env-prod",
+      "resourceType": "sharedFlow",
+      "name": "cors-policy",
+      "note": "deployed, not declared"
+    },
+    {
+      "id": "drift-in-sync-flow-hook",
+      "category": "drift",
+      "value": "in-sync",
+      "environment": "env-prod",
+      "resourceType": "flowHook",
+      "name": "PreProxyFlowHook",
+      "note": "declared and attached shared flow equal"
+    },
+    {
+      "id": "drift-missing-flow-hook",
+      "category": "drift",
+      "value": "missing",
+      "environment": "env-prod",
+      "resourceType": "flowHook",
+      "name": "PostTargetFlowHook",
+      "note": "declared shared flow, nothing attached"
+    },
+    {
+      "id": "drift-changed-flow-hook",
+      "category": "drift",
+      "value": "changed",
+      "environment": "env-test",
+      "resourceType": "flowHook",
+      "name": "PostProxyFlowHook",
+      "note": "attached shared flow differs"
+    },
+    {
+      "id": "drift-unmanaged-flow-hook",
+      "category": "drift",
+      "value": "unmanaged",
+      "environment": "env-dev",
+      "resourceType": "flowHook",
+      "name": "PreProxyFlowHook",
+      "note": "shared flow attached and the document declares no flowHooks[]"
+    },
+    {
+      "id": "drift-unmanaged-kvm",
+      "category": "drift",
+      "value": "unmanaged",
+      "environment": "env-dev",
+      "resourceType": "keyValueMap",
+      "name": "tmp-scratch",
+      "note": "environment-scope KVM name not declared"
+    },
+    {
+      "id": "drift-missing-kvm",
+      "category": "drift",
+      "value": "missing",
+      "environment": "env-test",
+      "resourceType": "keyValueMap",
+      "name": "partner-routes",
+      "note": "declared, not observed"
+    },
+    {
+      "id": "dormancy-active",
+      "category": "dormancy",
+      "value": "active",
+      "environment": "env-prod",
+      "resourceType": "proxy",
+      "name": "orders-api",
+      "note": "steady traffic"
+    },
+    {
+      "id": "dormancy-active-grace",
+      "category": "dormancy",
+      "value": "active",
+      "environment": "env-prod",
+      "resourceType": "proxy",
+      "name": "new-api",
+      "note": "no traffic but deployed 10 days: inside the minDeployedDays grace period"
+    },
+    {
+      "id": "dormancy-dead",
+      "category": "dormancy",
+      "value": "dead",
+      "environment": "env-prod",
+      "resourceType": "proxy",
+      "name": "legacy-orders-api",
+      "note": "no bucket in 92 days, deployed 400 days, last seen persisted outside the window"
+    },
+    {
+      "id": "dormancy-dormant",
+      "category": "dormancy",
+      "value": "dormant",
+      "environment": "env-prod",
+      "resourceType": "proxy",
+      "name": "partner-sync-api",
+      "note": "no traffic for 30 days, traffic earlier in the 90-day window"
+    },
+    {
+      "id": "dormancy-failing",
+      "category": "dormancy",
+      "value": "failing",
+      "environment": "env-prod",
+      "resourceType": "proxy",
+      "name": "flaky-api",
+      "note": "last 7 days: at least 100 requests and an error rate of 0.5 or more"
+    },
+    {
+      "id": "dormancy-exempt",
+      "category": "dormancy",
+      "value": "exempt",
+      "environment": "env-prod",
+      "resourceType": "proxy",
+      "name": "quarterly-reports-api",
+      "note": "would be dormant; lifecycleException batch skips that rule"
+    },
+    {
+      "id": "dormancy-dormant-expired-exception",
+      "category": "dormancy",
+      "value": "dormant",
+      "environment": "env-prod",
+      "resourceType": "proxy",
+      "name": "retired-reports-api",
+      "note": "exception batch expired 29 days ago: no longer applies"
+    },
+    {
+      "id": "dormancy-unknown-coverage",
+      "category": "dormancy",
+      "value": "unknown",
+      "environment": "env-dev",
+      "resourceType": "proxy",
+      "name": "internal-tools-api",
+      "note": "only 20 days collected: the 90-day rule is undecided"
+    },
+    {
+      "id": "dormancy-unknown-analytics",
+      "category": "dormancy",
+      "value": "unknown",
+      "environment": "env-test",
+      "resourceType": "proxy",
+      "name": "orders-api",
+      "note": "the Analytics run of env-test failed"
+    },
+    {
+      "id": "dormancy-active-with-evidence",
+      "category": "dormancy",
+      "value": "active",
+      "environment": "env-dev",
+      "resourceType": "proxy",
+      "name": "orders-api",
+      "note": "coverage 20 days, traffic seen: dead and dormant cannot match"
+    },
+    {
+      "id": "config-unused-exclusion",
+      "category": "config",
+      "value": "unused-exclusion",
+      "environment": "env-prod",
+      "resourceType": "targetServer",
+      "name": "ghost-backend",
+      "note": "an exclusion that matches nothing is reported as unused"
+    },
+    {
+      "id": "config-undefined-exception-class",
+      "category": "config",
+      "value": "undefined-exception-class",
+      "environment": "env-prod",
+      "resourceType": "proxy",
+      "name": "wishlists-api",
+      "note": "lifecycleException names a class that is not defined: a warning, exempts nothing"
+    },
+    {
+      "id": "config-usage-run-stale",
+      "category": "config",
+      "value": "usage-run-stale",
+      "environment": "env-prod",
+      "resourceType": "proxy",
+      "name": "orders-api",
+      "note": "variant usage-run-stale: the run is older than the tolerance"
+    },
+    {
+      "id": "dormancy-exempt-window-override",
+      "category": "dormancy",
+      "value": "exempt",
+      "environment": "env-prod",
+      "resourceType": "proxy",
+      "name": "ratings-api",
+      "note": "would be dormant; class longview adds a 90-day window in which it has traffic, so the rule no longer matches"
+    },
+    {
+      "id": "dormancy-exempt-skip-all",
+      "category": "dormancy",
+      "value": "exempt",
+      "environment": "env-prod",
+      "resourceType": "proxy",
+      "name": "taxes-api",
+      "note": "would be dormant; class quiet skips every rule"
+    },
+    {
+      "id": "dormancy-dormant-undefined-class",
+      "category": "dormancy",
+      "value": "dormant",
+      "environment": "env-prod",
+      "resourceType": "proxy",
+      "name": "wishlists-api",
+      "note": "class no-such-class is not defined: nothing is exempted"
+    },
+    {
+      "id": "dormancy-unknown-short-coverage-old-last-seen",
+      "category": "dormancy",
+      "value": "unknown",
+      "environment": "env-dev",
+      "resourceType": "proxy",
+      "name": "sandbox-api",
+      "note": "20 covered days, no traffic, persisted last call 150 days ago: outside the window, so no evidence, and unknown rather than dead"
+    },
+    {
+      "id": "dormancy-dormant-zero-buckets",
+      "category": "dormancy",
+      "value": "dormant",
+      "environment": "env-prod",
+      "resourceType": "proxy",
+      "name": "partner-sync-api",
+      "note": "explicit zero buckets for the last 45 days: the last call is the last day with requests above zero"
+    },
+    {
+      "id": "inventory-undeployed",
+      "category": "inventory",
+      "value": "absent-everywhere",
+      "environment": null,
+      "resourceType": "proxy",
+      "name": "undeployed-api",
+      "note": "in apis.list, deployed nowhere: every matrix cell absent"
+    },
+    {
+      "id": "inventory-shared-flow-deployment",
+      "category": "inventory",
+      "value": "shared-flow-deployment",
+      "environment": "env-prod",
+      "resourceType": "sharedFlow",
+      "name": "common-auth",
+      "note": "item of deployments.list?sharedFlows=true"
+    },
+    {
+      "id": "inventory-partial",
+      "category": "inventory",
+      "value": "partial",
+      "environment": null,
+      "resourceType": "proxy",
+      "name": "inventory-api",
+      "note": "variant partial-inventory"
+    },
+    {
+      "id": "resources-flow-hook-empty",
+      "category": "resources",
+      "value": "hook-point-empty",
+      "environment": "env-prod",
+      "resourceType": "flowHook",
+      "name": "PostProxyFlowHook",
+      "note": "flowhooks.get returns no sharedFlow"
+    }
+  ]
+}

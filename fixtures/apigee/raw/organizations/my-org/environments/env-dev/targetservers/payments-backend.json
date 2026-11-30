@@ -1,0 +1,27 @@
+{
+  "name": "payments-backend",
+  "host": "payments-backend.dev.example",
+  "port": 443,
+  "isEnabled": true,
+  "protocol": "HTTP",
+  "sSLInfo": {
+    "enabled": true,
+    "clientAuthEnabled": true,
+    "keyStore": "ks-payments",
+    "keyAlias": "alias-payments",
+    "trustStore": "ts-partners",
+    "ignoreValidationErrors": false,
+    "protocols": [
+      "TLSv1.2",
+      "TLSv1.3"
+    ],
+    "ciphers": [
+      "TLS_AES_128_GCM_SHA256"
+    ],
+    "commonName": {
+      "value": "payments-backend.example",
+      "wildcardMatch": false
+    },
+    "enforce": true
+  }
+}

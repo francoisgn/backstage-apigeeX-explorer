@@ -1,0 +1,676 @@
+{
+  "deployments": [
+    {
+      "environment": "env-dev",
+      "apiProxy": "orders-api",
+      "revision": "7",
+      "deployStartTime": "1794312000000",
+      "proxyDeploymentType": "EXTENSIBLE"
+    },
+    {
+      "environment": "env-dev",
+      "apiProxy": "payments-api",
+      "revision": "4",
+      "deployStartTime": "1793448000000",
+      "proxyDeploymentType": "EXTENSIBLE"
+    },
+    {
+      "environment": "env-dev",
+      "apiProxy": "inventory-api",
+      "revision": "2",
+      "deployStartTime": "1790856000000",
+      "proxyDeploymentType": "EXTENSIBLE"
+    },
+    {
+      "environment": "env-dev",
+      "apiProxy": "sandbox-api",
+      "revision": "1",
+      "deployStartTime": "1794744000000",
+      "proxyDeploymentType": "EXTENSIBLE"
+    },
+    {
+      "environment": "env-dev",
+      "apiProxy": "internal-tools-api",
+      "revision": "3",
+      "deployStartTime": "1788264000000",
+      "proxyDeploymentType": "EXTENSIBLE"
+    },
+    {
+      "environment": "env-dev",
+      "apiProxy": "tracking-api",
+      "revision": "2",
+      "deployStartTime": "1793880000000",
+      "proxyDeploymentType": "EXTENSIBLE"
+    },
+    {
+      "environment": "env-dev",
+      "apiProxy": "customers-api",
+      "revision": "2",
+      "deployStartTime": "1794312000000",
+      "proxyDeploymentType": "EXTENSIBLE"
+    },
+    {
+      "environment": "env-dev",
+      "apiProxy": "accounts-api",
+      "revision": "3",
+      "deployStartTime": "1794225600000",
+      "proxyDeploymentType": "EXTENSIBLE"
+    },
+    {
+      "environment": "env-dev",
+      "apiProxy": "billing-api",
+      "revision": "4",
+      "deployStartTime": "1794139200000",
+      "proxyDeploymentType": "EXTENSIBLE"
+    },
+    {
+      "environment": "env-dev",
+      "apiProxy": "invoices-api",
+      "revision": "5",
+      "deployStartTime": "1794052800000",
+      "proxyDeploymentType": "EXTENSIBLE"
+    },
+    {
+      "environment": "env-dev",
+      "apiProxy": "refunds-api",
+      "revision": "6",
+      "deployStartTime": "1793966400000",
+      "proxyDeploymentType": "EXTENSIBLE"
+    },
+    {
+      "environment": "env-dev",
+      "apiProxy": "returns-api",
+      "revision": "2",
+      "deployStartTime": "1793880000000",
+      "proxyDeploymentType": "EXTENSIBLE"
+    },
+    {
+      "environment": "env-dev",
+      "apiProxy": "pricing-api",
+      "revision": "3",
+      "deployStartTime": "1793793600000",
+      "proxyDeploymentType": "EXTENSIBLE"
+    },
+    {
+      "environment": "env-dev",
+      "apiProxy": "promotions-api",
+      "revision": "4",
+      "deployStartTime": "1793707200000",
+      "proxyDeploymentType": "EXTENSIBLE"
+    },
+    {
+      "environment": "env-dev",
+      "apiProxy": "search-api",
+      "revision": "5",
+      "deployStartTime": "1793620800000",
+      "proxyDeploymentType": "EXTENSIBLE"
+    },
+    {
+      "environment": "env-dev",
+      "apiProxy": "reviews-api",
+      "revision": "6",
+      "deployStartTime": "1793534400000",
+      "proxyDeploymentType": "EXTENSIBLE"
+    },
+    {
+      "environment": "env-dev",
+      "apiProxy": "notifications-api",
+      "revision": "2",
+      "deployStartTime": "1793448000000",
+      "proxyDeploymentType": "EXTENSIBLE"
+    },
+    {
+      "environment": "env-dev",
+      "apiProxy": "identity-api",
+      "revision": "3",
+      "deployStartTime": "1793361600000",
+      "proxyDeploymentType": "EXTENSIBLE"
+    },
+    {
+      "environment": "env-dev",
+      "apiProxy": "catalog-api",
+      "revision": "4",
+      "deployStartTime": "1793275200000",
+      "proxyDeploymentType": "EXTENSIBLE"
+    },
+    {
+      "environment": "env-dev",
+      "apiProxy": "carts-api",
+      "revision": "5",
+      "deployStartTime": "1793188800000",
+      "proxyDeploymentType": "EXTENSIBLE"
+    },
+    {
+      "environment": "env-dev",
+      "apiProxy": "checkout-api",
+      "revision": "6",
+      "deployStartTime": "1793102400000",
+      "proxyDeploymentType": "EXTENSIBLE"
+    },
+    {
+      "environment": "env-dev",
+      "apiProxy": "coupons-api",
+      "revision": "2",
+      "deployStartTime": "1793016000000",
+      "proxyDeploymentType": "EXTENSIBLE"
+    },
+    {
+      "environment": "env-dev",
+      "apiProxy": "loyalty-api",
+      "revision": "3",
+      "deployStartTime": "1792929600000",
+      "proxyDeploymentType": "EXTENSIBLE"
+    },
+    {
+      "environment": "env-dev",
+      "apiProxy": "warehouse-api",
+      "revision": "4",
+      "deployStartTime": "1792843200000",
+      "proxyDeploymentType": "EXTENSIBLE"
+    },
+    {
+      "environment": "env-dev",
+      "apiProxy": "suppliers-api",
+      "revision": "5",
+      "deployStartTime": "1792756800000",
+      "proxyDeploymentType": "EXTENSIBLE"
+    },
+    {
+      "environment": "env-dev",
+      "apiProxy": "fulfilment-api",
+      "revision": "6",
+      "deployStartTime": "1792670400000",
+      "proxyDeploymentType": "EXTENSIBLE"
+    },
+    {
+      "environment": "env-dev",
+      "apiProxy": "addresses-api",
+      "revision": "2",
+      "deployStartTime": "1792584000000",
+      "proxyDeploymentType": "EXTENSIBLE"
+    },
+    {
+      "environment": "env-dev",
+      "apiProxy": "taxes-api",
+      "revision": "3",
+      "deployStartTime": "1792497600000",
+      "proxyDeploymentType": "EXTENSIBLE"
+    },
+    {
+      "environment": "env-dev",
+      "apiProxy": "currencies-api",
+      "revision": "4",
+      "deployStartTime": "1792411200000",
+      "proxyDeploymentType": "EXTENSIBLE"
+    },
+    {
+      "environment": "env-dev",
+      "apiProxy": "ratings-api",
+      "revision": "5",
+      "deployStartTime": "1792324800000",
+      "proxyDeploymentType": "EXTENSIBLE"
+    },
+    {
+      "environment": "env-dev",
+      "apiProxy": "wishlists-api",
+      "revision": "6",
+      "deployStartTime": "1792238400000",
+      "proxyDeploymentType": "EXTENSIBLE"
+    },
+    {
+      "environment": "env-dev",
+      "apiProxy": "recommendations-api",
+      "revision": "2",
+      "deployStartTime": "1792152000000",
+      "proxyDeploymentType": "EXTENSIBLE"
+    },
+    {
+      "environment": "env-test",
+      "apiProxy": "orders-api",
+      "revision": "7",
+      "deployStartTime": "1792584000000",
+      "proxyDeploymentType": "EXTENSIBLE"
+    },
+    {
+      "environment": "env-test",
+      "apiProxy": "payments-api",
+      "revision": "4",
+      "deployStartTime": "1793448000000",
+      "proxyDeploymentType": "EXTENSIBLE"
+    },
+    {
+      "environment": "env-test",
+      "apiProxy": "inventory-api",
+      "revision": "2",
+      "deployStartTime": "1790856000000",
+      "proxyDeploymentType": "EXTENSIBLE"
+    },
+    {
+      "environment": "env-test",
+      "apiProxy": "internal-tools-api",
+      "revision": "3",
+      "deployStartTime": "1788264000000",
+      "proxyDeploymentType": "EXTENSIBLE"
+    },
+    {
+      "environment": "env-test",
+      "apiProxy": "tracking-api",
+      "revision": "2",
+      "deployStartTime": "1793880000000",
+      "proxyDeploymentType": "EXTENSIBLE"
+    },
+    {
+      "environment": "env-test",
+      "apiProxy": "customers-api",
+      "revision": "2",
+      "deployStartTime": "1793448000000",
+      "proxyDeploymentType": "EXTENSIBLE"
+    },
+    {
+      "environment": "env-test",
+      "apiProxy": "accounts-api",
+      "revision": "3",
+      "deployStartTime": "1793361600000",
+      "proxyDeploymentType": "EXTENSIBLE"
+    },
+    {
+      "environment": "env-test",
+      "apiProxy": "billing-api",
+      "revision": "4",
+      "deployStartTime": "1793275200000",
+      "proxyDeploymentType": "EXTENSIBLE"
+    },
+    {
+      "environment": "env-test",
+      "apiProxy": "invoices-api",
+      "revision": "5",
+      "deployStartTime": "1793188800000",
+      "proxyDeploymentType": "EXTENSIBLE"
+    },
+    {
+      "environment": "env-test",
+      "apiProxy": "refunds-api",
+      "revision": "6",
+      "deployStartTime": "1793102400000",
+      "proxyDeploymentType": "EXTENSIBLE"
+    },
+    {
+      "environment": "env-test",
+      "apiProxy": "returns-api",
+      "revision": "2",
+      "deployStartTime": "1793016000000",
+      "proxyDeploymentType": "EXTENSIBLE"
+    },
+    {
+      "environment": "env-test",
+      "apiProxy": "pricing-api",
+      "revision": "3",
+      "deployStartTime": "1792929600000",
+      "proxyDeploymentType": "EXTENSIBLE"
+    },
+    {
+      "environment": "env-test",
+      "apiProxy": "promotions-api",
+      "revision": "4",
+      "deployStartTime": "1792843200000",
+      "proxyDeploymentType": "EXTENSIBLE"
+    },
+    {
+      "environment": "env-test",
+      "apiProxy": "search-api",
+      "revision": "5",
+      "deployStartTime": "1792756800000",
+      "proxyDeploymentType": "EXTENSIBLE"
+    },
+    {
+      "environment": "env-test",
+      "apiProxy": "reviews-api",
+      "revision": "6",
+      "deployStartTime": "1792670400000",
+      "proxyDeploymentType": "EXTENSIBLE"
+    },
+    {
+      "environment": "env-test",
+      "apiProxy": "notifications-api",
+      "revision": "2",
+      "deployStartTime": "1792584000000",
+      "proxyDeploymentType": "EXTENSIBLE"
+    },
+    {
+      "environment": "env-test",
+      "apiProxy": "identity-api",
+      "revision": "3",
+      "deployStartTime": "1792497600000",
+      "proxyDeploymentType": "EXTENSIBLE"
+    },
+    {
+      "environment": "env-test",
+      "apiProxy": "catalog-api",
+      "revision": "4",
+      "deployStartTime": "1792411200000",
+      "proxyDeploymentType": "EXTENSIBLE"
+    },
+    {
+      "environment": "env-test",
+      "apiProxy": "carts-api",
+      "revision": "5",
+      "deployStartTime": "1792324800000",
+      "proxyDeploymentType": "EXTENSIBLE"
+    },
+    {
+      "environment": "env-test",
+      "apiProxy": "checkout-api",
+      "revision": "6",
+      "deployStartTime": "1792238400000",
+      "proxyDeploymentType": "EXTENSIBLE"
+    },
+    {
+      "environment": "env-test",
+      "apiProxy": "coupons-api",
+      "revision": "2",
+      "deployStartTime": "1792152000000",
+      "proxyDeploymentType": "EXTENSIBLE"
+    },
+    {
+      "environment": "env-test",
+      "apiProxy": "loyalty-api",
+      "revision": "3",
+      "deployStartTime": "1792065600000",
+      "proxyDeploymentType": "EXTENSIBLE"
+    },
+    {
+      "environment": "env-test",
+      "apiProxy": "warehouse-api",
+      "revision": "4",
+      "deployStartTime": "1791979200000",
+      "proxyDeploymentType": "EXTENSIBLE"
+    },
+    {
+      "environment": "env-test",
+      "apiProxy": "suppliers-api",
+      "revision": "5",
+      "deployStartTime": "1791892800000",
+      "proxyDeploymentType": "EXTENSIBLE"
+    },
+    {
+      "environment": "env-test",
+      "apiProxy": "fulfilment-api",
+      "revision": "6",
+      "deployStartTime": "1791806400000",
+      "proxyDeploymentType": "EXTENSIBLE"
+    },
+    {
+      "environment": "env-test",
+      "apiProxy": "addresses-api",
+      "revision": "2",
+      "deployStartTime": "1791720000000",
+      "proxyDeploymentType": "EXTENSIBLE"
+    },
+    {
+      "environment": "env-test",
+      "apiProxy": "taxes-api",
+      "revision": "3",
+      "deployStartTime": "1791633600000",
+      "proxyDeploymentType": "EXTENSIBLE"
+    },
+    {
+      "environment": "env-test",
+      "apiProxy": "currencies-api",
+      "revision": "4",
+      "deployStartTime": "1791547200000",
+      "proxyDeploymentType": "EXTENSIBLE"
+    },
+    {
+      "environment": "env-test",
+      "apiProxy": "ratings-api",
+      "revision": "5",
+      "deployStartTime": "1791460800000",
+      "proxyDeploymentType": "EXTENSIBLE"
+    },
+    {
+      "environment": "env-test",
+      "apiProxy": "wishlists-api",
+      "revision": "6",
+      "deployStartTime": "1791374400000",
+      "proxyDeploymentType": "EXTENSIBLE"
+    },
+    {
+      "environment": "env-test",
+      "apiProxy": "recommendations-api",
+      "revision": "2",
+      "deployStartTime": "1791288000000",
+      "proxyDeploymentType": "EXTENSIBLE"
+    },
+    {
+      "environment": "env-prod",
+      "apiProxy": "orders-api",
+      "revision": "6",
+      "deployStartTime": "1785672000000",
+      "proxyDeploymentType": "EXTENSIBLE"
+    },
+    {
+      "environment": "env-prod",
+      "apiProxy": "payments-api",
+      "revision": "4",
+      "deployStartTime": "1787400000000",
+      "proxyDeploymentType": "EXTENSIBLE"
+    },
+    {
+      "environment": "env-prod",
+      "apiProxy": "shipping-api",
+      "revision": "1",
+      "deployStartTime": "1778760000000",
+      "proxyDeploymentType": "EXTENSIBLE"
+    },
+    {
+      "environment": "env-prod",
+      "apiProxy": "legacy-orders-api",
+      "revision": "12",
+      "deployStartTime": "1761480000000",
+      "proxyDeploymentType": "EXTENSIBLE"
+    },
+    {
+      "environment": "env-prod",
+      "apiProxy": "quarterly-reports-api",
+      "revision": "3",
+      "deployStartTime": "1770120000000",
+      "proxyDeploymentType": "EXTENSIBLE"
+    },
+    {
+      "environment": "env-prod",
+      "apiProxy": "retired-reports-api",
+      "revision": "2",
+      "deployStartTime": "1774440000000",
+      "proxyDeploymentType": "EXTENSIBLE"
+    },
+    {
+      "environment": "env-prod",
+      "apiProxy": "partner-sync-api",
+      "revision": "5",
+      "deployStartTime": "1778760000000",
+      "proxyDeploymentType": "EXTENSIBLE"
+    },
+    {
+      "environment": "env-prod",
+      "apiProxy": "flaky-api",
+      "revision": "9",
+      "deployStartTime": "1783080000000",
+      "proxyDeploymentType": "EXTENSIBLE"
+    },
+    {
+      "environment": "env-prod",
+      "apiProxy": "new-api",
+      "revision": "1",
+      "deployStartTime": "1795176000000",
+      "proxyDeploymentType": "EXTENSIBLE"
+    },
+    {
+      "environment": "env-prod",
+      "apiProxy": "tracking-api",
+      "revision": "2",
+      "deployStartTime": "1789128000000",
+      "proxyDeploymentType": "EXTENSIBLE"
+    },
+    {
+      "environment": "env-prod",
+      "apiProxy": "customers-api",
+      "revision": "2",
+      "deployStartTime": "1788264000000",
+      "proxyDeploymentType": "EXTENSIBLE"
+    },
+    {
+      "environment": "env-prod",
+      "apiProxy": "accounts-api",
+      "revision": "3",
+      "deployStartTime": "1788004800000",
+      "proxyDeploymentType": "EXTENSIBLE"
+    },
+    {
+      "environment": "env-prod",
+      "apiProxy": "billing-api",
+      "revision": "4",
+      "deployStartTime": "1787745600000",
+      "proxyDeploymentType": "EXTENSIBLE"
+    },
+    {
+      "environment": "env-prod",
+      "apiProxy": "invoices-api",
+      "revision": "5",
+      "deployStartTime": "1787486400000",
+      "proxyDeploymentType": "EXTENSIBLE"
+    },
+    {
+      "environment": "env-prod",
+      "apiProxy": "returns-api",
+      "revision": "2",
+      "deployStartTime": "1786968000000",
+      "proxyDeploymentType": "EXTENSIBLE"
+    },
+    {
+      "environment": "env-prod",
+      "apiProxy": "pricing-api",
+      "revision": "3",
+      "deployStartTime": "1786708800000",
+      "proxyDeploymentType": "EXTENSIBLE"
+    },
+    {
+      "environment": "env-prod",
+      "apiProxy": "promotions-api",
+      "revision": "4",
+      "deployStartTime": "1786449600000",
+      "proxyDeploymentType": "EXTENSIBLE"
+    },
+    {
+      "environment": "env-prod",
+      "apiProxy": "search-api",
+      "revision": "5",
+      "deployStartTime": "1786190400000",
+      "proxyDeploymentType": "EXTENSIBLE"
+    },
+    {
+      "environment": "env-prod",
+      "apiProxy": "reviews-api",
+      "revision": "6",
+      "deployStartTime": "1785931200000",
+      "proxyDeploymentType": "EXTENSIBLE"
+    },
+    {
+      "environment": "env-prod",
+      "apiProxy": "notifications-api",
+      "revision": "2",
+      "deployStartTime": "1785672000000",
+      "proxyDeploymentType": "EXTENSIBLE"
+    },
+    {
+      "environment": "env-prod",
+      "apiProxy": "identity-api",
+      "revision": "3",
+      "deployStartTime": "1785412800000",
+      "proxyDeploymentType": "EXTENSIBLE"
+    },
+    {
+      "environment": "env-prod",
+      "apiProxy": "catalog-api",
+      "revision": "4",
+      "deployStartTime": "1785153600000",
+      "proxyDeploymentType": "EXTENSIBLE"
+    },
+    {
+      "environment": "env-prod",
+      "apiProxy": "checkout-api",
+      "revision": "6",
+      "deployStartTime": "1784635200000",
+      "proxyDeploymentType": "EXTENSIBLE"
+    },
+    {
+      "environment": "env-prod",
+      "apiProxy": "coupons-api",
+      "revision": "2",
+      "deployStartTime": "1784376000000",
+      "proxyDeploymentType": "EXTENSIBLE"
+    },
+    {
+      "environment": "env-prod",
+      "apiProxy": "loyalty-api",
+      "revision": "3",
+      "deployStartTime": "1784116800000",
+      "proxyDeploymentType": "EXTENSIBLE"
+    },
+    {
+      "environment": "env-prod",
+      "apiProxy": "warehouse-api",
+      "revision": "4",
+      "deployStartTime": "1783857600000",
+      "proxyDeploymentType": "EXTENSIBLE"
+    },
+    {
+      "environment": "env-prod",
+      "apiProxy": "suppliers-api",
+      "revision": "5",
+      "deployStartTime": "1783598400000",
+      "proxyDeploymentType": "EXTENSIBLE"
+    },
+    {
+      "environment": "env-prod",
+      "apiProxy": "fulfilment-api",
+      "revision": "6",
+      "deployStartTime": "1783339200000",
+      "proxyDeploymentType": "EXTENSIBLE"
+    },
+    {
+      "environment": "env-prod",
+      "apiProxy": "addresses-api",
+      "revision": "2",
+      "deployStartTime": "1783080000000",
+      "proxyDeploymentType": "EXTENSIBLE"
+    },
+    {
+      "environment": "env-prod",
+      "apiProxy": "taxes-api",
+      "revision": "3",
+      "deployStartTime": "1782820800000",
+      "proxyDeploymentType": "EXTENSIBLE"
+    },
+    {
+      "environment": "env-prod",
+      "apiProxy": "ratings-api",
+      "revision": "5",
+      "deployStartTime": "1782302400000",
+      "proxyDeploymentType": "EXTENSIBLE"
+    },
+    {
+      "environment": "env-prod",
+      "apiProxy": "wishlists-api",
+      "revision": "6",
+      "deployStartTime": "1782043200000",
+      "proxyDeploymentType": "EXTENSIBLE"
+    },
+    {
+      "environment": "env-prod",
+      "apiProxy": "recommendations-api",
+      "revision": "2",
+      "deployStartTime": "1781784000000",
+      "proxyDeploymentType": "EXTENSIBLE"
+    }
+  ]
+}

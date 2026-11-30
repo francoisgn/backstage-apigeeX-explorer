@@ -1,0 +1,21 @@
+{
+  "name": "orders-api",
+  "revision": "7",
+  "displayName": "orders-api",
+  "createdAt": "1794225600000",
+  "lastModifiedAt": "1794225600000",
+  "basepaths": [
+    "/orders/v1"
+  ],
+  "policies": [
+    "verify-key",
+    "quota"
+  ],
+  "type": "Application",
+  "sharedFlows": [
+    "common-auth"
+  ],
+  "targetServers": [
+    "orders-backend"
+  ]
+}

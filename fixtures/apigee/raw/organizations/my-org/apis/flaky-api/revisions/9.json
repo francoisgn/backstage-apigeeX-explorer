@@ -1,0 +1,15 @@
+{
+  "name": "flaky-api",
+  "revision": "9",
+  "displayName": "flaky-api",
+  "createdAt": "1782993600000",
+  "lastModifiedAt": "1782993600000",
+  "basepaths": [
+    "/flaky/v1"
+  ],
+  "policies": [
+    "verify-key",
+    "quota"
+  ],
+  "type": "Application"
+}

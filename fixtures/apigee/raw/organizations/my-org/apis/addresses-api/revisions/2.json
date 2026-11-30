@@ -1,0 +1,15 @@
+{
+  "name": "addresses-api",
+  "revision": "2",
+  "displayName": "addresses-api",
+  "createdAt": "1792497600000",
+  "lastModifiedAt": "1792497600000",
+  "basepaths": [
+    "/addresses/v1"
+  ],
+  "policies": [
+    "verify-key",
+    "quota"
+  ],
+  "type": "Application"
+}

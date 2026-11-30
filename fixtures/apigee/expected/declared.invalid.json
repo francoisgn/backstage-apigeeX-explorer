@@ -1,0 +1,11 @@
+{
+  "environments": {
+    "env-prod": {
+      "proxies": [
+        {
+          "revision": "1"
+        }
+      ]
+    }
+  }
+}
