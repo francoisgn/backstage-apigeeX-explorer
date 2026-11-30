@@ -5,7 +5,8 @@
     "environment": "env-dev",
     "name": "accounts-api",
     "attributes": [],
-    "notDeclared": []
+    "notDeclared": [],
+    "sourceUrl": "https://git.example/my-org/iac/proxies/accounts-api"
   },
   {
     "kind": "in-sync",
@@ -13,7 +14,8 @@
     "environment": "env-dev",
     "name": "addresses-api",
     "attributes": [],
-    "notDeclared": []
+    "notDeclared": [],
+    "sourceUrl": "https://git.example/my-org/iac/proxies/addresses-api"
   },
   {
     "kind": "in-sync",
@@ -21,7 +23,8 @@
     "environment": "env-dev",
     "name": "billing-api",
     "attributes": [],
-    "notDeclared": []
+    "notDeclared": [],
+    "sourceUrl": "https://git.example/my-org/iac/proxies/billing-api"
   },
   {
     "kind": "in-sync",
@@ -29,7 +32,8 @@
     "environment": "env-dev",
     "name": "carts-api",
     "attributes": [],
-    "notDeclared": []
+    "notDeclared": [],
+    "sourceUrl": "https://git.example/my-org/iac/proxies/carts-api"
   },
   {
     "kind": "in-sync",
@@ -37,7 +41,8 @@
     "environment": "env-dev",
     "name": "catalog-api",
     "attributes": [],
-    "notDeclared": []
+    "notDeclared": [],
+    "sourceUrl": "https://git.example/my-org/iac/proxies/catalog-api"
   },
   {
     "kind": "in-sync",
@@ -45,7 +50,8 @@
     "environment": "env-dev",
     "name": "checkout-api",
     "attributes": [],
-    "notDeclared": []
+    "notDeclared": [],
+    "sourceUrl": "https://git.example/my-org/iac/proxies/checkout-api"
   },
   {
     "kind": "in-sync",
@@ -53,7 +59,8 @@
     "environment": "env-dev",
     "name": "coupons-api",
     "attributes": [],
-    "notDeclared": []
+    "notDeclared": [],
+    "sourceUrl": "https://git.example/my-org/iac/proxies/coupons-api"
   },
   {
     "kind": "in-sync",
@@ -61,7 +68,8 @@
     "environment": "env-dev",
     "name": "currencies-api",
     "attributes": [],
-    "notDeclared": []
+    "notDeclared": [],
+    "sourceUrl": "https://git.example/my-org/iac/proxies/currencies-api"
   },
   {
     "kind": "in-sync",
@@ -69,7 +77,8 @@
     "environment": "env-dev",
     "name": "customers-api",
     "attributes": [],
-    "notDeclared": []
+    "notDeclared": [],
+    "sourceUrl": "https://git.example/my-org/iac/proxies/customers-api"
   },
   {
     "kind": "in-sync",
@@ -77,7 +86,8 @@
     "environment": "env-dev",
     "name": "fulfilment-api",
     "attributes": [],
-    "notDeclared": []
+    "notDeclared": [],
+    "sourceUrl": "https://git.example/my-org/iac/proxies/fulfilment-api"
   },
   {
     "kind": "in-sync",
@@ -85,7 +95,8 @@
     "environment": "env-dev",
     "name": "identity-api",
     "attributes": [],
-    "notDeclared": []
+    "notDeclared": [],
+    "sourceUrl": "https://git.example/my-org/iac/proxies/identity-api"
   },
   {
     "kind": "in-sync",
@@ -93,7 +104,8 @@
     "environment": "env-dev",
     "name": "internal-tools-api",
     "attributes": [],
-    "notDeclared": []
+    "notDeclared": [],
+    "sourceUrl": "https://git.example/my-org/iac/proxies/internal-tools-api"
   },
   {
     "kind": "in-sync",
@@ -101,7 +113,8 @@
     "environment": "env-dev",
     "name": "inventory-api",
     "attributes": [],
-    "notDeclared": []
+    "notDeclared": [],
+    "sourceUrl": "https://git.example/my-org/iac/proxies/inventory-api"
   },
   {
     "kind": "in-sync",
@@ -109,7 +122,8 @@
     "environment": "env-dev",
     "name": "invoices-api",
     "attributes": [],
-    "notDeclared": []
+    "notDeclared": [],
+    "sourceUrl": "https://git.example/my-org/iac/proxies/invoices-api"
   },
   {
     "kind": "in-sync",
@@ -117,7 +131,8 @@
     "environment": "env-dev",
     "name": "loyalty-api",
     "attributes": [],
-    "notDeclared": []
+    "notDeclared": [],
+    "sourceUrl": "https://git.example/my-org/iac/proxies/loyalty-api"
   },
   {
     "kind": "in-sync",
@@ -125,7 +140,8 @@
     "environment": "env-dev",
     "name": "notifications-api",
     "attributes": [],
-    "notDeclared": []
+    "notDeclared": [],
+    "sourceUrl": "https://git.example/my-org/iac/proxies/notifications-api"
   },
   {
     "kind": "in-sync",
@@ -133,7 +149,8 @@
     "environment": "env-dev",
     "name": "orders-api",
     "attributes": [],
-    "notDeclared": []
+    "notDeclared": [],
+    "sourceUrl": "https://git.example/my-org/iac/proxies/orders-api"
   },
   {
     "kind": "in-sync",
@@ -141,7 +158,8 @@
     "environment": "env-dev",
     "name": "payments-api",
     "attributes": [],
-    "notDeclared": []
+    "notDeclared": [],
+    "sourceUrl": "https://git.example/my-org/iac/proxies/payments-api"
   },
   {
     "kind": "in-sync",
@@ -149,7 +167,8 @@
     "environment": "env-dev",
     "name": "pricing-api",
     "attributes": [],
-    "notDeclared": []
+    "notDeclared": [],
+    "sourceUrl": "https://git.example/my-org/iac/proxies/pricing-api"
   },
   {
     "kind": "in-sync",
@@ -157,7 +176,8 @@
     "environment": "env-dev",
     "name": "promotions-api",
     "attributes": [],
-    "notDeclared": []
+    "notDeclared": [],
+    "sourceUrl": "https://git.example/my-org/iac/proxies/promotions-api"
   },
   {
     "kind": "in-sync",
@@ -165,7 +185,8 @@
     "environment": "env-dev",
     "name": "ratings-api",
     "attributes": [],
-    "notDeclared": []
+    "notDeclared": [],
+    "sourceUrl": "https://git.example/my-org/iac/proxies/ratings-api"
   },
   {
     "kind": "in-sync",
@@ -173,7 +194,8 @@
     "environment": "env-dev",
     "name": "recommendations-api",
     "attributes": [],
-    "notDeclared": []
+    "notDeclared": [],
+    "sourceUrl": "https://git.example/my-org/iac/proxies/recommendations-api"
   },
   {
     "kind": "in-sync",
@@ -181,7 +203,8 @@
     "environment": "env-dev",
     "name": "refunds-api",
     "attributes": [],
-    "notDeclared": []
+    "notDeclared": [],
+    "sourceUrl": "https://git.example/my-org/iac/proxies/refunds-api"
   },
   {
     "kind": "in-sync",
@@ -189,7 +212,8 @@
     "environment": "env-dev",
     "name": "returns-api",
     "attributes": [],
-    "notDeclared": []
+    "notDeclared": [],
+    "sourceUrl": "https://git.example/my-org/iac/proxies/returns-api"
   },
   {
     "kind": "in-sync",
@@ -197,7 +221,8 @@
     "environment": "env-dev",
     "name": "reviews-api",
     "attributes": [],
-    "notDeclared": []
+    "notDeclared": [],
+    "sourceUrl": "https://git.example/my-org/iac/proxies/reviews-api"
   },
   {
     "kind": "excluded",
@@ -214,7 +239,8 @@
     "environment": "env-dev",
     "name": "search-api",
     "attributes": [],
-    "notDeclared": []
+    "notDeclared": [],
+    "sourceUrl": "https://git.example/my-org/iac/proxies/search-api"
   },
   {
     "kind": "in-sync",
@@ -222,7 +248,8 @@
     "environment": "env-dev",
     "name": "suppliers-api",
     "attributes": [],
-    "notDeclared": []
+    "notDeclared": [],
+    "sourceUrl": "https://git.example/my-org/iac/proxies/suppliers-api"
   },
   {
     "kind": "in-sync",
@@ -230,7 +257,8 @@
     "environment": "env-dev",
     "name": "taxes-api",
     "attributes": [],
-    "notDeclared": []
+    "notDeclared": [],
+    "sourceUrl": "https://git.example/my-org/iac/proxies/taxes-api"
   },
   {
     "kind": "in-sync",
@@ -240,7 +268,8 @@
     "attributes": [],
     "notDeclared": [
       "revision"
-    ]
+    ],
+    "sourceUrl": "https://git.example/my-org/iac/proxies/tracking-api"
   },
   {
     "kind": "in-sync",
@@ -248,7 +277,8 @@
     "environment": "env-dev",
     "name": "warehouse-api",
     "attributes": [],
-    "notDeclared": []
+    "notDeclared": [],
+    "sourceUrl": "https://git.example/my-org/iac/proxies/warehouse-api"
   },
   {
     "kind": "in-sync",
@@ -256,7 +286,8 @@
     "environment": "env-dev",
     "name": "wishlists-api",
     "attributes": [],
-    "notDeclared": []
+    "notDeclared": [],
+    "sourceUrl": "https://git.example/my-org/iac/proxies/wishlists-api"
   },
   {
     "kind": "in-sync",
@@ -370,7 +401,8 @@
     "environment": "env-test",
     "name": "accounts-api",
     "attributes": [],
-    "notDeclared": []
+    "notDeclared": [],
+    "sourceUrl": "https://git.example/my-org/iac/proxies/accounts-api"
   },
   {
     "kind": "in-sync",
@@ -378,7 +410,8 @@
     "environment": "env-test",
     "name": "addresses-api",
     "attributes": [],
-    "notDeclared": []
+    "notDeclared": [],
+    "sourceUrl": "https://git.example/my-org/iac/proxies/addresses-api"
   },
   {
     "kind": "in-sync",
@@ -386,7 +419,8 @@
     "environment": "env-test",
     "name": "billing-api",
     "attributes": [],
-    "notDeclared": []
+    "notDeclared": [],
+    "sourceUrl": "https://git.example/my-org/iac/proxies/billing-api"
   },
   {
     "kind": "in-sync",
@@ -394,7 +428,8 @@
     "environment": "env-test",
     "name": "carts-api",
     "attributes": [],
-    "notDeclared": []
+    "notDeclared": [],
+    "sourceUrl": "https://git.example/my-org/iac/proxies/carts-api"
   },
   {
     "kind": "in-sync",
@@ -402,7 +437,8 @@
     "environment": "env-test",
     "name": "catalog-api",
     "attributes": [],
-    "notDeclared": []
+    "notDeclared": [],
+    "sourceUrl": "https://git.example/my-org/iac/proxies/catalog-api"
   },
   {
     "kind": "in-sync",
@@ -410,7 +446,8 @@
     "environment": "env-test",
     "name": "checkout-api",
     "attributes": [],
-    "notDeclared": []
+    "notDeclared": [],
+    "sourceUrl": "https://git.example/my-org/iac/proxies/checkout-api"
   },
   {
     "kind": "in-sync",
@@ -418,7 +455,8 @@
     "environment": "env-test",
     "name": "coupons-api",
     "attributes": [],
-    "notDeclared": []
+    "notDeclared": [],
+    "sourceUrl": "https://git.example/my-org/iac/proxies/coupons-api"
   },
   {
     "kind": "in-sync",
@@ -426,7 +464,8 @@
     "environment": "env-test",
     "name": "currencies-api",
     "attributes": [],
-    "notDeclared": []
+    "notDeclared": [],
+    "sourceUrl": "https://git.example/my-org/iac/proxies/currencies-api"
   },
   {
     "kind": "in-sync",
@@ -434,7 +473,8 @@
     "environment": "env-test",
     "name": "customers-api",
     "attributes": [],
-    "notDeclared": []
+    "notDeclared": [],
+    "sourceUrl": "https://git.example/my-org/iac/proxies/customers-api"
   },
   {
     "kind": "in-sync",
@@ -442,7 +482,8 @@
     "environment": "env-test",
     "name": "fulfilment-api",
     "attributes": [],
-    "notDeclared": []
+    "notDeclared": [],
+    "sourceUrl": "https://git.example/my-org/iac/proxies/fulfilment-api"
   },
   {
     "kind": "in-sync",
@@ -450,7 +491,8 @@
     "environment": "env-test",
     "name": "identity-api",
     "attributes": [],
-    "notDeclared": []
+    "notDeclared": [],
+    "sourceUrl": "https://git.example/my-org/iac/proxies/identity-api"
   },
   {
     "kind": "in-sync",
@@ -458,7 +500,8 @@
     "environment": "env-test",
     "name": "internal-tools-api",
     "attributes": [],
-    "notDeclared": []
+    "notDeclared": [],
+    "sourceUrl": "https://git.example/my-org/iac/proxies/internal-tools-api"
   },
   {
     "kind": "in-sync",
@@ -466,7 +509,8 @@
     "environment": "env-test",
     "name": "inventory-api",
     "attributes": [],
-    "notDeclared": []
+    "notDeclared": [],
+    "sourceUrl": "https://git.example/my-org/iac/proxies/inventory-api"
   },
   {
     "kind": "in-sync",
@@ -474,7 +518,8 @@
     "environment": "env-test",
     "name": "invoices-api",
     "attributes": [],
-    "notDeclared": []
+    "notDeclared": [],
+    "sourceUrl": "https://git.example/my-org/iac/proxies/invoices-api"
   },
   {
     "kind": "in-sync",
@@ -482,7 +527,8 @@
     "environment": "env-test",
     "name": "loyalty-api",
     "attributes": [],
-    "notDeclared": []
+    "notDeclared": [],
+    "sourceUrl": "https://git.example/my-org/iac/proxies/loyalty-api"
   },
   {
     "kind": "in-sync",
@@ -490,7 +536,8 @@
     "environment": "env-test",
     "name": "notifications-api",
     "attributes": [],
-    "notDeclared": []
+    "notDeclared": [],
+    "sourceUrl": "https://git.example/my-org/iac/proxies/notifications-api"
   },
   {
     "kind": "in-sync",
@@ -498,7 +545,8 @@
     "environment": "env-test",
     "name": "orders-api",
     "attributes": [],
-    "notDeclared": []
+    "notDeclared": [],
+    "sourceUrl": "https://git.example/my-org/iac/proxies/orders-api"
   },
   {
     "kind": "in-sync",
@@ -506,7 +554,8 @@
     "environment": "env-test",
     "name": "payments-api",
     "attributes": [],
-    "notDeclared": []
+    "notDeclared": [],
+    "sourceUrl": "https://git.example/my-org/iac/proxies/payments-api"
   },
   {
     "kind": "in-sync",
@@ -514,7 +563,8 @@
     "environment": "env-test",
     "name": "pricing-api",
     "attributes": [],
-    "notDeclared": []
+    "notDeclared": [],
+    "sourceUrl": "https://git.example/my-org/iac/proxies/pricing-api"
   },
   {
     "kind": "in-sync",
@@ -522,7 +572,8 @@
     "environment": "env-test",
     "name": "promotions-api",
     "attributes": [],
-    "notDeclared": []
+    "notDeclared": [],
+    "sourceUrl": "https://git.example/my-org/iac/proxies/promotions-api"
   },
   {
     "kind": "in-sync",
@@ -530,7 +581,8 @@
     "environment": "env-test",
     "name": "ratings-api",
     "attributes": [],
-    "notDeclared": []
+    "notDeclared": [],
+    "sourceUrl": "https://git.example/my-org/iac/proxies/ratings-api"
   },
   {
     "kind": "in-sync",
@@ -538,7 +590,8 @@
     "environment": "env-test",
     "name": "recommendations-api",
     "attributes": [],
-    "notDeclared": []
+    "notDeclared": [],
+    "sourceUrl": "https://git.example/my-org/iac/proxies/recommendations-api"
   },
   {
     "kind": "in-sync",
@@ -546,7 +599,8 @@
     "environment": "env-test",
     "name": "refunds-api",
     "attributes": [],
-    "notDeclared": []
+    "notDeclared": [],
+    "sourceUrl": "https://git.example/my-org/iac/proxies/refunds-api"
   },
   {
     "kind": "in-sync",
@@ -554,7 +608,8 @@
     "environment": "env-test",
     "name": "returns-api",
     "attributes": [],
-    "notDeclared": []
+    "notDeclared": [],
+    "sourceUrl": "https://git.example/my-org/iac/proxies/returns-api"
   },
   {
     "kind": "in-sync",
@@ -562,7 +617,8 @@
     "environment": "env-test",
     "name": "reviews-api",
     "attributes": [],
-    "notDeclared": []
+    "notDeclared": [],
+    "sourceUrl": "https://git.example/my-org/iac/proxies/reviews-api"
   },
   {
     "kind": "in-sync",
@@ -570,7 +626,8 @@
     "environment": "env-test",
     "name": "search-api",
     "attributes": [],
-    "notDeclared": []
+    "notDeclared": [],
+    "sourceUrl": "https://git.example/my-org/iac/proxies/search-api"
   },
   {
     "kind": "in-sync",
@@ -578,7 +635,8 @@
     "environment": "env-test",
     "name": "suppliers-api",
     "attributes": [],
-    "notDeclared": []
+    "notDeclared": [],
+    "sourceUrl": "https://git.example/my-org/iac/proxies/suppliers-api"
   },
   {
     "kind": "in-sync",
@@ -586,7 +644,8 @@
     "environment": "env-test",
     "name": "taxes-api",
     "attributes": [],
-    "notDeclared": []
+    "notDeclared": [],
+    "sourceUrl": "https://git.example/my-org/iac/proxies/taxes-api"
   },
   {
     "kind": "in-sync",
@@ -594,7 +653,8 @@
     "environment": "env-test",
     "name": "tracking-api",
     "attributes": [],
-    "notDeclared": []
+    "notDeclared": [],
+    "sourceUrl": "https://git.example/my-org/iac/proxies/tracking-api"
   },
   {
     "kind": "in-sync",
@@ -602,7 +662,8 @@
     "environment": "env-test",
     "name": "warehouse-api",
     "attributes": [],
-    "notDeclared": []
+    "notDeclared": [],
+    "sourceUrl": "https://git.example/my-org/iac/proxies/warehouse-api"
   },
   {
     "kind": "in-sync",
@@ -610,7 +671,8 @@
     "environment": "env-test",
     "name": "wishlists-api",
     "attributes": [],
-    "notDeclared": []
+    "notDeclared": [],
+    "sourceUrl": "https://git.example/my-org/iac/proxies/wishlists-api"
   },
   {
     "kind": "in-sync",
@@ -719,7 +781,8 @@
     "environment": "env-prod",
     "name": "accounts-api",
     "attributes": [],
-    "notDeclared": []
+    "notDeclared": [],
+    "sourceUrl": "https://git.example/my-org/iac/proxies/accounts-api"
   },
   {
     "kind": "in-sync",
@@ -727,7 +790,8 @@
     "environment": "env-prod",
     "name": "addresses-api",
     "attributes": [],
-    "notDeclared": []
+    "notDeclared": [],
+    "sourceUrl": "https://git.example/my-org/iac/proxies/addresses-api"
   },
   {
     "kind": "in-sync",
@@ -735,7 +799,8 @@
     "environment": "env-prod",
     "name": "billing-api",
     "attributes": [],
-    "notDeclared": []
+    "notDeclared": [],
+    "sourceUrl": "https://git.example/my-org/iac/proxies/billing-api"
   },
   {
     "kind": "in-sync",
@@ -743,7 +808,8 @@
     "environment": "env-prod",
     "name": "catalog-api",
     "attributes": [],
-    "notDeclared": []
+    "notDeclared": [],
+    "sourceUrl": "https://git.example/my-org/iac/proxies/catalog-api"
   },
   {
     "kind": "in-sync",
@@ -751,7 +817,8 @@
     "environment": "env-prod",
     "name": "checkout-api",
     "attributes": [],
-    "notDeclared": []
+    "notDeclared": [],
+    "sourceUrl": "https://git.example/my-org/iac/proxies/checkout-api"
   },
   {
     "kind": "in-sync",
@@ -759,7 +826,8 @@
     "environment": "env-prod",
     "name": "coupons-api",
     "attributes": [],
-    "notDeclared": []
+    "notDeclared": [],
+    "sourceUrl": "https://git.example/my-org/iac/proxies/coupons-api"
   },
   {
     "kind": "in-sync",
@@ -767,7 +835,8 @@
     "environment": "env-prod",
     "name": "customers-api",
     "attributes": [],
-    "notDeclared": []
+    "notDeclared": [],
+    "sourceUrl": "https://git.example/my-org/iac/proxies/customers-api"
   },
   {
     "kind": "in-sync",
@@ -775,7 +844,8 @@
     "environment": "env-prod",
     "name": "flaky-api",
     "attributes": [],
-    "notDeclared": []
+    "notDeclared": [],
+    "sourceUrl": "https://git.example/my-org/iac/proxies/flaky-api"
   },
   {
     "kind": "in-sync",
@@ -783,7 +853,8 @@
     "environment": "env-prod",
     "name": "fulfilment-api",
     "attributes": [],
-    "notDeclared": []
+    "notDeclared": [],
+    "sourceUrl": "https://git.example/my-org/iac/proxies/fulfilment-api"
   },
   {
     "kind": "in-sync",
@@ -791,7 +862,8 @@
     "environment": "env-prod",
     "name": "identity-api",
     "attributes": [],
-    "notDeclared": []
+    "notDeclared": [],
+    "sourceUrl": "https://git.example/my-org/iac/proxies/identity-api"
   },
   {
     "kind": "missing",
@@ -799,7 +871,8 @@
     "environment": "env-prod",
     "name": "inventory-api",
     "attributes": [],
-    "notDeclared": []
+    "notDeclared": [],
+    "sourceUrl": "https://git.example/my-org/iac/proxies/inventory-api"
   },
   {
     "kind": "in-sync",
@@ -807,7 +880,8 @@
     "environment": "env-prod",
     "name": "invoices-api",
     "attributes": [],
-    "notDeclared": []
+    "notDeclared": [],
+    "sourceUrl": "https://git.example/my-org/iac/proxies/invoices-api"
   },
   {
     "kind": "in-sync",
@@ -815,7 +889,8 @@
     "environment": "env-prod",
     "name": "legacy-orders-api",
     "attributes": [],
-    "notDeclared": []
+    "notDeclared": [],
+    "sourceUrl": "https://git.example/my-org/iac/proxies/legacy-orders-api"
   },
   {
     "kind": "in-sync",
@@ -823,7 +898,8 @@
     "environment": "env-prod",
     "name": "loyalty-api",
     "attributes": [],
-    "notDeclared": []
+    "notDeclared": [],
+    "sourceUrl": "https://git.example/my-org/iac/proxies/loyalty-api"
   },
   {
     "kind": "in-sync",
@@ -831,7 +907,8 @@
     "environment": "env-prod",
     "name": "new-api",
     "attributes": [],
-    "notDeclared": []
+    "notDeclared": [],
+    "sourceUrl": "https://git.example/my-org/iac/proxies/new-api"
   },
   {
     "kind": "in-sync",
@@ -839,7 +916,8 @@
     "environment": "env-prod",
     "name": "notifications-api",
     "attributes": [],
-    "notDeclared": []
+    "notDeclared": [],
+    "sourceUrl": "https://git.example/my-org/iac/proxies/notifications-api"
   },
   {
     "kind": "in-sync",
@@ -847,7 +925,8 @@
     "environment": "env-prod",
     "name": "orders-api",
     "attributes": [],
-    "notDeclared": []
+    "notDeclared": [],
+    "sourceUrl": "https://git.example/my-org/iac/proxies/orders-api"
   },
   {
     "kind": "in-sync",
@@ -855,7 +934,8 @@
     "environment": "env-prod",
     "name": "partner-sync-api",
     "attributes": [],
-    "notDeclared": []
+    "notDeclared": [],
+    "sourceUrl": "https://git.example/my-org/iac/proxies/partner-sync-api"
   },
   {
     "kind": "changed",
@@ -869,7 +949,8 @@
         "actual": "4"
       }
     ],
-    "notDeclared": []
+    "notDeclared": [],
+    "sourceUrl": "https://git.example/my-org/iac/proxies/payments-api"
   },
   {
     "kind": "in-sync",
@@ -877,7 +958,8 @@
     "environment": "env-prod",
     "name": "pricing-api",
     "attributes": [],
-    "notDeclared": []
+    "notDeclared": [],
+    "sourceUrl": "https://git.example/my-org/iac/proxies/pricing-api"
   },
   {
     "kind": "in-sync",
@@ -885,7 +967,8 @@
     "environment": "env-prod",
     "name": "promotions-api",
     "attributes": [],
-    "notDeclared": []
+    "notDeclared": [],
+    "sourceUrl": "https://git.example/my-org/iac/proxies/promotions-api"
   },
   {
     "kind": "in-sync",
@@ -893,7 +976,8 @@
     "environment": "env-prod",
     "name": "quarterly-reports-api",
     "attributes": [],
-    "notDeclared": []
+    "notDeclared": [],
+    "sourceUrl": "https://git.example/my-org/iac/proxies/quarterly-reports-api"
   },
   {
     "kind": "in-sync",
@@ -901,7 +985,8 @@
     "environment": "env-prod",
     "name": "ratings-api",
     "attributes": [],
-    "notDeclared": []
+    "notDeclared": [],
+    "sourceUrl": "https://git.example/my-org/iac/proxies/ratings-api"
   },
   {
     "kind": "in-sync",
@@ -909,7 +994,8 @@
     "environment": "env-prod",
     "name": "recommendations-api",
     "attributes": [],
-    "notDeclared": []
+    "notDeclared": [],
+    "sourceUrl": "https://git.example/my-org/iac/proxies/recommendations-api"
   },
   {
     "kind": "in-sync",
@@ -917,7 +1003,8 @@
     "environment": "env-prod",
     "name": "retired-reports-api",
     "attributes": [],
-    "notDeclared": []
+    "notDeclared": [],
+    "sourceUrl": "https://git.example/my-org/iac/proxies/retired-reports-api"
   },
   {
     "kind": "in-sync",
@@ -925,7 +1012,8 @@
     "environment": "env-prod",
     "name": "returns-api",
     "attributes": [],
-    "notDeclared": []
+    "notDeclared": [],
+    "sourceUrl": "https://git.example/my-org/iac/proxies/returns-api"
   },
   {
     "kind": "in-sync",
@@ -933,7 +1021,8 @@
     "environment": "env-prod",
     "name": "reviews-api",
     "attributes": [],
-    "notDeclared": []
+    "notDeclared": [],
+    "sourceUrl": "https://git.example/my-org/iac/proxies/reviews-api"
   },
   {
     "kind": "in-sync",
@@ -941,7 +1030,8 @@
     "environment": "env-prod",
     "name": "search-api",
     "attributes": [],
-    "notDeclared": []
+    "notDeclared": [],
+    "sourceUrl": "https://git.example/my-org/iac/proxies/search-api"
   },
   {
     "kind": "unmanaged",
@@ -957,7 +1047,8 @@
     "environment": "env-prod",
     "name": "suppliers-api",
     "attributes": [],
-    "notDeclared": []
+    "notDeclared": [],
+    "sourceUrl": "https://git.example/my-org/iac/proxies/suppliers-api"
   },
   {
     "kind": "in-sync",
@@ -965,7 +1056,8 @@
     "environment": "env-prod",
     "name": "taxes-api",
     "attributes": [],
-    "notDeclared": []
+    "notDeclared": [],
+    "sourceUrl": "https://git.example/my-org/iac/proxies/taxes-api"
   },
   {
     "kind": "in-sync",
@@ -973,7 +1065,8 @@
     "environment": "env-prod",
     "name": "tracking-api",
     "attributes": [],
-    "notDeclared": []
+    "notDeclared": [],
+    "sourceUrl": "https://git.example/my-org/iac/proxies/tracking-api"
   },
   {
     "kind": "in-sync",
@@ -981,7 +1074,8 @@
     "environment": "env-prod",
     "name": "warehouse-api",
     "attributes": [],
-    "notDeclared": []
+    "notDeclared": [],
+    "sourceUrl": "https://git.example/my-org/iac/proxies/warehouse-api"
   },
   {
     "kind": "in-sync",
@@ -989,7 +1083,8 @@
     "environment": "env-prod",
     "name": "wishlists-api",
     "attributes": [],
-    "notDeclared": []
+    "notDeclared": [],
+    "sourceUrl": "https://git.example/my-org/iac/proxies/wishlists-api"
   },
   {
     "kind": "in-sync",

@@ -257,3 +257,41 @@ changes:
 
 **M7, shapes.** The `flowhooks` shapes and permissions are recorded in ADR 0003; the compared attribute of a hook
 point stays its attached shared flow (`sharedFlow`), read with one `GET` per hook point.
+
+## Amendment, LOT-018 (2026-11-30): choices the drift engine had to make
+
+What §5 left open, decided while building `computeDrift` (`plugins/apigee-explorer-common/src/engine/drift.ts`, PR #84).
+None changes the policy or the compared list; each is additive and can be revisited by a later amendment.
+
+- **Input.** `computeDrift(desired, observed, { now, maxDesiredAgeHours, exclusions })` takes `desired` as a tagged
+  value: `{ status: 'loaded', document }`, `{ status: 'invalid' }` or `{ status: 'absent' }`. The loader (LOT-017)
+  produces it; "drift not configured" never reaches the engine. `now` is a `Date` or an RFC 3339 string; an invalid
+  `now` or a negative `maxDesiredAgeHours` is a programming error (`RangeError`).
+- **`generatedAt`.** A document with an unreadable `generatedAt`, or dated more than five minutes after `now`, is
+  `desired-state-invalid` (report `desiredState.reason`: `unreadable-generated-at` or `generated-at-in-future`), never
+  fresh and never clamped: a distant future date means the export clock is wrong. Within the allowance
+  (`GENERATED_AT_FUTURE_SKEW_MS`, 5 minutes inclusive, a fixed constant and not a configuration key) the clock of the
+  CI runner may run ahead of the plugin's, and the age is taken as 0. A document exactly `maxDesiredAgeHours` old is
+  not stale.
+- **Incomplete inventory.** `coverage: partial` (from `apis.list`, ADR 0003 §9) is global: every declared item that is
+  not observed is `unknown` (`inventory-incomplete`), whatever its resource kind or environment. A declared
+  environment the snapshot did not observe makes only the items of that environment `unknown`; `missing` elsewhere
+  stays `missing`. Both add the report-level deviation `inventory-incomplete`.
+- **Exclusions.** An exclusion matches the resource type exactly, the environment if it names one (an
+  environment-specific exclusion never matches an organisation-scope item), and the name exactly or by `pattern`. The
+  pattern syntax is not defined by ADR 0007: until the shared name-pattern compiler is used, `*` matches any run of
+  characters, every other character is literal, the whole name must match, case-sensitively. An exclusion applies to
+  any item of its type, declared or not; the first match in configuration order gives the reason and every match counts
+  as used. Under a stale, invalid or absent document an item stays `unknown` (the exclusion still counts as used).
+- **Flow hooks.** A hook declared without `sharedFlow` is in sync whether or not something is attached, with
+  `sharedFlow` under `notDeclared` (the four points always exist, so nothing is missing). A hook declared with a shared
+  flow and nothing attached is `missing`.
+- **Key value maps.** The identity of a proxy-scope map is `<proxy>/<map>`. Apigee lists them per proxy, so a map is
+  observed in each environment where its proxy is deployed; a map of a proxy deployed nowhere is observed once, with
+  `environment: null`, and is `unmanaged` unless declared or excluded. A declared proxy map is compared only where its
+  proxy is deployed (elsewhere the finding on the proxy speaks for it, so nothing is counted twice); for a proxy
+  deployed nowhere it is matched with the map Apigee lists for it, if any.
+- **Findings and counts.** A finding carries the `sourceUrl` of the declared proxy, `hint` when a name or a value differs
+  only in case or whitespace, and `reason` (the exclusion's, or the cause of an `unknown`). Report-level deviations count
+  in the report's deviation total, not in the per-environment counts. Counts per Space are computed by LOT-019 from the
+  findings (`countDriftFindings`) and the Spaces resolver (LOT-009), since the engine does not take the Spaces.
