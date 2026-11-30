@@ -407,6 +407,11 @@ describe('parseDesiredState', () => {
       'https://#',
       'https://:443',
       'https://:443/path',
+      'https://\\#',
+      'https://[]/path',
+      'https://bad_host.example/x',
+      'https://-bad.example/x',
+      'https://example.com:999999/x',
       'https://?x=1',
       'https:///path',
       'https://@host/x',
@@ -633,6 +638,9 @@ describe('sourceUrl and the envelope, round 2', () => {
     'https://example.com/path',
     'http://example.com:8080/x?y=1#z',
     'https://scm.example.com/a/b/blob/main/p.yaml',
+    'https://192.0.2.1:8443/repo',
+    'https://[2001:db8::1]/repo',
+    'https://git-scm.example.com:65535/x',
   ])('accepts the link %s', url => {
     const doc = example('valid', 'desired-state.full.json');
     doc.environments[0].proxies[0].sourceUrl = url;
