@@ -55,10 +55,16 @@ function utf8Length(text: string): number {
     const code = text.charCodeAt(i);
     if (code < 0x80) bytes += 1;
     else if (code < 0x800) bytes += 2;
-    else if (code >= 0xd800 && code <= 0xdbff && i + 1 < text.length) {
+    else if (
+      code >= 0xd800 &&
+      code <= 0xdbff &&
+      i + 1 < text.length &&
+      text.charCodeAt(i + 1) >= 0xdc00 &&
+      text.charCodeAt(i + 1) <= 0xdfff
+    ) {
       bytes += 4; // a surrogate pair is one 4-byte character
       i += 1;
-    } else bytes += 3;
+    } else bytes += 3; // including an unpaired surrogate, which encodes as U+FFFD (3 bytes)
   }
   return bytes;
 }
@@ -112,20 +118,65 @@ function removeKeys(tree: unknown, issues: z.core.$ZodIssue[]) {
   }
 }
 
-/** Removes array items by path, the highest index of an array first so that the others keep their place. */
+/** For each array that lost items: its path (in the submitted document) and the original index of each kept item. */
+type KeptIndices = Map<string, ReadonlyArray<number>>;
+
+/**
+ * Removes array items by path, each affected array compacted once, in order (linear, not one splice per item).
+ * Returns, per array, the original index of the items that stay, to put error paths back in the submitted document.
+ */
 function removeItems(
   tree: unknown,
   paths: ReadonlyArray<ReadonlyArray<PropertyKey>>,
-) {
-  const sorted = [...paths].sort(
-    (x, y) => Number(y[y.length - 1]) - Number(x[x.length - 1]),
-  );
-  for (const path of sorted) {
-    const parent = nodeAt(tree, path.slice(0, -1));
-    const index = Number(path[path.length - 1]);
-    if (Array.isArray(parent) && Number.isInteger(index))
-      parent.splice(index, 1);
+): KeptIndices {
+  const byParent = new Map<
+    string,
+    { parent: ReadonlyArray<PropertyKey>; drop: Set<number> }
+  >();
+  for (const path of paths) {
+    const parent = path.slice(0, -1);
+    const key = toPointer(parent);
+    const entry = byParent.get(key) ?? { parent, drop: new Set<number>() };
+    entry.drop.add(Number(path[path.length - 1]));
+    byParent.set(key, entry);
   }
+  const kept: KeptIndices = new Map();
+  for (const [key, { parent, drop }] of byParent) {
+    const array = nodeAt(tree, parent);
+    if (!Array.isArray(array)) continue;
+    const keep: number[] = [];
+    for (let i = 0; i < array.length; i++) {
+      if (drop.has(i)) continue;
+      array[keep.length] = array[i];
+      keep.push(i);
+    }
+    array.length = keep.length;
+    kept.set(key, keep);
+  }
+  return kept;
+}
+
+/** Puts a path of the cleaned tree back in the coordinates of the submitted document. */
+function originalPath(
+  path: ReadonlyArray<PropertyKey>,
+  kept: KeptIndices,
+): PropertyKey[] {
+  const out: PropertyKey[] = [];
+  for (const step of path) {
+    const keep = kept.get(toPointer(out));
+    out.push(keep && typeof step === 'number' ? keep[step] ?? step : step);
+  }
+  return out;
+}
+
+/** The same for a JSON pointer (the `related` paths of a cross-field issue). */
+function originalPointer(pointer: string, kept: KeptIndices): string {
+  const steps = pointer
+    .split('/')
+    .slice(1)
+    .map(p => p.replace(/~1/g, '/').replace(/~0/g, '~'))
+    .map(p => (/^(0|[1-9][0-9]*)$/.test(p) ? Number(p) : p));
+  return toPointer(originalPath(steps, kept));
 }
 
 /**
@@ -213,13 +264,32 @@ export function readContractDocument<T>(
   // A JSON round trip, not `structuredClone` (absent from some browser-like test environments): the document is JSON.
   const tree = JSON.parse(JSON.stringify(value));
   removeKeys(tree, unknown);
-  removeItems(
+  const kept = removeItems(
     tree,
     unknownValues.map(u => u.target),
   );
   const second = schema.safeParse(tree);
-  if (!second.success)
-    return { ok: false, errors: second.error.issues.flatMap(describeIssue) };
+  if (!second.success) {
+    // Errors point into the document as submitted, not into the one cleaned of what this release does not know.
+    const errors = second.error.issues.flatMap(issue =>
+      describeIssue(issue).map(e => ({
+        ...e,
+        path: originalPointer(e.path, kept),
+        ...(e.related
+          ? { related: e.related.map(r => originalPointer(r, kept)) }
+          : {}),
+      })),
+    );
+    for (const e of errors) {
+      if (e.related) {
+        e.message = e.message.replace(
+          /also used at \S+/,
+          `also used at ${e.related[0]}`,
+        );
+      }
+    }
+    return { ok: false, errors };
+  }
   return { ok: true, data: second.data, warnings };
 }
 

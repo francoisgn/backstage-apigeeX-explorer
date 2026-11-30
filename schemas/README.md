@@ -20,8 +20,10 @@ Backward compatible by construction: the schemas start at `schemaVersion` `"1.0"
 1. Write the document, with `"schemaVersion": "1.0"`.
 2. Validate it in your CI with any JSON Schema validator that supports draft 2020-12, against the schema file (for
    example `check-jsonschema --schemafile schemas/spaces.schema.json spaces.json`, or Ajv with its 2020 build).
-3. The plugin reads it with the same rules and shows what it finds. A bad document is refused with the JSON pointer
-   of each problem; nothing is half loaded.
+3. The reader of the plugin applies the same rules, and more: `parseSpaces` and `parseDesiredState` (package
+   `backstage-plugin-apigee-explorer-common`) can be used now and refuse a bad document with the JSON pointer of each
+   problem; nothing is half loaded. Loading the files in the plugin (LOT-033, LOT-017), the Spaces resolver (LOT-009),
+   the display and the drift report (LOT-018 and later) are planned, not shipped yet.
 
 **Strict for you, tolerant for the plugin.** The schemas reject any property they do not define
 (`additionalProperties: false`), so that a typo fails in your CI. The one place for your own data is the optional
@@ -59,7 +61,8 @@ target server host, port and `tls.enabled`, key value map names), [full example]
 
 **Declare what your IaC really holds, and nothing it cannot back.** Only identity fields are required: the document
 header (`schemaVersion`, `generatedAt`, `generator`, `organization`), the environments with their `name`, and the
-identity of each resource (`name`, or `point` for a flow hook). Every other attribute and every array is optional,
+identity of each resource (`name`, or `point` for a flow hook). The root `environments` array is required (it may be empty). Every other attribute and every resource array
+(`proxies`, `sharedFlows`, `targetServers`, `flowHooks`, `keyValueMaps`) is optional,
 and **an omitted attribute is not managed**: it is not compared and is never a deviation. An omitted array means that
 none of its items' attributes are compared. Declaring a guess would turn a gap in your export into false drift.
 
@@ -145,4 +148,5 @@ undefined for drift.
   schema and the reader refuse them.
 - `examples/invalid/semantic/`: one example per rule of the table above.
 
-Every example is tested against both the Zod contract and the committed schema, and the verdicts must agree.
+Every example is tested against both the Zod contract and the committed schema. For `valid/` and `invalid/schema/` the
+verdicts must agree. The `invalid/semantic/` examples differ on purpose: the schema accepts them and the reader refuses them.

@@ -87,7 +87,8 @@ unless you exclude it explicitly in the plugin configuration (`apigeeExplorer.dr
 The contract is [`schemas/desired-state.schema.json`](schemas/desired-state.schema.json), explained field by field,
 with the Apigee API field each attribute is compared with, in [`schemas/README.md`](schemas/README.md). Only the
 identity fields are required (the header, the organization, the environment names, the `name` of each resource, the
-`point` of a flow hook).
+`point` of a flow hook). The root `environments` array is required and may be empty; the resource arrays inside an
+environment are optional.
 
 > 🚧 Planned, see [docs/LOTS.md](docs/LOTS.md): the exporter per IaC tool and the pattern to assemble one document from
 > several tools (issue #69).

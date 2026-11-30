@@ -28,8 +28,12 @@ export const ENTITY_REF_PATTERN = new RegExp(
   `^(?:[A-Za-z][A-Za-z0-9]*:)?(?:(?=[^/]{1,63}/)${NAMESPACE}/)?(?=[^/]{1,63}$)${NAME}$`,
 );
 
-/** Pattern of a link to the IaC declaration: http or https only, since the UI renders it as a link. */
-export const HTTP_URL_PATTERN = /^https?:\/\/\S+$/;
+/**
+ * Pattern of a link to the IaC declaration: http or https only, since the UI renders it as a link, with a host (at
+ * least one character before the first `/`, `?` or `#`) and no credentials (`@`) or whitespace in it. A pattern, so
+ * that the generated JSON Schema says the same.
+ */
+export const HTTP_URL_PATTERN = /^https?:\/\/[^\s/?#@]+(?:[/?#]\S*)?$/;
 
 /** The `schemaVersion` property, shared by both documents. */
 export const schemaVersionField = z
@@ -65,6 +69,8 @@ export function httpUrl(description: string) {
   return z
     .string()
     .max(2048)
-    .regex(HTTP_URL_PATTERN, { error: 'must be an http or https URL' })
+    .regex(HTTP_URL_PATTERN, {
+      error: 'must be an http or https URL with a host',
+    })
     .meta({ description });
 }

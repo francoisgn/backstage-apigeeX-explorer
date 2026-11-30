@@ -80,6 +80,8 @@ const expectedPath: Record<string, string> = {
     '/environments/0/targetServers/0/port',
   'desired-state.unknown-hook-point.json': '/environments/0/flowHooks/0/point',
   'desired-state.bad-source-url.json': '/environments/0/proxies/0/sourceUrl',
+  'desired-state.source-url-without-host.json':
+    '/environments/0/proxies/0/sourceUrl',
   'desired-state.bad-generated-at.json': '/generatedAt',
   'desired-state.unsupported-major.json': '/schemaVersion',
 };

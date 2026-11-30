@@ -1,4 +1,8 @@
-import { normalizeSnapshot, normalizeUsage, RawOrganization } from './normalize';
+import {
+  normalizeSnapshot,
+  normalizeUsage,
+  RawOrganization,
+} from './normalize';
 import type { RawStats } from './rawSchemas';
 
 const base = (deployments: unknown[]): RawOrganization =>
@@ -12,7 +16,7 @@ const base = (deployments: unknown[]): RawOrganization =>
     organizationKeyValueMaps: [],
     proxyKeyValueMaps: {},
     environments: [],
-  }) as RawOrganization;
+  } as RawOrganization);
 
 const NOW = '2026-11-30T12:00:00.000Z';
 
@@ -23,7 +27,12 @@ describe('normalizeSnapshot deployments', () => {
       NOW,
     );
     expect(snapshot.deployments).toEqual([
-      { kind: 'proxy', name: 'orders-api', environment: 'env-dev', revision: '1' },
+      {
+        kind: 'proxy',
+        name: 'orders-api',
+        environment: 'env-dev',
+        revision: '1',
+      },
     ]);
     expect('deployStartTime' in snapshot.deployments[0]).toBe(false);
   });
@@ -38,16 +47,23 @@ describe('normalizeSnapshot deployments', () => {
         deployStartTime: '1700000000000',
       };
       delete item[field];
-      expect(() => normalizeSnapshot(base([{ environment: 'x', apiProxy: 'y', revision: '1' }, item]), NOW)).toThrow(
-        `deploymentsList.deployments[1].${field}`,
-      );
+      expect(() =>
+        normalizeSnapshot(
+          base([{ environment: 'x', apiProxy: 'y', revision: '1' }, item]),
+          NOW,
+        ),
+      ).toThrow(`deploymentsList.deployments[1].${field}`);
     },
   );
 
   it('rejects a shared flow deployment without a name, naming its path', () => {
     const raw = base([]);
-    raw.sharedFlowDeploymentsList = { deployments: [{ environment: 'env-dev', revision: '1' }] };
-    expect(() => normalizeSnapshot(raw, NOW)).toThrow('sharedFlowDeploymentsList.deployments[0].apiProxy');
+    raw.sharedFlowDeploymentsList = {
+      deployments: [{ environment: 'env-dev', revision: '1' }],
+    };
+    expect(() => normalizeSnapshot(raw, NOW)).toThrow(
+      'sharedFlowDeploymentsList.deployments[0].apiProxy',
+    );
   });
 });
 
@@ -61,8 +77,20 @@ describe('normalizeUsage', () => {
             name: 'orders-api',
             individualNames: ['orders-api'],
             metrics: [
-              { name: 'sum(message_count)', values: count.map(([timestamp, value]) => ({ timestamp, value })) },
-              { name: 'sum(is_error)', values: count.map(([timestamp]) => ({ timestamp, value: '0.0' })) },
+              {
+                name: 'sum(message_count)',
+                values: count.map(([timestamp, value]) => ({
+                  timestamp,
+                  value,
+                })),
+              },
+              {
+                name: 'sum(is_error)',
+                values: count.map(([timestamp]) => ({
+                  timestamp,
+                  value: '0.0',
+                })),
+              },
             ],
           },
         ],

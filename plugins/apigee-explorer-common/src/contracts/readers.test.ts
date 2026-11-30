@@ -404,6 +404,11 @@ describe('parseDesiredState', () => {
       'ftp://example.com/x',
       'example.com/x',
       '',
+      'https://#',
+      'https://?x=1',
+      'https:///path',
+      'https://@host/x',
+      'https://exa mple.com/x',
     ]) {
       const doc = example('valid', 'desired-state.full.json');
       doc.environments[0].proxies[0].sourceUrl = url;
@@ -617,5 +622,91 @@ describe('parseDesiredState: unknown enum values of a newer minor', () => {
     expect(result.errors.map(e => e.path)).toEqual([
       '/environments/0/targetServers/0/port',
     ]);
+  });
+});
+
+describe('sourceUrl and the envelope, round 2', () => {
+  it.each([
+    'https://example.com',
+    'https://example.com/path',
+    'http://example.com:8080/x?y=1#z',
+    'https://scm.example.com/a/b/blob/main/p.yaml',
+  ])('accepts the link %s', url => {
+    const doc = example('valid', 'desired-state.full.json');
+    doc.environments[0].proxies[0].sourceUrl = url;
+    expect(parseDesiredState(doc).ok).toBe(true);
+  });
+
+  it('counts an unpaired high surrogate as 3 bytes, so it cannot slip under the bound', () => {
+    // "\uD800" followed by "\u0800": the second unit is not a low surrogate, each unit is 3 bytes in UTF-8.
+    const text = `{"schemaVersion":"1.0","spaces":[],"extensions":{"x":"${'\uD800\u0800'.repeat(
+      10,
+    )}"}}`;
+    const bytes = new TextEncoder().encode(text).length;
+    const result = parseSpaces(text, { maxBytes: bytes - 1 });
+    expect(result.ok).toBe(false);
+    expect(parseSpaces(text, { maxBytes: bytes }).ok).toBe(true);
+  });
+
+  it('counts a real surrogate pair as 4 bytes', () => {
+    const text = `{"schemaVersion":"1.0","spaces":[],"extensions":{"x":"😀"}}`;
+    const bytes = new TextEncoder().encode(text).length;
+    expect(parseSpaces(text, { maxBytes: bytes }).ok).toBe(true);
+    expect(parseSpaces(text, { maxBytes: bytes - 1 }).ok).toBe(false);
+  });
+
+  it('sets aside many unknown values of one array in order, keeping the rest', () => {
+    const doc = example('valid', 'desired-state.full.json');
+    doc.schemaVersion = '1.1';
+    const n = 20000;
+    doc.coverage.resourceTypes = [
+      ...Array(n).fill('x'),
+      ...Array(n).fill('proxy'),
+    ];
+    doc.coverage.resourceTypes[n + 1] = 'flowHook';
+    const result = parseDesiredState(doc);
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    const kept = result.data.coverage!.resourceTypes!;
+    expect(kept).toHaveLength(n);
+    expect(kept[0]).toBe('proxy');
+    expect(kept[1]).toBe('flowHook');
+    expect(result.warnings).toHaveLength(n);
+  });
+
+  it('reports a second-pass error at the index of the submitted document', () => {
+    const doc = example('valid', 'desired-state.full.json');
+    doc.schemaVersion = '1.1';
+    doc.environments[0].flowHooks = [
+      { point: 'FutureHook', sharedFlow: 'flow-a' },
+      { point: 'PreProxyFlowHook', sharedFlow: 42 },
+    ];
+    const result = parseDesiredState(doc);
+    expect(result.ok).toBe(false);
+    if (result.ok) return;
+    expect(result.errors.map(e => e.path)).toEqual([
+      '/environments/0/flowHooks/1/sharedFlow',
+    ]);
+  });
+
+  it('maps the related path of a duplicate found after cleanup to the submitted document', () => {
+    const doc = example('valid', 'desired-state.minimal.json');
+    doc.schemaVersion = '1.1';
+    doc.coverage = { resourceTypes: ['futureKind', 'proxy', 'x', 'proxy'] };
+    doc.environments[0].flowHooks = [
+      { point: 'FutureHook' },
+      { point: 'PreProxyFlowHook' },
+      { point: 'PreProxyFlowHook' },
+    ];
+    const result = parseDesiredState(doc);
+    expect(result.ok).toBe(false);
+    if (result.ok) return;
+    expect(result.errors[0].path).toBe('/environments/0/flowHooks/2/point');
+    expect(result.errors[0].related).toEqual([
+      '/environments/0/flowHooks/1/point',
+    ]);
+    expect(result.errors[0].message).toContain(
+      '/environments/0/flowHooks/1/point',
+    );
   });
 });
