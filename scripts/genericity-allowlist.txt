@@ -32,3 +32,4 @@ url-host  CODE_OF_CONDUCT.md  www.contributor-covenant.org  # Contributor Covena
 email  .github/workflows/harness-sync.yml  41898282+github-actions[bot]@users.noreply.github.com  # the GitHub Actions bot's noreply commit identity, documented in actions/checkout's README (ID+USERNAME@users.noreply.github.com format, docs.github.com email reference)
 email  .github/workflows/backstage-bump.yml  41898282+github-actions[bot]@users.noreply.github.com  # the GitHub Actions bot's noreply commit identity, same as harness-sync.yml (ID+USERNAME@users.noreply.github.com format, docs.github.com email reference)
 url-host  scripts/trivy-coverage-check.py  trivy.dev  # Trivy official documentation, cited for the JSON report format
+url-host  docs/assets/*.html  fonts.googleapis.com  # Google Fonts stylesheet (Roboto, Roboto Mono) loaded by the image sources of the banner and social preview (#73)

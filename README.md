@@ -1,6 +1,6 @@
 # backstage-apigeeX-explorer
 
-![backstage-apigeeX-explorer: explore, audit and clean up Apigee X platforms at scale. A hand-drawn cross-environment matrix of three proxies over dev, test and prod: green cells in sync, one red cell for IaC drift, grey dashed cells for dormant endpoints](docs/assets/banner.svg)
+![Apigee X Explorer, open-source plug-in for Backstage, read-only: "What runs where, does it match the code, and is it still used?" Dark banner with a Backstage-style matrix card for space-orders: orders-api has a red rev 39 cell and 1 deviation, invoices-legacy is dormant with 0 calls](docs/assets/banner.png)
 
 [![CI](https://github.com/francoisgn/backstage-apigeeX-explorer/actions/workflows/ci.yml/badge.svg)](https://github.com/francoisgn/backstage-apigeeX-explorer/actions/workflows/ci.yml)
 ![Backstage](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Ffrancoisgn%2Fbackstage-apigeeX-explorer%2Fmaster%2Fbackstage.json&query=%24.version&label=Backstage&color=9BF0E1&logo=backstage&logoColor=black)
@@ -39,7 +39,8 @@ coding agent in your company can integrate it by following [HOW_TO_INTEGRATE.md]
 <!-- Source: docs/diagrams/architecture.json → `python3 .harness/scripts/diagrams-render.py` → .excalidraw (scene,
      editable on excalidraw.com). The .svg is Excalidraw's own export of that scene (Excalifont embedded), stamped with
      `python3 .harness/scripts/diagrams-render.py --stamp architecture`: after a change, render, export again, stamp.
-     Commit the three files together. Banner and social preview: docs/assets/*.excalidraw → Excalidraw export. -->
+     Commit the three files together. Banner and social preview: docs/assets/*.html rendered to PNG with Playwright
+     (deviceScaleFactor 1, 1280×320 and 1280×640). -->
 
 ## Repository structure
 
