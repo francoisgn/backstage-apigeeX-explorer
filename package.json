@@ -12,6 +12,7 @@
     "lint": "backstage-cli repo lint",
     "test": "backstage-cli repo test --no-watch",
     "build": "backstage-cli repo build --all",
+    "check:generated": "node scripts/generated-check.cjs",
     "clean": "backstage-cli repo clean",
     "fix": "backstage-cli repo fix",
     "new": "backstage-cli new"

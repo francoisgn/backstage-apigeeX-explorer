@@ -201,8 +201,9 @@ else
 fi
 yarn tsc || rc=1
 yarn lint || rc=1
-yarn test || rc=1
+yarn test --coverage || rc=1
 yarn build || rc=1
+yarn check:generated || rc=1
 exit "$rc"
 CMD
 

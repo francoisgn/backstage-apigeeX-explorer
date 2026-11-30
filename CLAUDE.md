@@ -35,7 +35,8 @@ vendored in `.harness/`. Status: pre-alpha, the code is built in lots (`docs/LOT
   `scripts/check-node-version.cjs`, and `enableInlineBuilds: true` in `.yarnrc.yml` shows its message in the install
   output). From the root, the same commands as the `node`
   job of `ci.yml` and the Node step of `scripts/local-check.sh`:
-  `yarn install --immutable && yarn tsc && yarn lint && yarn test && yarn build`. `yarn lint` also enforces the import
+  `yarn install --immutable && yarn tsc && yarn lint && yarn test --coverage && yarn build && yarn check:generated`
+  (`yarn check:generated` runs every root script named `check:generated:*`). `yarn lint` also enforces the import
   boundaries of ADR 0001 (per-package `.eslintrc.js` through `scripts/eslint-import-boundary.cjs`: static imports, `export … from`,
   `import()`, `require()` and `import x = require()` of a forbidden package, with a string literal or an
   expression-free template literal as specifier; a computed specifier, `require.resolve` and `module.require` are not seen); `yarn test` runs every package's tests (check the count, 0
