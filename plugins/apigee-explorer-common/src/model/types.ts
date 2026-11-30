@@ -29,7 +29,8 @@ export interface Deployment {
   name: string;
   environment: string;
   revision: string;
-  deployStartTime: string;
+  /** Absent when the API did not return it: the age of the deployment is then unknown (never assume 1970). */
+  deployStartTime?: string;
 }
 
 /** Metadata of one proxy revision; each list is absent when the API did not fill it (ADR 0003, Consequences). */

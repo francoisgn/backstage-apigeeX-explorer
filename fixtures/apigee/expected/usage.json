@@ -3,7 +3,6 @@
     "environment": "env-dev",
     "proxy": "orders-api",
     "dataCoverageDays": 20,
-    "deployedDays": 20,
     "windows": {
       "7": {
         "requests": 156,
@@ -25,7 +24,6 @@
     "environment": "env-dev",
     "proxy": "payments-api",
     "dataCoverageDays": 20,
-    "deployedDays": 30,
     "windows": {
       "7": {
         "requests": 51,
@@ -47,7 +45,6 @@
     "environment": "env-dev",
     "proxy": "inventory-api",
     "dataCoverageDays": 20,
-    "deployedDays": 60,
     "windows": {
       "7": {
         "requests": 58,
@@ -69,7 +66,6 @@
     "environment": "env-dev",
     "proxy": "sandbox-api",
     "dataCoverageDays": 20,
-    "deployedDays": 15,
     "windows": {
       "7": {
         "requests": 0,
@@ -84,7 +80,7 @@
         "errors": 0
       }
     },
-    "lastCallDate": null,
+    "lastCallDate": "2026-07-03",
     "status": "unknown",
     "reason": "coverage:dead"
   },
@@ -92,7 +88,6 @@
     "environment": "env-dev",
     "proxy": "internal-tools-api",
     "dataCoverageDays": 20,
-    "deployedDays": 90,
     "windows": {
       "7": {
         "requests": 0,
@@ -115,7 +110,6 @@
     "environment": "env-dev",
     "proxy": "tracking-api",
     "dataCoverageDays": 20,
-    "deployedDays": 25,
     "windows": {
       "7": {
         "requests": 142,
@@ -137,7 +131,6 @@
     "environment": "env-dev",
     "proxy": "customers-api",
     "dataCoverageDays": 20,
-    "deployedDays": 20,
     "windows": {
       "7": {
         "requests": 254,
@@ -159,7 +152,6 @@
     "environment": "env-dev",
     "proxy": "accounts-api",
     "dataCoverageDays": 20,
-    "deployedDays": 21,
     "windows": {
       "7": {
         "requests": 39,
@@ -181,7 +173,6 @@
     "environment": "env-dev",
     "proxy": "billing-api",
     "dataCoverageDays": 20,
-    "deployedDays": 22,
     "windows": {
       "7": {
         "requests": 72,
@@ -203,7 +194,6 @@
     "environment": "env-dev",
     "proxy": "invoices-api",
     "dataCoverageDays": 20,
-    "deployedDays": 23,
     "windows": {
       "7": {
         "requests": 219,
@@ -225,7 +215,6 @@
     "environment": "env-dev",
     "proxy": "refunds-api",
     "dataCoverageDays": 20,
-    "deployedDays": 24,
     "windows": {
       "7": {
         "requests": 156,
@@ -247,7 +236,6 @@
     "environment": "env-dev",
     "proxy": "returns-api",
     "dataCoverageDays": 20,
-    "deployedDays": 25,
     "windows": {
       "7": {
         "requests": 282,
@@ -269,7 +257,6 @@
     "environment": "env-dev",
     "proxy": "pricing-api",
     "dataCoverageDays": 20,
-    "deployedDays": 26,
     "windows": {
       "7": {
         "requests": 79,
@@ -291,7 +278,6 @@
     "environment": "env-dev",
     "proxy": "promotions-api",
     "dataCoverageDays": 20,
-    "deployedDays": 27,
     "windows": {
       "7": {
         "requests": 254,
@@ -313,7 +299,6 @@
     "environment": "env-dev",
     "proxy": "search-api",
     "dataCoverageDays": 20,
-    "deployedDays": 28,
     "windows": {
       "7": {
         "requests": 39,
@@ -335,7 +320,6 @@
     "environment": "env-dev",
     "proxy": "reviews-api",
     "dataCoverageDays": 20,
-    "deployedDays": 29,
     "windows": {
       "7": {
         "requests": 226,
@@ -357,7 +341,6 @@
     "environment": "env-dev",
     "proxy": "notifications-api",
     "dataCoverageDays": 20,
-    "deployedDays": 30,
     "windows": {
       "7": {
         "requests": 149,
@@ -379,7 +362,6 @@
     "environment": "env-dev",
     "proxy": "identity-api",
     "dataCoverageDays": 20,
-    "deployedDays": 31,
     "windows": {
       "7": {
         "requests": 72,
@@ -401,7 +383,6 @@
     "environment": "env-dev",
     "proxy": "catalog-api",
     "dataCoverageDays": 20,
-    "deployedDays": 32,
     "windows": {
       "7": {
         "requests": 58,
@@ -423,7 +404,6 @@
     "environment": "env-dev",
     "proxy": "carts-api",
     "dataCoverageDays": 20,
-    "deployedDays": 33,
     "windows": {
       "7": {
         "requests": 219,
@@ -445,7 +425,6 @@
     "environment": "env-dev",
     "proxy": "checkout-api",
     "dataCoverageDays": 20,
-    "deployedDays": 34,
     "windows": {
       "7": {
         "requests": 261,
@@ -467,7 +446,6 @@
     "environment": "env-dev",
     "proxy": "coupons-api",
     "dataCoverageDays": 20,
-    "deployedDays": 35,
     "windows": {
       "7": {
         "requests": 247,
@@ -489,7 +467,6 @@
     "environment": "env-dev",
     "proxy": "loyalty-api",
     "dataCoverageDays": 20,
-    "deployedDays": 36,
     "windows": {
       "7": {
         "requests": 275,
@@ -511,7 +488,6 @@
     "environment": "env-dev",
     "proxy": "warehouse-api",
     "dataCoverageDays": 20,
-    "deployedDays": 37,
     "windows": {
       "7": {
         "requests": 149,
@@ -533,7 +509,6 @@
     "environment": "env-dev",
     "proxy": "suppliers-api",
     "dataCoverageDays": 20,
-    "deployedDays": 38,
     "windows": {
       "7": {
         "requests": 226,
@@ -555,7 +530,6 @@
     "environment": "env-dev",
     "proxy": "fulfilment-api",
     "dataCoverageDays": 20,
-    "deployedDays": 39,
     "windows": {
       "7": {
         "requests": 93,
@@ -577,7 +551,6 @@
     "environment": "env-dev",
     "proxy": "addresses-api",
     "dataCoverageDays": 20,
-    "deployedDays": 40,
     "windows": {
       "7": {
         "requests": 121,
@@ -599,7 +572,6 @@
     "environment": "env-dev",
     "proxy": "taxes-api",
     "dataCoverageDays": 20,
-    "deployedDays": 41,
     "windows": {
       "7": {
         "requests": 212,
@@ -621,7 +593,6 @@
     "environment": "env-dev",
     "proxy": "currencies-api",
     "dataCoverageDays": 20,
-    "deployedDays": 42,
     "windows": {
       "7": {
         "requests": 39,
@@ -643,7 +614,6 @@
     "environment": "env-dev",
     "proxy": "ratings-api",
     "dataCoverageDays": 20,
-    "deployedDays": 43,
     "windows": {
       "7": {
         "requests": 163,
@@ -665,7 +635,6 @@
     "environment": "env-dev",
     "proxy": "wishlists-api",
     "dataCoverageDays": 20,
-    "deployedDays": 44,
     "windows": {
       "7": {
         "requests": 275,
@@ -681,13 +650,13 @@
       }
     },
     "lastCallDate": "2026-11-30",
-    "status": "active"
+    "status": "active",
+    "reason": "exception-class-undefined"
   },
   {
     "environment": "env-dev",
     "proxy": "recommendations-api",
     "dataCoverageDays": 20,
-    "deployedDays": 45,
     "windows": {
       "7": {
         "requests": 177,
@@ -709,7 +678,6 @@
     "environment": "env-test",
     "proxy": "orders-api",
     "dataCoverageDays": 0,
-    "deployedDays": 40,
     "windows": {
       "7": {
         "requests": 0,
@@ -732,7 +700,6 @@
     "environment": "env-test",
     "proxy": "payments-api",
     "dataCoverageDays": 0,
-    "deployedDays": 30,
     "windows": {
       "7": {
         "requests": 0,
@@ -755,7 +722,6 @@
     "environment": "env-test",
     "proxy": "inventory-api",
     "dataCoverageDays": 0,
-    "deployedDays": 60,
     "windows": {
       "7": {
         "requests": 0,
@@ -778,7 +744,6 @@
     "environment": "env-test",
     "proxy": "internal-tools-api",
     "dataCoverageDays": 0,
-    "deployedDays": 90,
     "windows": {
       "7": {
         "requests": 0,
@@ -801,7 +766,6 @@
     "environment": "env-test",
     "proxy": "tracking-api",
     "dataCoverageDays": 0,
-    "deployedDays": 25,
     "windows": {
       "7": {
         "requests": 0,
@@ -824,7 +788,6 @@
     "environment": "env-test",
     "proxy": "customers-api",
     "dataCoverageDays": 0,
-    "deployedDays": 30,
     "windows": {
       "7": {
         "requests": 0,
@@ -847,7 +810,6 @@
     "environment": "env-test",
     "proxy": "accounts-api",
     "dataCoverageDays": 0,
-    "deployedDays": 31,
     "windows": {
       "7": {
         "requests": 0,
@@ -870,7 +832,6 @@
     "environment": "env-test",
     "proxy": "billing-api",
     "dataCoverageDays": 0,
-    "deployedDays": 32,
     "windows": {
       "7": {
         "requests": 0,
@@ -893,7 +854,6 @@
     "environment": "env-test",
     "proxy": "invoices-api",
     "dataCoverageDays": 0,
-    "deployedDays": 33,
     "windows": {
       "7": {
         "requests": 0,
@@ -916,7 +876,6 @@
     "environment": "env-test",
     "proxy": "refunds-api",
     "dataCoverageDays": 0,
-    "deployedDays": 34,
     "windows": {
       "7": {
         "requests": 0,
@@ -939,7 +898,6 @@
     "environment": "env-test",
     "proxy": "returns-api",
     "dataCoverageDays": 0,
-    "deployedDays": 35,
     "windows": {
       "7": {
         "requests": 0,
@@ -962,7 +920,6 @@
     "environment": "env-test",
     "proxy": "pricing-api",
     "dataCoverageDays": 0,
-    "deployedDays": 36,
     "windows": {
       "7": {
         "requests": 0,
@@ -985,7 +942,6 @@
     "environment": "env-test",
     "proxy": "promotions-api",
     "dataCoverageDays": 0,
-    "deployedDays": 37,
     "windows": {
       "7": {
         "requests": 0,
@@ -1008,7 +964,6 @@
     "environment": "env-test",
     "proxy": "search-api",
     "dataCoverageDays": 0,
-    "deployedDays": 38,
     "windows": {
       "7": {
         "requests": 0,
@@ -1031,7 +986,6 @@
     "environment": "env-test",
     "proxy": "reviews-api",
     "dataCoverageDays": 0,
-    "deployedDays": 39,
     "windows": {
       "7": {
         "requests": 0,
@@ -1054,7 +1008,6 @@
     "environment": "env-test",
     "proxy": "notifications-api",
     "dataCoverageDays": 0,
-    "deployedDays": 40,
     "windows": {
       "7": {
         "requests": 0,
@@ -1077,7 +1030,6 @@
     "environment": "env-test",
     "proxy": "identity-api",
     "dataCoverageDays": 0,
-    "deployedDays": 41,
     "windows": {
       "7": {
         "requests": 0,
@@ -1100,7 +1052,6 @@
     "environment": "env-test",
     "proxy": "catalog-api",
     "dataCoverageDays": 0,
-    "deployedDays": 42,
     "windows": {
       "7": {
         "requests": 0,
@@ -1123,7 +1074,6 @@
     "environment": "env-test",
     "proxy": "carts-api",
     "dataCoverageDays": 0,
-    "deployedDays": 43,
     "windows": {
       "7": {
         "requests": 0,
@@ -1146,7 +1096,6 @@
     "environment": "env-test",
     "proxy": "checkout-api",
     "dataCoverageDays": 0,
-    "deployedDays": 44,
     "windows": {
       "7": {
         "requests": 0,
@@ -1169,7 +1118,6 @@
     "environment": "env-test",
     "proxy": "coupons-api",
     "dataCoverageDays": 0,
-    "deployedDays": 45,
     "windows": {
       "7": {
         "requests": 0,
@@ -1192,7 +1140,6 @@
     "environment": "env-test",
     "proxy": "loyalty-api",
     "dataCoverageDays": 0,
-    "deployedDays": 46,
     "windows": {
       "7": {
         "requests": 0,
@@ -1215,7 +1162,6 @@
     "environment": "env-test",
     "proxy": "warehouse-api",
     "dataCoverageDays": 0,
-    "deployedDays": 47,
     "windows": {
       "7": {
         "requests": 0,
@@ -1238,7 +1184,6 @@
     "environment": "env-test",
     "proxy": "suppliers-api",
     "dataCoverageDays": 0,
-    "deployedDays": 48,
     "windows": {
       "7": {
         "requests": 0,
@@ -1261,7 +1206,6 @@
     "environment": "env-test",
     "proxy": "fulfilment-api",
     "dataCoverageDays": 0,
-    "deployedDays": 49,
     "windows": {
       "7": {
         "requests": 0,
@@ -1284,7 +1228,6 @@
     "environment": "env-test",
     "proxy": "addresses-api",
     "dataCoverageDays": 0,
-    "deployedDays": 50,
     "windows": {
       "7": {
         "requests": 0,
@@ -1307,7 +1250,6 @@
     "environment": "env-test",
     "proxy": "taxes-api",
     "dataCoverageDays": 0,
-    "deployedDays": 51,
     "windows": {
       "7": {
         "requests": 0,
@@ -1330,7 +1272,6 @@
     "environment": "env-test",
     "proxy": "currencies-api",
     "dataCoverageDays": 0,
-    "deployedDays": 52,
     "windows": {
       "7": {
         "requests": 0,
@@ -1353,7 +1294,6 @@
     "environment": "env-test",
     "proxy": "ratings-api",
     "dataCoverageDays": 0,
-    "deployedDays": 53,
     "windows": {
       "7": {
         "requests": 0,
@@ -1376,7 +1316,6 @@
     "environment": "env-test",
     "proxy": "wishlists-api",
     "dataCoverageDays": 0,
-    "deployedDays": 54,
     "windows": {
       "7": {
         "requests": 0,
@@ -1399,7 +1338,6 @@
     "environment": "env-test",
     "proxy": "recommendations-api",
     "dataCoverageDays": 0,
-    "deployedDays": 55,
     "windows": {
       "7": {
         "requests": 0,
@@ -1422,7 +1360,6 @@
     "environment": "env-prod",
     "proxy": "orders-api",
     "dataCoverageDays": 92,
-    "deployedDays": 120,
     "windows": {
       "7": {
         "requests": 8471,
@@ -1444,7 +1381,6 @@
     "environment": "env-prod",
     "proxy": "payments-api",
     "dataCoverageDays": 92,
-    "deployedDays": 100,
     "windows": {
       "7": {
         "requests": 1504,
@@ -1466,7 +1402,6 @@
     "environment": "env-prod",
     "proxy": "shipping-api",
     "dataCoverageDays": 92,
-    "deployedDays": 200,
     "windows": {
       "7": {
         "requests": 392,
@@ -1488,7 +1423,6 @@
     "environment": "env-prod",
     "proxy": "legacy-orders-api",
     "dataCoverageDays": 92,
-    "deployedDays": 400,
     "windows": {
       "7": {
         "requests": 0,
@@ -1510,7 +1444,6 @@
     "environment": "env-prod",
     "proxy": "quarterly-reports-api",
     "dataCoverageDays": 92,
-    "deployedDays": 300,
     "windows": {
       "7": {
         "requests": 0,
@@ -1534,7 +1467,6 @@
     "environment": "env-prod",
     "proxy": "retired-reports-api",
     "dataCoverageDays": 92,
-    "deployedDays": 250,
     "windows": {
       "7": {
         "requests": 0,
@@ -1557,7 +1489,6 @@
     "environment": "env-prod",
     "proxy": "partner-sync-api",
     "dataCoverageDays": 92,
-    "deployedDays": 200,
     "windows": {
       "7": {
         "requests": 0,
@@ -1579,7 +1510,6 @@
     "environment": "env-prod",
     "proxy": "flaky-api",
     "dataCoverageDays": 92,
-    "deployedDays": 150,
     "windows": {
       "7": {
         "requests": 1421,
@@ -1601,7 +1531,6 @@
     "environment": "env-prod",
     "proxy": "new-api",
     "dataCoverageDays": 92,
-    "deployedDays": 10,
     "windows": {
       "7": {
         "requests": 0,
@@ -1623,7 +1552,6 @@
     "environment": "env-prod",
     "proxy": "tracking-api",
     "dataCoverageDays": 92,
-    "deployedDays": 80,
     "windows": {
       "7": {
         "requests": 2400,
@@ -1645,7 +1573,6 @@
     "environment": "env-prod",
     "proxy": "customers-api",
     "dataCoverageDays": 92,
-    "deployedDays": 90,
     "windows": {
       "7": {
         "requests": 1341,
@@ -1667,7 +1594,6 @@
     "environment": "env-prod",
     "proxy": "accounts-api",
     "dataCoverageDays": 92,
-    "deployedDays": 93,
     "windows": {
       "7": {
         "requests": 1386,
@@ -1689,7 +1615,6 @@
     "environment": "env-prod",
     "proxy": "billing-api",
     "dataCoverageDays": 92,
-    "deployedDays": 96,
     "windows": {
       "7": {
         "requests": 903,
@@ -1711,7 +1636,6 @@
     "environment": "env-prod",
     "proxy": "invoices-api",
     "dataCoverageDays": 92,
-    "deployedDays": 99,
     "windows": {
       "7": {
         "requests": 322,
@@ -1733,7 +1657,6 @@
     "environment": "env-prod",
     "proxy": "returns-api",
     "dataCoverageDays": 92,
-    "deployedDays": 105,
     "windows": {
       "7": {
         "requests": 2953,
@@ -1755,7 +1678,6 @@
     "environment": "env-prod",
     "proxy": "pricing-api",
     "dataCoverageDays": 92,
-    "deployedDays": 108,
     "windows": {
       "7": {
         "requests": 927,
@@ -1777,7 +1699,6 @@
     "environment": "env-prod",
     "proxy": "promotions-api",
     "dataCoverageDays": 92,
-    "deployedDays": 111,
     "windows": {
       "7": {
         "requests": 2423,
@@ -1799,7 +1720,6 @@
     "environment": "env-prod",
     "proxy": "search-api",
     "dataCoverageDays": 92,
-    "deployedDays": 114,
     "windows": {
       "7": {
         "requests": 2159,
@@ -1821,7 +1741,6 @@
     "environment": "env-prod",
     "proxy": "reviews-api",
     "dataCoverageDays": 92,
-    "deployedDays": 117,
     "windows": {
       "7": {
         "requests": 2380,
@@ -1843,7 +1762,6 @@
     "environment": "env-prod",
     "proxy": "notifications-api",
     "dataCoverageDays": 92,
-    "deployedDays": 120,
     "windows": {
       "7": {
         "requests": 895,
@@ -1865,7 +1783,6 @@
     "environment": "env-prod",
     "proxy": "identity-api",
     "dataCoverageDays": 92,
-    "deployedDays": 123,
     "windows": {
       "7": {
         "requests": 1659,
@@ -1887,7 +1804,6 @@
     "environment": "env-prod",
     "proxy": "catalog-api",
     "dataCoverageDays": 92,
-    "deployedDays": 126,
     "windows": {
       "7": {
         "requests": 692,
@@ -1909,7 +1825,6 @@
     "environment": "env-prod",
     "proxy": "checkout-api",
     "dataCoverageDays": 92,
-    "deployedDays": 132,
     "windows": {
       "7": {
         "requests": 668,
@@ -1931,7 +1846,6 @@
     "environment": "env-prod",
     "proxy": "coupons-api",
     "dataCoverageDays": 92,
-    "deployedDays": 135,
     "windows": {
       "7": {
         "requests": 2230,
@@ -1953,7 +1867,6 @@
     "environment": "env-prod",
     "proxy": "loyalty-api",
     "dataCoverageDays": 92,
-    "deployedDays": 138,
     "windows": {
       "7": {
         "requests": 2856,
@@ -1975,7 +1888,6 @@
     "environment": "env-prod",
     "proxy": "warehouse-api",
     "dataCoverageDays": 92,
-    "deployedDays": 141,
     "windows": {
       "7": {
         "requests": 543,
@@ -1997,7 +1909,6 @@
     "environment": "env-prod",
     "proxy": "suppliers-api",
     "dataCoverageDays": 92,
-    "deployedDays": 144,
     "windows": {
       "7": {
         "requests": 1251,
@@ -2019,7 +1930,6 @@
     "environment": "env-prod",
     "proxy": "fulfilment-api",
     "dataCoverageDays": 92,
-    "deployedDays": 147,
     "windows": {
       "7": {
         "requests": 742,
@@ -2041,7 +1951,6 @@
     "environment": "env-prod",
     "proxy": "addresses-api",
     "dataCoverageDays": 92,
-    "deployedDays": 150,
     "windows": {
       "7": {
         "requests": 2616,
@@ -2063,73 +1972,74 @@
     "environment": "env-prod",
     "proxy": "taxes-api",
     "dataCoverageDays": 92,
-    "deployedDays": 153,
     "windows": {
       "7": {
-        "requests": 605,
-        "errors": 7
+        "requests": 0,
+        "errors": 0
       },
       "30": {
-        "requests": 2589,
-        "errors": 29
+        "requests": 0,
+        "errors": 0
       },
       "90": {
-        "requests": 7724,
-        "errors": 136
+        "requests": 752,
+        "errors": 26
       }
     },
-    "lastCallDate": "2026-11-30",
-    "status": "active"
+    "lastCallDate": "2026-10-26",
+    "status": "exempt",
+    "silencedRule": "dormant",
+    "reason": "exception-applied"
   },
   {
     "environment": "env-prod",
     "proxy": "ratings-api",
     "dataCoverageDays": 92,
-    "deployedDays": 159,
     "windows": {
       "7": {
-        "requests": 1769,
-        "errors": 28
+        "requests": 0,
+        "errors": 0
       },
       "30": {
-        "requests": 7301,
-        "errors": 116
+        "requests": 0,
+        "errors": 0
       },
       "90": {
-        "requests": 21700,
-        "errors": 377
+        "requests": 2156,
+        "errors": 26
       }
     },
-    "lastCallDate": "2026-11-30",
-    "status": "active"
+    "lastCallDate": "2026-10-26",
+    "status": "exempt",
+    "silencedRule": "dormant",
+    "reason": "exception-applied"
   },
   {
     "environment": "env-prod",
     "proxy": "wishlists-api",
     "dataCoverageDays": 92,
-    "deployedDays": 162,
     "windows": {
       "7": {
-        "requests": 1785,
-        "errors": 28
+        "requests": 0,
+        "errors": 0
       },
       "30": {
-        "requests": 7424,
-        "errors": 116
+        "requests": 0,
+        "errors": 0
       },
       "90": {
-        "requests": 21934,
-        "errors": 379
+        "requests": 2182,
+        "errors": 26
       }
     },
-    "lastCallDate": "2026-11-30",
-    "status": "active"
+    "lastCallDate": "2026-10-26",
+    "status": "dormant",
+    "reason": "exception-class-undefined"
   },
   {
     "environment": "env-prod",
     "proxy": "recommendations-api",
     "dataCoverageDays": 92,
-    "deployedDays": 165,
     "windows": {
       "7": {
         "requests": 2887,

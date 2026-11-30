@@ -77,14 +77,17 @@ function targetServer(t: RawTargetServer): TargetServer {
   return out;
 }
 
-function deployments(raw: RawDeploymentsList, kind: Deployment['kind']): Deployment[] {
-  return (raw.deployments ?? []).map(d => ({
-    kind,
-    name: d.apiProxy ?? '',
-    environment: d.environment ?? '',
-    revision: d.revision ?? '',
-    deployStartTime: iso(d.deployStartTime ?? '0'),
-  }));
+function deployments(raw: RawDeploymentsList, kind: Deployment['kind'], listName: string): Deployment[] {
+  return (raw.deployments ?? []).map((d, i) => {
+    // A deployment is identified by these three fields: an item without one is refused, never given a default.
+    for (const field of ['apiProxy', 'revision', 'environment'] as const) {
+      if (d[field] === undefined) throw new Error(`${listName}.deployments[${i}].${field}: missing in the response`);
+    }
+    const out: Deployment = { kind, name: d.apiProxy!, environment: d.environment!, revision: d.revision! };
+    // Optional in the API definition: absent means the age of the deployment is unknown, not 1970.
+    if (d.deployStartTime !== undefined) out.deployStartTime = iso(d.deployStartTime);
+    return out;
+  });
 }
 
 /**
@@ -94,7 +97,7 @@ function deployments(raw: RawDeploymentsList, kind: Deployment['kind']): Deploym
 export function normalizeSnapshot(raw: RawOrganization, collectedAt: string): ObservedSnapshot {
   const proxies = (raw.apisList.proxies ?? []).map(listed);
   const known = new Set(proxies.map(p => p.name));
-  const proxyDeployments = deployments(raw.deploymentsList, 'proxy');
+  const proxyDeployments = deployments(raw.deploymentsList, 'proxy', 'deploymentsList');
   const unlisted = [...new Set(proxyDeployments.map(d => d.name).filter(n => !known.has(n)))].sort();
   // A proxy that no deployment names but `apis.list` omits cannot be seen; only deployments reveal a gap.
   const environments: EnvironmentResources[] = raw.environments.map(e => ({
@@ -113,7 +116,7 @@ export function normalizeSnapshot(raw: RawOrganization, collectedAt: string): Ob
     unlisted,
     proxies,
     sharedFlows: (raw.sharedFlowsList.sharedFlows ?? []).map(listed),
-    deployments: [...proxyDeployments, ...deployments(raw.sharedFlowDeploymentsList, 'sharedFlow')],
+    deployments: [...proxyDeployments, ...deployments(raw.sharedFlowDeploymentsList, 'sharedFlow', 'sharedFlowDeploymentsList')],
     revisionInfo: raw.revisions.map(r => ({
       proxy: r.name ?? '',
       revision: r.revision ?? '',

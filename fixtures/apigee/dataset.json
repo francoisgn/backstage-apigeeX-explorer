@@ -47,6 +47,12 @@
           "skipRules": [
             "dormant"
           ]
+        },
+        "longview": {
+          "windowDaysOverride": 90
+        },
+        "quiet": {
+          "skipRules": "all"
         }
       }
     },
@@ -59,6 +65,18 @@
         "proxy": "retired-reports-api",
         "lifecycleException": "batch",
         "expiresAt": "2026-11-01T12:00:00Z"
+      },
+      {
+        "proxy": "ratings-api",
+        "lifecycleException": "longview"
+      },
+      {
+        "proxy": "wishlists-api",
+        "lifecycleException": "no-such-class"
+      },
+      {
+        "proxy": "taxes-api",
+        "lifecycleException": "quiet"
       }
     ],
     "driftExclusions": [
@@ -67,14 +85,26 @@
         "environment": "env-dev",
         "name": "sandbox-api",
         "reason": "demo sandbox, not managed by IaC"
+      },
+      {
+        "resourceType": "targetServer",
+        "environment": "env-prod",
+        "name": "ghost-backend",
+        "reason": "decommissioned backend, left in the exclusions by mistake"
       }
-    ]
+    ],
+    "usageToleranceHours": 24
   },
   "lastSeen": [
     {
       "environment": "env-prod",
       "proxy": "legacy-orders-api",
       "date": "2026-02-11"
+    },
+    {
+      "environment": "env-dev",
+      "proxy": "sandbox-api",
+      "date": "2026-07-03"
     }
   ],
   "files": [
@@ -1327,6 +1357,14 @@
       ]
     },
     {
+      "id": "usage-run-stale",
+      "description": "the last usage run of env-prod is older than the tolerance: every verdict of that environment is unknown, whatever the buckets say",
+      "environment": "env-prod",
+      "lastRunAt": "2026-11-27T12:00:00Z",
+      "allItems": "unknown",
+      "reason": "usage-run-stale"
+    },
+    {
       "id": "desired-state-stale",
       "description": "the declared state is older than maxDesiredAgeHours: every item is unknown",
       "declaredOverride": {
@@ -1350,6 +1388,21 @@
       "allItems": "unknown"
     }
   ],
+  "expectedConfigWarnings": {
+    "undefinedExceptionClasses": [
+      {
+        "proxy": "wishlists-api",
+        "class": "no-such-class"
+      }
+    ],
+    "unusedExclusions": [
+      {
+        "resourceType": "targetServer",
+        "environment": "env-prod",
+        "name": "ghost-backend"
+      }
+    ]
+  },
   "cases": [
     {
       "id": "drift-in-sync",
@@ -1647,6 +1700,78 @@
       "resourceType": "proxy",
       "name": "orders-api",
       "note": "coverage 20 days, traffic seen: dead and dormant cannot match"
+    },
+    {
+      "id": "config-unused-exclusion",
+      "category": "config",
+      "value": "unused-exclusion",
+      "environment": "env-prod",
+      "resourceType": "targetServer",
+      "name": "ghost-backend",
+      "note": "an exclusion that matches nothing is reported as unused"
+    },
+    {
+      "id": "config-undefined-exception-class",
+      "category": "config",
+      "value": "undefined-exception-class",
+      "environment": "env-prod",
+      "resourceType": "proxy",
+      "name": "wishlists-api",
+      "note": "lifecycleException names a class that is not defined: a warning, exempts nothing"
+    },
+    {
+      "id": "config-usage-run-stale",
+      "category": "config",
+      "value": "usage-run-stale",
+      "environment": "env-prod",
+      "resourceType": "proxy",
+      "name": "orders-api",
+      "note": "variant usage-run-stale: the run is older than the tolerance"
+    },
+    {
+      "id": "dormancy-exempt-window-override",
+      "category": "dormancy",
+      "value": "exempt",
+      "environment": "env-prod",
+      "resourceType": "proxy",
+      "name": "ratings-api",
+      "note": "would be dormant; class longview adds a 90-day window in which it has traffic, so the rule no longer matches"
+    },
+    {
+      "id": "dormancy-exempt-skip-all",
+      "category": "dormancy",
+      "value": "exempt",
+      "environment": "env-prod",
+      "resourceType": "proxy",
+      "name": "taxes-api",
+      "note": "would be dormant; class quiet skips every rule"
+    },
+    {
+      "id": "dormancy-dormant-undefined-class",
+      "category": "dormancy",
+      "value": "dormant",
+      "environment": "env-prod",
+      "resourceType": "proxy",
+      "name": "wishlists-api",
+      "note": "class no-such-class is not defined: nothing is exempted"
+    },
+    {
+      "id": "dormancy-unknown-short-coverage-old-last-seen",
+      "category": "dormancy",
+      "value": "unknown",
+      "environment": "env-dev",
+      "resourceType": "proxy",
+      "name": "sandbox-api",
+      "note": "20 covered days, no traffic, persisted last call 150 days ago: outside the window, so no evidence, and unknown rather than dead"
+    },
+    {
+      "id": "dormancy-dormant-zero-buckets",
+      "category": "dormancy",
+      "value": "dormant",
+      "environment": "env-prod",
+      "resourceType": "proxy",
+      "name": "partner-sync-api",
+      "note": "explicit zero buckets for the last 45 days: the last call is the last day with requests above zero"
     },
     {
       "id": "inventory-undeployed",

@@ -1,7 +1,7 @@
 # Fixtures
 
 Recorded-style responses of a **synthetic, generic Apigee X organisation**, shared by the engine tests, the client tests
-(LOT-007) and the demo mode (LOT-038). Nothing here comes from a real platform: organisation `my-org`, environments
+(LOT-007) and the demo mode (LOT-012, #21). Nothing here comes from a real platform: organisation `my-org`, environments
 `env-dev`, `env-test` and `env-prod`, proxies named after a made-up shop (`orders-api`, `payments-api`, ...), hosts under
 `*.example` (RFC 2606). Placeholders only (ADR 0007, `docs/DECISIONS.md` › `repo.genericity`).
 
@@ -35,6 +35,8 @@ raw file that is not listed, or a listed file that is missing, fails the self-te
 - every request is a `GET` under `/v1/organizations/my-org`, never reads KVM entries, never names the dimensions
   `proxy_pathsuffix` or `proxy_basepath` (ADR 0004 section 2), and every `stats` request spans at most 92 days
   (ADR 0003 section 3);
+- the age of a deployment (the grace period) is derived from `deployStartTime` and `dataset.now`, never read from the
+  expected verdicts;
 - all dates are relative to `dataset.now` (nothing is after it, every usage bucket is inside the 92-day range), and the
   test gives the same result under two different wall clocks;
 - no value looks like a secret, an e-mail address or a host outside `example`, `example.com` or `example.org`;
@@ -49,19 +51,26 @@ raw file that is not listed, or a listed file that is missing, fails the self-te
 - **`now`** is `dataset.now` (`2026-11-30T12:00:00.000Z`). A window of N days is the N UTC dates ending with the date of
   `now` (the current day is partial). Never read the wall clock when using these fixtures.
 - **Usage buckets** are the `stats` response of `apiproxy` with `timeUnit=day`,
-  `select=sum(message_count),sum(is_error)` (ADR 0003 section 3), one query per environment. A day with no traffic has
-  **no bucket**, and a proxy with no traffic in the range is **absent** (see "Unverified").
+  `select=sum(message_count),sum(is_error)` (ADR 0003 section 3), one query per environment. The `Metric` description
+  of the reference shows a bucket with `"value": "0.0"`, so a zero bucket is a documented form: `partner-sync-api` and
+  `new-api` (prod) and `internal-tools-api` (dev) carry explicit zero buckets for their silent days, while other
+  proxies have no bucket for a day without traffic and a proxy without any traffic is absent (see "Unverified").
+  **The last call date is the last day with `requests` above zero**, never the newest bucket.
 - **Data coverage** is the number of consecutive days collected, ending at `now`: 92 in `env-prod`, 20 in `env-dev`
   (collection started recently), 0 in `env-test` (its Analytics run failed: verdict `unknown`, no raw file, the error
-  body of an unavailable API is not recorded).
+  body of an unavailable API is not recorded). The variant `usage-run-stale` makes the last run of `env-prod` older
+  than `illustrativeConfig.usageToleranceHours` (24, an illustrative key: ADR 0004 says only "the configured
+  tolerance"): every verdict of that environment is then `unknown`.
 - **The rules** behind the expected verdicts (`dataset.illustrativeConfig`) are the illustration of ADR 0004
   section 6: `dead` (90 days, no request, deployed at least 90 days), `dormant` (30 days), `failing` (7 days, at least
-  100 requests, error rate 0.5 or more, `env-prod` only), exception class `batch` skipping `dormant`. An adopter
+  100 requests, error rate 0.5 or more, `env-prod` only), exception classes `batch` (skips `dormant`), `longview`
+  (`windowDaysOverride: 90`) and `quiet` (`skipRules: all`). An adopter
   configures its own; no rule is built in.
 - **`expected/declared.json`** is the desired state in a neutral form that carries exactly the attributes of ADR 0004
   section 5, with the property names of ADR 0002 section 8. **It is not the `desired-state` contract**: its header
   (`generator`, `source`, `coverage`) is omitted because the ADR does not give those shapes. LOT-004 owns the contract;
-  once it is merged, a follow-up converts this file and validates it against `schemas/desired-state.schema.json`.
+  converting this file and validating it against `schemas/desired-state.schema.json` once LOT-004 is merged is
+  issue [#78](https://github.com/francoisgn/backstage-apigeeX-explorer/issues/78).
 
 ## Cast of proxies
 
@@ -75,14 +84,17 @@ environments (a few not in production), in sync with the declared state and acti
 | `inventory-api` | dev, test | `missing` in prod (declared there, deployed nowhere in prod); in the `partial-inventory` variant `apis.list` omits it and the finding is `unknown` |
 | `shipping-api` | prod | `unmanaged`: deployed, never declared |
 | `legacy-orders-api` | prod | `dead`: no bucket in 92 days, deployed 400 days, last seen persisted on 2026-02-11 (outside the window) |
-| `partner-sync-api` | prod | `dormant`: no traffic for 30 days, traffic earlier in the 90-day window |
+| `partner-sync-api` | prod | `dormant`: no traffic for 30 days, traffic earlier in the 90-day window; explicit zero buckets for the last 45 days, so the last call is 45 days before `now`, not the newest bucket |
 | `quarterly-reports-api` | prod | `exempt`: would be `dormant`, exception class `batch` skips that rule |
 | `retired-reports-api` | prod | `dormant`: the `batch` exception expired 29 days before `now` and no longer applies |
 | `flaky-api` | prod | `failing`: last 7 days over 100 requests with an error rate of 0.5 or more |
-| `new-api` | prod | `active` with no traffic: deployed 10 days, inside the grace period (`minDeployedDays`) |
+| `new-api` | prod | `active` with no traffic: deployed 10 days (derived from `deployStartTime` and `now`), inside the grace period (`minDeployedDays`); ten explicit zero buckets |
 | `undeployed-api` | nowhere | listed by `apis.list`, deployed nowhere: every matrix cell is `absent` |
-| `sandbox-api` | dev | `excluded`: matches the exclusion in `dataset.illustrativeConfig.driftExclusions`, which carries a reason |
-| `internal-tools-api` | dev, test | `unknown` in dev: 20 covered days cannot decide the 90-day rule; `unknown` in test (Analytics failed) |
+| `sandbox-api` | dev | `excluded`: matches the exclusion in `dataset.illustrativeConfig.driftExclusions`, which carries a reason; for usage, `unknown`: 20 covered days, no traffic and a persisted last call 150 days ago, which is outside the window and no evidence, so not `dead` |
+| `internal-tools-api` | dev, test | `unknown` in dev: 20 covered days (all explicit zero buckets) cannot decide the 90-day rule; `unknown` in test (Analytics failed) |
+| `ratings-api` | prod | `exempt`: would be `dormant`; class `longview` adds a 90-day window in which the proxy has traffic, so the rule no longer matches (`windowDaysOverride`) |
+| `taxes-api` | prod | `exempt`: would be `dormant`; class `quiet` skips every rule (`skipRules: all`) |
+| `wishlists-api` | prod | `dormant`: its `lifecycleException` names a class that is not defined, a configuration warning that exempts nothing |
 | `tracking-api` | dev, test, prod | declared without `revision` in dev: `in-sync` with `revision` under `notDeclared` |
 
 Other resources: shared flows `common-auth` (all environments, also attached as the `PreProxyFlowHook` of `env-prod`),
@@ -116,7 +128,7 @@ the source, named "definition" below. "ADR" is a measurement recorded in ADR 000
 | `targetservers.get` | `organizations.environments.targetservers.get` | `name`, `host`, `port`, `isEnabled`, `protocol`, `sSLInfo` with `enabled`, `clientAuthEnabled`, `keyStore`, `keyAlias`, `trustStore`, `ignoreValidationErrors`, `protocols[]`, `ciphers[]`, `commonName.value`, `commonName.wildcardMatch`, `enforce` | `organizations.environments.targetservers` (`TargetServer`, `TlsInfo`, `CommonName`, `Protocol`) |
 | `flowhooks.list` | `organizations.environments.flowhooks.list` | the four hook point names, which the page states it "always returns" | `organizations.environments.flowhooks/list`; ADR 0003, M7 |
 | `flowhooks.get` | `organizations.environments.flowhooks.get` | `flowHookPoint`, `continueOnError`, `sharedFlow` (absent when nothing is attached) | `organizations.environments.flowhooks` (`FlowHook`); ADR 0003, M7 |
-| `stats.get` | `organizations.environments.stats.get`, dimension `apiproxy` | `environments[].name`, `dimensions[].name`, `dimensions[].individualNames[]`, `dimensions[].metrics[]` with `name` and `values[]` of `{ timestamp, value }` | `organizations.environments.stats` (`Stats`, `EnvironmentStats`, `DimensionMetric`, `Metric`) and `organizations.environments.stats/get` (query parameters, `timeRange` example `04/15/2017 00:00~05/15/2017 23:59`); `Metric` value formats: definition |
+| `stats.get` | `organizations.environments.stats.get`, dimension `apiproxy` | `environments[].name`, `dimensions[].name`, `dimensions[].individualNames[]`, `dimensions[].metrics[]` with `name` and `values[]` of `{ timestamp, value }` | `organizations.environments.stats` (`Stats`, `EnvironmentStats`, `DimensionMetric`, `Metric`) and `organizations.environments.stats/get` (query parameters, `timeRange` example `04/15/2017 00:00~05/15/2017 23:59`); `Metric` value formats and the example bucket `{ "timestamp": 1548997200000, "value": "0.0" }`: the `Metric` description of the definition, also shown on the stats resource page |
 
 Metric names `sum(message_count)` and `sum(is_error)` are those of ADR 0003 section 3; the Analytics reference is
 `https://docs.cloud.google.com/apigee/docs/api-platform/analytics/analytics-reference`.
@@ -124,8 +136,8 @@ Metric names `sum(message_count)` and `sum(is_error)` are those of ADR 0003 sect
 ## Unverified
 
 What neither the reference pages, the definition nor the ADRs state. The fixtures take the most conservative reading
-below; each item is to be checked by LOT-007 against a recorded real response (names anonymised) before the client
-relies on it.
+below; checking each item against a recorded or live response is issue
+[#77](https://github.com/francoisgn/backstage-apigeeX-explorer/issues/77) (LOT-007), before the client relies on it.
 
 1. **Elements of the `ListValue` responses** (`environments.list`, `targetservers.list`, the three `keyvaluemaps.list`):
    the pages say `ListValue` or "a JSON array" and type no element. The fixtures use name strings, as ADR 0003 records
@@ -139,10 +151,10 @@ relies on it.
 4. **`proxyDeploymentType`**: the definition says a proxy revision is `EXTENSIBLE` when it uses extensible policies or
    its environment has a flow hook configured; every fixture environment has one attached, so every proxy deployment is
    `EXTENSIBLE`. The values seen live are not recorded.
-5. **Analytics buckets**: whether a day without traffic is returned as `"0.0"` or omitted, whether a proxy without any
-   traffic appears with empty buckets or not at all, and the alignment of the `timestamp` of a day bucket (the fixtures
-   use UTC midnight; the `tzo` parameter is not sent) are not documented. The fixtures omit empty days and silent
-   proxies, so a normaliser must also accept zero buckets. The response `metaData` is omitted.
+5. **Analytics buckets**: a zero bucket (`"value": "0.0"`) is documented by the `Metric` example, and the fixtures use
+   it for some silent days. Not documented: whether every day without traffic is returned or only some, whether a proxy
+   without any traffic appears at all (the fixtures omit it, as for `legacy-orders-api`), and the alignment of the
+   `timestamp` of a day bucket (UTC midnight here; the `tzo` parameter is not sent). The response `metaData` is omitted.
 6. **Error bodies**: the HTTP 400 for a range over 92 days (ADR 0003) and the failure of Analytics on a Pay-as-you-go
    organisation without the add-on have no recorded body; the pages read give none. The "Analytics unavailable" case
    is a run status in `expected/usage-series.json`, with no raw file.
@@ -151,9 +163,23 @@ relies on it.
 8. **Proxy-scope KVMs in drift**: ADR 0004 section 5 names three KVM scopes and ADR 0002 section 8 places the proxy
    scope under each environment's `proxies[]`; the fixtures compare a proxy's KVM names once per environment where the
    proxy is declared and deployed. Whether that is the intended identity is for LOT-004 and LOT-018 to confirm.
-9. **Not covered**: native Apigee Spaces (`ApiProxy.space`, `organizations.spaces.list`, ADR 0005, LOT-040), a chunked
-   backfill over more than 92 days (a single request per environment is recorded), pagination of `stats`
-   (`limit` and `offset`: one page), and Apigee hybrid.
+9. **Not covered, outside ADR 0004**: native Apigee Spaces (`ApiProxy.space`, `organizations.spaces.list`, ADR 0005,
+   LOT-040), a chunked backfill over more than 92 days (a single request per environment is recorded), pagination of
+   `stats` (`limit` and `offset`: one page), and Apigee hybrid.
+
+## Cases of ADR 0004 not covered
+
+- **A deployment without `deployStartTime`** (optional in the definition): the normaliser keeps it absent and rejects an
+  item without `apiProxy`, `revision` or `environment` (unit tests of `normalize.ts`), but ADR 0004 does not say what
+  the verdict is when the age of a deployment is unknown. The self-test treats the grace period as undecidable, so the
+  rule is undecided and the verdict `unknown`; that is a reading of the test, not a fixture case, until the ADR says
+  it.
+- **An override window the data does not cover** (`windowDaysOverride` larger than the data coverage): specified by
+  ADR 0004 (the rule does not match, never `unknown`), but it needs an environment with an exception class and a rule
+  that would match, in a covered window shorter than the override; the three environments already carry the other
+  cases, and no environment is added to keep the dataset at the size the issue asks for.
+- **`desired-state-absent` and `desired-state-invalid`** exist as variants with no raw file or a minimal
+  `expected/declared.invalid.json`; the exact rejection belongs to the contract (LOT-004, issue #78).
 
 No fixture contains a field outside the reference or the definition, and none was added without a source; the schemas
 reject one.

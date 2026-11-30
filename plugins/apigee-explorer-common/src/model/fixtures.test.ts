@@ -183,6 +183,12 @@ describe('fixtures/apigee', () => {
       expect(new Set(casesOf('dormancy').map((c: Json) => c.value))).toEqual(new Set(STATUSES));
     });
 
+    it('has a case for each configuration warning and the stale-run variant of ADR 0004', () => {
+      expect(new Set(casesOf('config').map((c: Json) => c.value))).toEqual(
+        new Set(['unused-exclusion', 'undefined-exception-class', 'usage-run-stale']),
+      );
+    });
+
     it('has a proxy deployed nowhere and a shared-flow deployment', () => {
       const raw = rawOrganization();
       const deployed = new Set(raw.deploymentsList.deployments?.map(d => d.apiProxy));
@@ -207,6 +213,10 @@ describe('fixtures/apigee', () => {
               (f.name === c.name || f.name.endsWith(`/${c.name}`)),
           );
           if (!hit) problems.push(`${c.id}: no ${c.value} finding for ${c.name}`);
+        }
+        if (c.category === 'config') {
+          const known = ['unused-exclusion', 'undefined-exception-class', 'usage-run-stale'];
+          if (!known.includes(c.value)) problems.push(`${c.id}: unknown configuration case ${c.value}`);
         }
         if (c.category === 'dormancy') {
           const hit = usage.find(
@@ -246,9 +256,20 @@ describe('fixtures/apigee', () => {
 
   describe('expected verdicts', () => {
     const usage: Json[] = read('expected/usage.json');
-    const series: Json[] = read('expected/usage-series.json').series;
+    const usageFile: Json = read('expected/usage-series.json');
+    const series: Json[] = usageFile.series;
+    const snapshot: ObservedSnapshot = read('expected/snapshot.json');
     const config = dataset.illustrativeConfig;
+    const classes: Record<string, Json> = config.dormancy.exceptions;
     const dayOf = (iso: string) => Math.floor((NOW - Date.parse(`${iso}T00:00:00Z`)) / DAY);
+    const who = (u: Json) => `${u.environment}/${u.proxy}`;
+    /** Age of the deployment in whole days, from the snapshot and `dataset.now`; undefined without a start time. */
+    const deployedDays = (u: Json): number | undefined => {
+      const start = snapshot.deployments.find(
+        d => d.kind === 'proxy' && d.name === u.proxy && d.environment === u.environment,
+      )?.deployStartTime;
+      return start === undefined ? undefined : Math.floor((NOW - Date.parse(start)) / DAY);
+    };
 
     it('window sums, last call date and coverage follow from the daily buckets', () => {
       for (const u of usage) {
@@ -256,61 +277,102 @@ describe('fixtures/apigee', () => {
         const coverage = u.dataCoverageDays;
         for (const w of dataset.windows) {
           const days = (s?.days ?? []).filter((d: Json) => dayOf(d.date) < w && dayOf(d.date) < coverage);
-          expect({ who: `${u.environment}/${u.proxy}/${w}`, ...u.windows[String(w)] }).toEqual({
-            who: `${u.environment}/${u.proxy}/${w}`,
+          expect({ who: `${who(u)}/${w}`, ...u.windows[String(w)] }).toEqual({
+            who: `${who(u)}/${w}`,
             requests: days.reduce((a: number, d: Json) => a + d.requests, 0),
             errors: days.reduce((a: number, d: Json) => a + d.errors, 0),
           });
         }
-        const last = s?.days.length ? s.days[0].date : dataset.lastSeen.find((l: Json) => l.environment === u.environment && l.proxy === u.proxy)?.date ?? null;
-        expect({ who: `${u.environment}/${u.proxy}`, last: u.lastCallDate }).toEqual({ who: `${u.environment}/${u.proxy}`, last });
-        const run = read('expected/usage-series.json').runs.find((r: Json) => r.environment === u.environment);
+        // the last call is the last day with traffic: a zero bucket is not a call
+        const lastBucket = (s?.days ?? []).find((d: Json) => d.requests > 0)?.date;
+        const persisted = dataset.lastSeen.find(
+          (l: Json) => l.environment === u.environment && l.proxy === u.proxy,
+        )?.date;
+        expect({ who: who(u), last: u.lastCallDate }).toEqual({ who: who(u), last: lastBucket ?? persisted ?? null });
+        const run = usageFile.runs.find((r: Json) => r.environment === u.environment);
         expect(run.dataCoverageDays).toBe(coverage);
       }
     });
 
     it('each status is the one the rules of ADR 0004 section 6 give (independent re-derivation)', () => {
-      const exceptions = config.exceptionAssignments;
-      const nowIso = dataset.now;
+      const problems: string[] = [];
       for (const u of usage) {
-        const exc = exceptions.find((e: Json) => e.proxy === u.proxy);
-        const expired = Boolean(exc?.expiresAt && exc.expiresAt < nowIso);
-        const skip: string[] = exc && !expired ? config.dormancy.exceptions[exc.lifecycleException].skipRules : [];
-        const run = read('expected/usage-series.json').runs.find((r: Json) => r.environment === u.environment);
-        const evaluate = (skipped: string[]): { status: string; rule?: string } => {
+        const exc = config.exceptionAssignments.find((e: Json) => e.proxy === u.proxy);
+        const cls = exc ? classes[exc.lifecycleException] : undefined;
+        const expired = Boolean(exc?.expiresAt && exc.expiresAt < dataset.now);
+        const applied = cls && !expired ? cls : undefined;
+        const run = usageFile.runs.find((r: Json) => r.environment === u.environment);
+        const age = deployedDays(u);
+        const total = (w: number) => u.windows[String(w)];
+        /** Does rule r match over window w (its own, or the override)? undefined: the data cannot say. */
+        const matches = (r: Json, w: number): boolean | undefined => {
+          if (u.dataCoverageDays >= w) {
+            const { requests, errors } = total(w);
+            if (r.maxRequests !== undefined) return requests <= r.maxRequests;
+            return requests > 0 && requests >= r.minRequests && errors / requests >= r.minErrorRate;
+          }
+          if (r.maxRequests === undefined) return undefined;
+          const seen = u.lastCallDate && dayOf(u.lastCallDate) < w;
+          // evidence that it cannot match: more requests than allowed, or (zero allowed) a last call in the window
+          return total(w).requests > r.maxRequests || (r.maxRequests === 0 && seen) ? false : undefined;
+        };
+        const evaluate = (skip: string[] | 'all', override?: number): { status: string; rule?: string } => {
           if (run.status === 'failed') return { status: 'unknown' };
           for (const r of config.dormancy.rules) {
-            if (skipped.includes(r.id) || (r.environments && !r.environments.includes(u.environment))) continue;
-            const { requests, errors } = u.windows[String(r.windowDays)];
-            const covered = u.dataCoverageDays >= r.windowDays;
-            if (r.maxRequests !== undefined) {
-              if (covered) {
-                if (requests <= r.maxRequests && u.deployedDays >= r.minDeployedDays) return { status: r.id };
-              } else {
-                const seenInWindow = u.lastCallDate && dayOf(u.lastCallDate) < r.windowDays;
-                if (requests > r.maxRequests || (r.maxRequests === 0 && seenInWindow)) continue;
-                return { status: 'unknown', rule: r.id };
-              }
-            } else if (!covered) {
-              return { status: 'unknown', rule: r.id };
-            } else if (requests >= r.minRequests && requests > 0 && errors / requests >= r.minErrorRate) {
-              return { status: r.id };
+            if (skip === 'all' || skip.includes(r.id) || (r.environments && !r.environments.includes(u.environment))) {
+              continue;
             }
+            const own = matches(r, r.windowDays);
+            // an override window the data does not cover makes the rule not match, never unknown
+            const extra = override === undefined ? true : u.dataCoverageDays >= override && matches(r, override) === true;
+            // a grace period that cannot be checked (no deploy start time) leaves the rule undecided, never matched
+            let grace: boolean | undefined = true;
+            if (r.minDeployedDays !== undefined) grace = age === undefined ? undefined : age >= r.minDeployedDays;
+            if (own === undefined) return { status: 'unknown', rule: r.id };
+            if (own && extra && grace === undefined) return { status: 'unknown', rule: r.id };
+            if (own && extra && grace) return { status: r.id };
           }
           return { status: 'active' };
         };
         const base = evaluate([]);
-        const withExc = evaluate(skip);
+        const withExc = applied ? evaluate(applied.skipRules ?? [], applied.windowDaysOverride) : base;
         let status = withExc.status;
-        if (skip.length && base.status !== 'active' && base.status !== 'unknown' && base.status !== withExc.status) {
+        if (applied && !['active', 'unknown'].includes(base.status) && base.status !== withExc.status) {
           status = 'exempt';
         }
-        expect({ who: `${u.environment}/${u.proxy}`, status: u.status }).toEqual({ who: `${u.environment}/${u.proxy}`, status });
-        expect({ who: `${u.environment}/${u.proxy}`, silenced: u.silencedRule }).toEqual({
-          who: `${u.environment}/${u.proxy}`,
-          silenced: status === 'exempt' ? base.status : undefined,
-        });
+        if (status !== u.status) problems.push(`${who(u)}: ${u.status}, re-derived ${status}`);
+        const silenced = status === 'exempt' ? base.status : undefined;
+        if (silenced !== u.silencedRule) problems.push(`${who(u)}: silenced ${u.silencedRule}, re-derived ${silenced}`);
       }
+      expect(problems).toEqual([]);
+    });
+
+    it('derives the deploy age from the snapshot: the grace period is not read from the expected verdicts', () => {
+      const entry = usage.find(u => u.proxy === 'new-api' && u.environment === 'env-prod');
+      expect(entry).toBeDefined();
+      expect(deployedDays(entry!)).toBe(10);
+      expect(Object.keys(entry!)).not.toContain('deployedDays');
+    });
+
+    it('proves the configuration cases: undefined exception class, unused exclusion, stale usage run', () => {
+      const warnings = dataset.expectedConfigWarnings;
+      const undefinedClasses = config.exceptionAssignments
+        .filter((e: Json) => !classes[e.lifecycleException])
+        .map((e: Json) => `${e.proxy}:${e.lifecycleException}`);
+      expect(undefinedClasses).toEqual(warnings.undefinedExceptionClasses.map((w: Json) => `${w.proxy}:${w.class}`));
+      const excluded: Json[] = read('expected/drift.json').filter((f: Json) => f.kind === 'excluded');
+      const unused = config.driftExclusions.filter(
+        (x: Json) => !excluded.some(f => f.resourceType === x.resourceType && f.name === x.name && f.environment === x.environment),
+      );
+      expect(unused.map((x: Json) => `${x.resourceType}:${x.environment}:${x.name}`)).toEqual(
+        warnings.unusedExclusions.map((x: Json) => `${x.resourceType}:${x.environment}:${x.name}`),
+      );
+      const stale = dataset.variants.find((v: Json) => v.id === 'usage-run-stale');
+      const run = usageFile.runs.find((r: Json) => r.environment === stale.environment);
+      const hours = (iso: string) => (NOW - Date.parse(iso)) / 3_600_000;
+      expect(hours(run.lastRunAt)).toBeLessThanOrEqual(config.usageToleranceHours);
+      expect(hours(stale.lastRunAt)).toBeGreaterThan(config.usageToleranceHours);
+      expect(stale.allItems).toBe('unknown');
     });
   });
 
@@ -393,9 +455,13 @@ describe('fixtures/apigee', () => {
         const compared = f.resourceType === 'targetServer' ? TS_ATTRS : ['revision', 'sharedFlow'];
         const declaredAttrs = d ? compared.filter(a => a in d) : [];
         const differing = o && d ? declaredAttrs.filter(a => JSON.stringify(o[a]) !== JSON.stringify(d[a])) : [];
-        const notDeclared = o && d && (f.resourceType === 'targetServer' || f.resourceType === 'proxy' || f.resourceType === 'sharedFlow')
-          ? (f.resourceType === 'targetServer' ? TS_ATTRS : ['revision']).filter(a => !(a in d))
-          : [];
+        const comparedOf: Record<string, string[]> = {
+          targetServer: TS_ATTRS,
+          proxy: ['revision'],
+          sharedFlow: ['revision'],
+          flowHook: ['sharedFlow'],
+        };
+        const notDeclared = o && d ? (comparedOf[f.resourceType] ?? []).filter(a => !(a in d)) : [];
         const state = `${Boolean(o)}/${Boolean(d)}`;
         const expectedState: Record<string, string> = {
           missing: 'false/true',
@@ -410,10 +476,10 @@ describe('fixtures/apigee', () => {
         if (f.kind === 'excluded' && !exclusions.some(x => x.resourceType === f.resourceType && x.name === f.name && (!x.environment || x.environment === f.environment) && x.reason === f.reason)) {
           problems.push(`${label}: no exclusion with that reason`);
         }
-        if (f.kind === 'in-sync') {
-          if (differing.length) problems.push(`${label}: in-sync but ${differing.join(',')} differ`);
-          if (JSON.stringify(f.notDeclared) !== JSON.stringify(notDeclared)) problems.push(`${label}: notDeclared is not ${notDeclared.join(',')}`);
+        if (o && d && JSON.stringify(f.notDeclared) !== JSON.stringify(notDeclared)) {
+          problems.push(`${label}: notDeclared is ${f.notDeclared}, not ${notDeclared}`);
         }
+        if (f.kind === 'in-sync' && differing.length) problems.push(`${label}: in-sync but ${differing.join(',')} differ`);
         if (f.kind === 'changed') {
           const entries = f.attributes.map((a: Json) => a.attribute);
           if (JSON.stringify(entries) !== JSON.stringify(differing)) problems.push(`${label}: entries ${entries} but ${differing} differ`);
