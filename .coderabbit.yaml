@@ -20,6 +20,9 @@ reviews:
     - "!.harness/**"
     - "!.claude/skills/**"
     - "!.claude/agents/**"
+    # Raw recorded Apigee responses (data, checked by the fixture tests of -common): keeps data PRs under the
+    # 100-file limit. fixtures/README.md, dataset.json and expected/ stay reviewed.
+    - "!fixtures/apigee/raw/**"
   # Per-path review instructions: https://docs.coderabbit.ai/reference/configuration (reviews.path_instructions)
   path_instructions:
     - path: "**"
