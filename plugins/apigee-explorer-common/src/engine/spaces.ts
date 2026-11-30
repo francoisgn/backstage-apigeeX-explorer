@@ -241,8 +241,16 @@ function claimOrder(a: SpaceClaim, b: SpaceClaim) {
     byCodeUnit(key(a.space), key(b.space)) ||
     byCodeUnit(a.space, b.space) ||
     byCodeUnit(a.source, b.source) ||
-    byCodeUnit(a.detail ?? '', b.detail ?? '')
+    detailOrder(a.detail, b.detail)
   );
+}
+
+// An absent detail sorts before an empty one: `undefined ?? ''` would make them equal and leave the order to the input.
+function detailOrder(a: string | undefined, b: string | undefined): number {
+  if (a === undefined || b === undefined) {
+    return Number(a !== undefined) - Number(b !== undefined);
+  }
+  return byCodeUnit(a, b);
 }
 
 type SpaceUnderConstruction = Omit<ResolvedSpace, 'proxies'> & {

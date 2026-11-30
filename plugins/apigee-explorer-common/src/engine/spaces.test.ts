@@ -455,6 +455,27 @@ describe('resolveSpaces: determinism', () => {
     );
   });
 
+  it('tells an absent detail from an empty one, absent first, whatever the input order', () => {
+    const claims = [
+      { space: 'a', source: 'annotation' as const, detail: '' },
+      { space: 'a', source: 'annotation' as const },
+      { space: 'b', source: 'annotation' as const },
+    ];
+    const run = (list: typeof claims) =>
+      resolveSpaceLayers(
+        ['p-api'],
+        [{ id: 'annotation', claims: new Map([['p-api', list]]) }],
+        [],
+      ).conflicts[0].claims;
+    const expected = [
+      { space: 'a', source: 'annotation' },
+      { space: 'a', source: 'annotation', detail: '' },
+      { space: 'b', source: 'annotation' },
+    ];
+    expect(run(claims)).toEqual(expected);
+    expect(run([claims[1], claims[0], claims[2]])).toEqual(expected);
+  });
+
   it('breaks ties between ids that differ only in case on the raw value, then on the source', () => {
     const claims = [
       { space: 'Zed', source: 'annotation' as const },

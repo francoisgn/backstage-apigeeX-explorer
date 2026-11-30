@@ -22,8 +22,9 @@ Backward compatible by construction: the schemas start at `schemaVersion` `"1.0"
    example `check-jsonschema --schemafile schemas/spaces.schema.json spaces.json`, or Ajv with its 2020 build).
 3. The reader of the plugin applies the same rules, and more: `parseSpaces` and `parseDesiredState` (package
    `backstage-plugin-apigee-explorer-common`) can be used now and refuse a bad document with the JSON pointer of each
-   problem; nothing is half loaded. Loading the files in the plugin (LOT-033, LOT-017), the Spaces resolver (LOT-009),
-   the display and the drift report (LOT-018 and later) are planned, not shipped yet.
+   problem; nothing is half loaded. The Spaces resolver (`resolveSpaces`) is available in the same package. Loading the
+   files in the plugin (LOT-033, LOT-017), the display and the drift report (LOT-018 and later) are planned, not
+   shipped yet.
 
 **Strict for you, tolerant for the plugin.** The schemas reject any property they do not define
 (`additionalProperties: false`), so that a typo fails in your CI. The one place for your own data is the optional
