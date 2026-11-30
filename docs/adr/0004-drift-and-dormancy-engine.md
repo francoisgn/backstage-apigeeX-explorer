@@ -42,7 +42,7 @@ into the engine" (`.harness/docs/ESSENTIALS.md`).
    Explicit proxy names win over `proxyPatterns`; a proxy matched by the patterns of two Spaces, or named in two
    Spaces, is a `conflict` (reported, non-fatal, assigned to neither); a proxy matched by nothing goes to
    `unassigned`. This is the single place where a double assignment is handled: the contract parser accepts such a
-   document (ADR 0002 §7).
+   document (ADR 0002 §7). The pattern syntax and the shape of the result are in ADR 0005 §7 (amended 2026-11-30).
 
 4. **Matrix builder** `buildMatrix(snapshot, environments) → MatrixRow[]`: one row per proxy, one cell per
    configured environment (`deployed` with revision and deploy time, or `absent`), plus per-environment resources.

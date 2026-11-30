@@ -16,3 +16,10 @@ export type { DesiredStateDocument } from './desiredState';
 export { DESIRED_STATE_COMPARED_RESOURCES, FLOW_HOOK_POINTS } from './compared';
 export type { DesiredStateResourceType } from './compared';
 export { CONTRACT_SCHEMA_FILES, generateContractSchemas } from './jsonSchema';
+export {
+  compileSpacePattern,
+  matchesSpacePattern,
+  SPACE_PATTERN_MAX_LENGTH,
+  SPACE_PATTERN_MAX_WILDCARDS,
+} from './spacePatterns';
+export type { CompiledSpacePattern, SpacePatternResult } from './spacePatterns';

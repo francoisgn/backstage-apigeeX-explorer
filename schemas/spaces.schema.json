@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://francoisgn.github.io/backstage-apigeeX-explorer/schemas/v1/spaces.schema.json",
   "title": "Apigee Explorer spaces",
-  "description": "The Spaces file of the Apigee Explorer plugin: which API proxies belong to which Space (domain or team), and who owns it. Unknown properties are rejected, so that a typo fails in your CI. Not expressible in JSON Schema, enforced by the reader and the validation CLI: Space ids are unique in the document, compared case-insensitively. A proxy named in two Spaces is not an error here: the resolver reports a conflict.",
+  "description": "The Spaces file of the Apigee Explorer plugin: which API proxies belong to which Space (domain or team), and who owns it. Unknown properties are rejected, so that a typo fails in your CI. Not expressible in JSON Schema, enforced by the reader and the validation CLI: Space ids are unique in the document, compared case-insensitively; each proxy pattern follows the syntax described on `proxyPatterns`. A proxy named in two Spaces is not an error here: the resolver reports a conflict.",
   "type": "object",
   "properties": {
     "schemaVersion": {
@@ -68,9 +68,9 @@
             "items": {
               "type": "string",
               "minLength": 1,
-              "description": "Pattern matched against proxy names. The matching syntax is fixed by the Spaces resolver, not by this contract."
+              "description": "Pattern matched against the whole proxy name, case-sensitive. `*` matches any run of characters, including none; every other character is literal, and a pattern without `*` is an exact name. Refused: an empty pattern, spaces, `? [ ] { } ( ) ! \\ | ^ $ +`, `**`, a pattern with no literal character, more than 4 wildcards or more than 128 characters."
             },
-            "description": "Patterns that add proxies to this Space. A proxy matched by the patterns of two Spaces, or named in two Spaces, is reported as a conflict by the resolver and assigned to neither."
+            "description": "Patterns that add proxies to this Space (`*` is the only wildcard, see each pattern). A proxy matched by the patterns of two Spaces, or named in two Spaces, is reported as a conflict by the resolver and assigned to neither."
           }
         },
         "required": [

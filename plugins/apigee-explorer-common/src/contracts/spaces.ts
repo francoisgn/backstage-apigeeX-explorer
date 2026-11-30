@@ -6,6 +6,7 @@ import {
   text,
 } from './fields';
 import { reportDuplicates } from './duplicates';
+import { compileSpacePattern } from './spacePatterns';
 import {
   ContractParseResult,
   ContractReadOptions,
@@ -50,12 +51,12 @@ const spaceSchema = z.strictObject({
   proxyPatterns: z
     .array(
       text(
-        'Pattern matched against proxy names. The matching syntax is fixed by the Spaces resolver, not by this contract.',
+        'Pattern matched against the whole proxy name, case-sensitive. `*` matches any run of characters, including none; every other character is literal, and a pattern without `*` is an exact name. Refused: an empty pattern, spaces, `? [ ] { } ( ) ! \\ | ^ $ +`, `**`, a pattern with no literal character, more than 4 wildcards or more than 128 characters.',
       ),
     )
     .meta({
       description:
-        'Patterns that add proxies to this Space. A proxy matched by the patterns of two Spaces, or named in two Spaces, is reported as a conflict by the resolver and assigned to neither.',
+        'Patterns that add proxies to this Space (`*` is the only wildcard, see each pattern). A proxy matched by the patterns of two Spaces, or named in two Spaces, is reported as a conflict by the resolver and assigned to neither.',
     })
     .optional(),
 });
@@ -86,11 +87,28 @@ export const spacesSchema = z
     reportDuplicates(ctx, doc.spaces, ['spaces'], 'id', 'Space id', id =>
       id.toLowerCase(),
     );
+    // Syntax of `proxyPatterns` (ADR 0005, amendment of 2026-11-30): rejected here, at its own path, so that a bad
+    // pattern fails in the adopter's CI and never reaches the resolver. Defensive on shapes, as above.
+    if (!Array.isArray(doc.spaces)) return;
+    doc.spaces.forEach((space, spaceIndex) => {
+      if (!Array.isArray(space?.proxyPatterns)) return;
+      space.proxyPatterns.forEach((pattern, patternIndex) => {
+        if (typeof pattern !== 'string' || pattern === '') return; // reported by the structural checks
+        const result = compileSpacePattern(pattern);
+        if (!result.ok) {
+          ctx.addIssue({
+            code: 'custom',
+            path: ['spaces', spaceIndex, 'proxyPatterns', patternIndex],
+            message: result.message,
+          });
+        }
+      });
+    });
   })
   .meta({
     title: 'Apigee Explorer spaces',
     description:
-      'The Spaces file of the Apigee Explorer plugin: which API proxies belong to which Space (domain or team), and who owns it. Unknown properties are rejected, so that a typo fails in your CI. Not expressible in JSON Schema, enforced by the reader and the validation CLI: Space ids are unique in the document, compared case-insensitively. A proxy named in two Spaces is not an error here: the resolver reports a conflict.',
+      'The Spaces file of the Apigee Explorer plugin: which API proxies belong to which Space (domain or team), and who owns it. Unknown properties are rejected, so that a typo fails in your CI. Not expressible in JSON Schema, enforced by the reader and the validation CLI: Space ids are unique in the document, compared case-insensitively; each proxy pattern follows the syntax described on `proxyPatterns`. A proxy named in two Spaces is not an error here: the resolver reports a conflict.',
   });
 
 /**
