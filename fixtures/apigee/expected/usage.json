@@ -1,0 +1,2060 @@
+[
+  {
+    "environment": "env-dev",
+    "proxy": "orders-api",
+    "dataCoverageDays": 20,
+    "windows": {
+      "7": {
+        "requests": 156,
+        "errors": 3
+      },
+      "30": {
+        "requests": 450,
+        "errors": 7
+      },
+      "90": {
+        "requests": 450,
+        "errors": 7
+      }
+    },
+    "lastCallDate": "2026-11-30",
+    "status": "active"
+  },
+  {
+    "environment": "env-dev",
+    "proxy": "payments-api",
+    "dataCoverageDays": 20,
+    "windows": {
+      "7": {
+        "requests": 51,
+        "errors": 3
+      },
+      "30": {
+        "requests": 150,
+        "errors": 7
+      },
+      "90": {
+        "requests": 150,
+        "errors": 7
+      }
+    },
+    "lastCallDate": "2026-11-30",
+    "status": "active"
+  },
+  {
+    "environment": "env-dev",
+    "proxy": "inventory-api",
+    "dataCoverageDays": 20,
+    "windows": {
+      "7": {
+        "requests": 58,
+        "errors": 3
+      },
+      "30": {
+        "requests": 170,
+        "errors": 7
+      },
+      "90": {
+        "requests": 170,
+        "errors": 7
+      }
+    },
+    "lastCallDate": "2026-11-30",
+    "status": "active"
+  },
+  {
+    "environment": "env-dev",
+    "proxy": "sandbox-api",
+    "dataCoverageDays": 20,
+    "windows": {
+      "7": {
+        "requests": 0,
+        "errors": 0
+      },
+      "30": {
+        "requests": 0,
+        "errors": 0
+      },
+      "90": {
+        "requests": 0,
+        "errors": 0
+      }
+    },
+    "lastCallDate": "2026-07-03",
+    "status": "unknown",
+    "reason": "coverage:dead"
+  },
+  {
+    "environment": "env-dev",
+    "proxy": "internal-tools-api",
+    "dataCoverageDays": 20,
+    "windows": {
+      "7": {
+        "requests": 0,
+        "errors": 0
+      },
+      "30": {
+        "requests": 0,
+        "errors": 0
+      },
+      "90": {
+        "requests": 0,
+        "errors": 0
+      }
+    },
+    "lastCallDate": null,
+    "status": "unknown",
+    "reason": "coverage:dead"
+  },
+  {
+    "environment": "env-dev",
+    "proxy": "tracking-api",
+    "dataCoverageDays": 20,
+    "windows": {
+      "7": {
+        "requests": 142,
+        "errors": 3
+      },
+      "30": {
+        "requests": 410,
+        "errors": 7
+      },
+      "90": {
+        "requests": 410,
+        "errors": 7
+      }
+    },
+    "lastCallDate": "2026-11-30",
+    "status": "active"
+  },
+  {
+    "environment": "env-dev",
+    "proxy": "customers-api",
+    "dataCoverageDays": 20,
+    "windows": {
+      "7": {
+        "requests": 254,
+        "errors": 3
+      },
+      "30": {
+        "requests": 730,
+        "errors": 7
+      },
+      "90": {
+        "requests": 730,
+        "errors": 7
+      }
+    },
+    "lastCallDate": "2026-11-30",
+    "status": "active"
+  },
+  {
+    "environment": "env-dev",
+    "proxy": "accounts-api",
+    "dataCoverageDays": 20,
+    "windows": {
+      "7": {
+        "requests": 39,
+        "errors": 3
+      },
+      "30": {
+        "requests": 115,
+        "errors": 7
+      },
+      "90": {
+        "requests": 115,
+        "errors": 7
+      }
+    },
+    "lastCallDate": "2026-11-30",
+    "status": "active"
+  },
+  {
+    "environment": "env-dev",
+    "proxy": "billing-api",
+    "dataCoverageDays": 20,
+    "windows": {
+      "7": {
+        "requests": 72,
+        "errors": 3
+      },
+      "30": {
+        "requests": 210,
+        "errors": 7
+      },
+      "90": {
+        "requests": 210,
+        "errors": 7
+      }
+    },
+    "lastCallDate": "2026-11-30",
+    "status": "active"
+  },
+  {
+    "environment": "env-dev",
+    "proxy": "invoices-api",
+    "dataCoverageDays": 20,
+    "windows": {
+      "7": {
+        "requests": 219,
+        "errors": 3
+      },
+      "30": {
+        "requests": 630,
+        "errors": 7
+      },
+      "90": {
+        "requests": 630,
+        "errors": 7
+      }
+    },
+    "lastCallDate": "2026-11-30",
+    "status": "active"
+  },
+  {
+    "environment": "env-dev",
+    "proxy": "refunds-api",
+    "dataCoverageDays": 20,
+    "windows": {
+      "7": {
+        "requests": 156,
+        "errors": 3
+      },
+      "30": {
+        "requests": 450,
+        "errors": 7
+      },
+      "90": {
+        "requests": 450,
+        "errors": 7
+      }
+    },
+    "lastCallDate": "2026-11-30",
+    "status": "active"
+  },
+  {
+    "environment": "env-dev",
+    "proxy": "returns-api",
+    "dataCoverageDays": 20,
+    "windows": {
+      "7": {
+        "requests": 282,
+        "errors": 3
+      },
+      "30": {
+        "requests": 810,
+        "errors": 7
+      },
+      "90": {
+        "requests": 810,
+        "errors": 7
+      }
+    },
+    "lastCallDate": "2026-11-30",
+    "status": "active"
+  },
+  {
+    "environment": "env-dev",
+    "proxy": "pricing-api",
+    "dataCoverageDays": 20,
+    "windows": {
+      "7": {
+        "requests": 79,
+        "errors": 3
+      },
+      "30": {
+        "requests": 230,
+        "errors": 7
+      },
+      "90": {
+        "requests": 230,
+        "errors": 7
+      }
+    },
+    "lastCallDate": "2026-11-30",
+    "status": "active"
+  },
+  {
+    "environment": "env-dev",
+    "proxy": "promotions-api",
+    "dataCoverageDays": 20,
+    "windows": {
+      "7": {
+        "requests": 254,
+        "errors": 3
+      },
+      "30": {
+        "requests": 730,
+        "errors": 7
+      },
+      "90": {
+        "requests": 730,
+        "errors": 7
+      }
+    },
+    "lastCallDate": "2026-11-30",
+    "status": "active"
+  },
+  {
+    "environment": "env-dev",
+    "proxy": "search-api",
+    "dataCoverageDays": 20,
+    "windows": {
+      "7": {
+        "requests": 39,
+        "errors": 3
+      },
+      "30": {
+        "requests": 115,
+        "errors": 7
+      },
+      "90": {
+        "requests": 115,
+        "errors": 7
+      }
+    },
+    "lastCallDate": "2026-11-30",
+    "status": "active"
+  },
+  {
+    "environment": "env-dev",
+    "proxy": "reviews-api",
+    "dataCoverageDays": 20,
+    "windows": {
+      "7": {
+        "requests": 226,
+        "errors": 3
+      },
+      "30": {
+        "requests": 650,
+        "errors": 7
+      },
+      "90": {
+        "requests": 650,
+        "errors": 7
+      }
+    },
+    "lastCallDate": "2026-11-30",
+    "status": "active"
+  },
+  {
+    "environment": "env-dev",
+    "proxy": "notifications-api",
+    "dataCoverageDays": 20,
+    "windows": {
+      "7": {
+        "requests": 149,
+        "errors": 3
+      },
+      "30": {
+        "requests": 430,
+        "errors": 7
+      },
+      "90": {
+        "requests": 430,
+        "errors": 7
+      }
+    },
+    "lastCallDate": "2026-11-30",
+    "status": "active"
+  },
+  {
+    "environment": "env-dev",
+    "proxy": "identity-api",
+    "dataCoverageDays": 20,
+    "windows": {
+      "7": {
+        "requests": 72,
+        "errors": 3
+      },
+      "30": {
+        "requests": 210,
+        "errors": 7
+      },
+      "90": {
+        "requests": 210,
+        "errors": 7
+      }
+    },
+    "lastCallDate": "2026-11-30",
+    "status": "active"
+  },
+  {
+    "environment": "env-dev",
+    "proxy": "catalog-api",
+    "dataCoverageDays": 20,
+    "windows": {
+      "7": {
+        "requests": 58,
+        "errors": 3
+      },
+      "30": {
+        "requests": 170,
+        "errors": 7
+      },
+      "90": {
+        "requests": 170,
+        "errors": 7
+      }
+    },
+    "lastCallDate": "2026-11-30",
+    "status": "active"
+  },
+  {
+    "environment": "env-dev",
+    "proxy": "carts-api",
+    "dataCoverageDays": 20,
+    "windows": {
+      "7": {
+        "requests": 219,
+        "errors": 3
+      },
+      "30": {
+        "requests": 630,
+        "errors": 7
+      },
+      "90": {
+        "requests": 630,
+        "errors": 7
+      }
+    },
+    "lastCallDate": "2026-11-30",
+    "status": "active"
+  },
+  {
+    "environment": "env-dev",
+    "proxy": "checkout-api",
+    "dataCoverageDays": 20,
+    "windows": {
+      "7": {
+        "requests": 261,
+        "errors": 3
+      },
+      "30": {
+        "requests": 750,
+        "errors": 7
+      },
+      "90": {
+        "requests": 750,
+        "errors": 7
+      }
+    },
+    "lastCallDate": "2026-11-30",
+    "status": "active"
+  },
+  {
+    "environment": "env-dev",
+    "proxy": "coupons-api",
+    "dataCoverageDays": 20,
+    "windows": {
+      "7": {
+        "requests": 247,
+        "errors": 3
+      },
+      "30": {
+        "requests": 710,
+        "errors": 7
+      },
+      "90": {
+        "requests": 710,
+        "errors": 7
+      }
+    },
+    "lastCallDate": "2026-11-30",
+    "status": "active"
+  },
+  {
+    "environment": "env-dev",
+    "proxy": "loyalty-api",
+    "dataCoverageDays": 20,
+    "windows": {
+      "7": {
+        "requests": 275,
+        "errors": 3
+      },
+      "30": {
+        "requests": 790,
+        "errors": 7
+      },
+      "90": {
+        "requests": 790,
+        "errors": 7
+      }
+    },
+    "lastCallDate": "2026-11-30",
+    "status": "active"
+  },
+  {
+    "environment": "env-dev",
+    "proxy": "warehouse-api",
+    "dataCoverageDays": 20,
+    "windows": {
+      "7": {
+        "requests": 149,
+        "errors": 3
+      },
+      "30": {
+        "requests": 430,
+        "errors": 7
+      },
+      "90": {
+        "requests": 430,
+        "errors": 7
+      }
+    },
+    "lastCallDate": "2026-11-30",
+    "status": "active"
+  },
+  {
+    "environment": "env-dev",
+    "proxy": "suppliers-api",
+    "dataCoverageDays": 20,
+    "windows": {
+      "7": {
+        "requests": 226,
+        "errors": 3
+      },
+      "30": {
+        "requests": 650,
+        "errors": 7
+      },
+      "90": {
+        "requests": 650,
+        "errors": 7
+      }
+    },
+    "lastCallDate": "2026-11-30",
+    "status": "active"
+  },
+  {
+    "environment": "env-dev",
+    "proxy": "fulfilment-api",
+    "dataCoverageDays": 20,
+    "windows": {
+      "7": {
+        "requests": 93,
+        "errors": 3
+      },
+      "30": {
+        "requests": 270,
+        "errors": 7
+      },
+      "90": {
+        "requests": 270,
+        "errors": 7
+      }
+    },
+    "lastCallDate": "2026-11-30",
+    "status": "active"
+  },
+  {
+    "environment": "env-dev",
+    "proxy": "addresses-api",
+    "dataCoverageDays": 20,
+    "windows": {
+      "7": {
+        "requests": 121,
+        "errors": 3
+      },
+      "30": {
+        "requests": 350,
+        "errors": 7
+      },
+      "90": {
+        "requests": 350,
+        "errors": 7
+      }
+    },
+    "lastCallDate": "2026-11-30",
+    "status": "active"
+  },
+  {
+    "environment": "env-dev",
+    "proxy": "taxes-api",
+    "dataCoverageDays": 20,
+    "windows": {
+      "7": {
+        "requests": 212,
+        "errors": 3
+      },
+      "30": {
+        "requests": 610,
+        "errors": 7
+      },
+      "90": {
+        "requests": 610,
+        "errors": 7
+      }
+    },
+    "lastCallDate": "2026-11-30",
+    "status": "active"
+  },
+  {
+    "environment": "env-dev",
+    "proxy": "currencies-api",
+    "dataCoverageDays": 20,
+    "windows": {
+      "7": {
+        "requests": 39,
+        "errors": 3
+      },
+      "30": {
+        "requests": 115,
+        "errors": 7
+      },
+      "90": {
+        "requests": 115,
+        "errors": 7
+      }
+    },
+    "lastCallDate": "2026-11-30",
+    "status": "active"
+  },
+  {
+    "environment": "env-dev",
+    "proxy": "ratings-api",
+    "dataCoverageDays": 20,
+    "windows": {
+      "7": {
+        "requests": 163,
+        "errors": 3
+      },
+      "30": {
+        "requests": 470,
+        "errors": 7
+      },
+      "90": {
+        "requests": 470,
+        "errors": 7
+      }
+    },
+    "lastCallDate": "2026-11-30",
+    "status": "active"
+  },
+  {
+    "environment": "env-dev",
+    "proxy": "wishlists-api",
+    "dataCoverageDays": 20,
+    "windows": {
+      "7": {
+        "requests": 275,
+        "errors": 3
+      },
+      "30": {
+        "requests": 790,
+        "errors": 7
+      },
+      "90": {
+        "requests": 790,
+        "errors": 7
+      }
+    },
+    "lastCallDate": "2026-11-30",
+    "status": "active",
+    "reason": "exception-class-undefined"
+  },
+  {
+    "environment": "env-dev",
+    "proxy": "recommendations-api",
+    "dataCoverageDays": 20,
+    "windows": {
+      "7": {
+        "requests": 177,
+        "errors": 3
+      },
+      "30": {
+        "requests": 510,
+        "errors": 7
+      },
+      "90": {
+        "requests": 510,
+        "errors": 7
+      }
+    },
+    "lastCallDate": "2026-11-30",
+    "status": "active"
+  },
+  {
+    "environment": "env-test",
+    "proxy": "orders-api",
+    "dataCoverageDays": 0,
+    "windows": {
+      "7": {
+        "requests": 0,
+        "errors": 0
+      },
+      "30": {
+        "requests": 0,
+        "errors": 0
+      },
+      "90": {
+        "requests": 0,
+        "errors": 0
+      }
+    },
+    "lastCallDate": null,
+    "status": "unknown",
+    "reason": "analytics-unavailable"
+  },
+  {
+    "environment": "env-test",
+    "proxy": "payments-api",
+    "dataCoverageDays": 0,
+    "windows": {
+      "7": {
+        "requests": 0,
+        "errors": 0
+      },
+      "30": {
+        "requests": 0,
+        "errors": 0
+      },
+      "90": {
+        "requests": 0,
+        "errors": 0
+      }
+    },
+    "lastCallDate": null,
+    "status": "unknown",
+    "reason": "analytics-unavailable"
+  },
+  {
+    "environment": "env-test",
+    "proxy": "inventory-api",
+    "dataCoverageDays": 0,
+    "windows": {
+      "7": {
+        "requests": 0,
+        "errors": 0
+      },
+      "30": {
+        "requests": 0,
+        "errors": 0
+      },
+      "90": {
+        "requests": 0,
+        "errors": 0
+      }
+    },
+    "lastCallDate": null,
+    "status": "unknown",
+    "reason": "analytics-unavailable"
+  },
+  {
+    "environment": "env-test",
+    "proxy": "internal-tools-api",
+    "dataCoverageDays": 0,
+    "windows": {
+      "7": {
+        "requests": 0,
+        "errors": 0
+      },
+      "30": {
+        "requests": 0,
+        "errors": 0
+      },
+      "90": {
+        "requests": 0,
+        "errors": 0
+      }
+    },
+    "lastCallDate": null,
+    "status": "unknown",
+    "reason": "analytics-unavailable"
+  },
+  {
+    "environment": "env-test",
+    "proxy": "tracking-api",
+    "dataCoverageDays": 0,
+    "windows": {
+      "7": {
+        "requests": 0,
+        "errors": 0
+      },
+      "30": {
+        "requests": 0,
+        "errors": 0
+      },
+      "90": {
+        "requests": 0,
+        "errors": 0
+      }
+    },
+    "lastCallDate": null,
+    "status": "unknown",
+    "reason": "analytics-unavailable"
+  },
+  {
+    "environment": "env-test",
+    "proxy": "customers-api",
+    "dataCoverageDays": 0,
+    "windows": {
+      "7": {
+        "requests": 0,
+        "errors": 0
+      },
+      "30": {
+        "requests": 0,
+        "errors": 0
+      },
+      "90": {
+        "requests": 0,
+        "errors": 0
+      }
+    },
+    "lastCallDate": null,
+    "status": "unknown",
+    "reason": "analytics-unavailable"
+  },
+  {
+    "environment": "env-test",
+    "proxy": "accounts-api",
+    "dataCoverageDays": 0,
+    "windows": {
+      "7": {
+        "requests": 0,
+        "errors": 0
+      },
+      "30": {
+        "requests": 0,
+        "errors": 0
+      },
+      "90": {
+        "requests": 0,
+        "errors": 0
+      }
+    },
+    "lastCallDate": null,
+    "status": "unknown",
+    "reason": "analytics-unavailable"
+  },
+  {
+    "environment": "env-test",
+    "proxy": "billing-api",
+    "dataCoverageDays": 0,
+    "windows": {
+      "7": {
+        "requests": 0,
+        "errors": 0
+      },
+      "30": {
+        "requests": 0,
+        "errors": 0
+      },
+      "90": {
+        "requests": 0,
+        "errors": 0
+      }
+    },
+    "lastCallDate": null,
+    "status": "unknown",
+    "reason": "analytics-unavailable"
+  },
+  {
+    "environment": "env-test",
+    "proxy": "invoices-api",
+    "dataCoverageDays": 0,
+    "windows": {
+      "7": {
+        "requests": 0,
+        "errors": 0
+      },
+      "30": {
+        "requests": 0,
+        "errors": 0
+      },
+      "90": {
+        "requests": 0,
+        "errors": 0
+      }
+    },
+    "lastCallDate": null,
+    "status": "unknown",
+    "reason": "analytics-unavailable"
+  },
+  {
+    "environment": "env-test",
+    "proxy": "refunds-api",
+    "dataCoverageDays": 0,
+    "windows": {
+      "7": {
+        "requests": 0,
+        "errors": 0
+      },
+      "30": {
+        "requests": 0,
+        "errors": 0
+      },
+      "90": {
+        "requests": 0,
+        "errors": 0
+      }
+    },
+    "lastCallDate": null,
+    "status": "unknown",
+    "reason": "analytics-unavailable"
+  },
+  {
+    "environment": "env-test",
+    "proxy": "returns-api",
+    "dataCoverageDays": 0,
+    "windows": {
+      "7": {
+        "requests": 0,
+        "errors": 0
+      },
+      "30": {
+        "requests": 0,
+        "errors": 0
+      },
+      "90": {
+        "requests": 0,
+        "errors": 0
+      }
+    },
+    "lastCallDate": null,
+    "status": "unknown",
+    "reason": "analytics-unavailable"
+  },
+  {
+    "environment": "env-test",
+    "proxy": "pricing-api",
+    "dataCoverageDays": 0,
+    "windows": {
+      "7": {
+        "requests": 0,
+        "errors": 0
+      },
+      "30": {
+        "requests": 0,
+        "errors": 0
+      },
+      "90": {
+        "requests": 0,
+        "errors": 0
+      }
+    },
+    "lastCallDate": null,
+    "status": "unknown",
+    "reason": "analytics-unavailable"
+  },
+  {
+    "environment": "env-test",
+    "proxy": "promotions-api",
+    "dataCoverageDays": 0,
+    "windows": {
+      "7": {
+        "requests": 0,
+        "errors": 0
+      },
+      "30": {
+        "requests": 0,
+        "errors": 0
+      },
+      "90": {
+        "requests": 0,
+        "errors": 0
+      }
+    },
+    "lastCallDate": null,
+    "status": "unknown",
+    "reason": "analytics-unavailable"
+  },
+  {
+    "environment": "env-test",
+    "proxy": "search-api",
+    "dataCoverageDays": 0,
+    "windows": {
+      "7": {
+        "requests": 0,
+        "errors": 0
+      },
+      "30": {
+        "requests": 0,
+        "errors": 0
+      },
+      "90": {
+        "requests": 0,
+        "errors": 0
+      }
+    },
+    "lastCallDate": null,
+    "status": "unknown",
+    "reason": "analytics-unavailable"
+  },
+  {
+    "environment": "env-test",
+    "proxy": "reviews-api",
+    "dataCoverageDays": 0,
+    "windows": {
+      "7": {
+        "requests": 0,
+        "errors": 0
+      },
+      "30": {
+        "requests": 0,
+        "errors": 0
+      },
+      "90": {
+        "requests": 0,
+        "errors": 0
+      }
+    },
+    "lastCallDate": null,
+    "status": "unknown",
+    "reason": "analytics-unavailable"
+  },
+  {
+    "environment": "env-test",
+    "proxy": "notifications-api",
+    "dataCoverageDays": 0,
+    "windows": {
+      "7": {
+        "requests": 0,
+        "errors": 0
+      },
+      "30": {
+        "requests": 0,
+        "errors": 0
+      },
+      "90": {
+        "requests": 0,
+        "errors": 0
+      }
+    },
+    "lastCallDate": null,
+    "status": "unknown",
+    "reason": "analytics-unavailable"
+  },
+  {
+    "environment": "env-test",
+    "proxy": "identity-api",
+    "dataCoverageDays": 0,
+    "windows": {
+      "7": {
+        "requests": 0,
+        "errors": 0
+      },
+      "30": {
+        "requests": 0,
+        "errors": 0
+      },
+      "90": {
+        "requests": 0,
+        "errors": 0
+      }
+    },
+    "lastCallDate": null,
+    "status": "unknown",
+    "reason": "analytics-unavailable"
+  },
+  {
+    "environment": "env-test",
+    "proxy": "catalog-api",
+    "dataCoverageDays": 0,
+    "windows": {
+      "7": {
+        "requests": 0,
+        "errors": 0
+      },
+      "30": {
+        "requests": 0,
+        "errors": 0
+      },
+      "90": {
+        "requests": 0,
+        "errors": 0
+      }
+    },
+    "lastCallDate": null,
+    "status": "unknown",
+    "reason": "analytics-unavailable"
+  },
+  {
+    "environment": "env-test",
+    "proxy": "carts-api",
+    "dataCoverageDays": 0,
+    "windows": {
+      "7": {
+        "requests": 0,
+        "errors": 0
+      },
+      "30": {
+        "requests": 0,
+        "errors": 0
+      },
+      "90": {
+        "requests": 0,
+        "errors": 0
+      }
+    },
+    "lastCallDate": null,
+    "status": "unknown",
+    "reason": "analytics-unavailable"
+  },
+  {
+    "environment": "env-test",
+    "proxy": "checkout-api",
+    "dataCoverageDays": 0,
+    "windows": {
+      "7": {
+        "requests": 0,
+        "errors": 0
+      },
+      "30": {
+        "requests": 0,
+        "errors": 0
+      },
+      "90": {
+        "requests": 0,
+        "errors": 0
+      }
+    },
+    "lastCallDate": null,
+    "status": "unknown",
+    "reason": "analytics-unavailable"
+  },
+  {
+    "environment": "env-test",
+    "proxy": "coupons-api",
+    "dataCoverageDays": 0,
+    "windows": {
+      "7": {
+        "requests": 0,
+        "errors": 0
+      },
+      "30": {
+        "requests": 0,
+        "errors": 0
+      },
+      "90": {
+        "requests": 0,
+        "errors": 0
+      }
+    },
+    "lastCallDate": null,
+    "status": "unknown",
+    "reason": "analytics-unavailable"
+  },
+  {
+    "environment": "env-test",
+    "proxy": "loyalty-api",
+    "dataCoverageDays": 0,
+    "windows": {
+      "7": {
+        "requests": 0,
+        "errors": 0
+      },
+      "30": {
+        "requests": 0,
+        "errors": 0
+      },
+      "90": {
+        "requests": 0,
+        "errors": 0
+      }
+    },
+    "lastCallDate": null,
+    "status": "unknown",
+    "reason": "analytics-unavailable"
+  },
+  {
+    "environment": "env-test",
+    "proxy": "warehouse-api",
+    "dataCoverageDays": 0,
+    "windows": {
+      "7": {
+        "requests": 0,
+        "errors": 0
+      },
+      "30": {
+        "requests": 0,
+        "errors": 0
+      },
+      "90": {
+        "requests": 0,
+        "errors": 0
+      }
+    },
+    "lastCallDate": null,
+    "status": "unknown",
+    "reason": "analytics-unavailable"
+  },
+  {
+    "environment": "env-test",
+    "proxy": "suppliers-api",
+    "dataCoverageDays": 0,
+    "windows": {
+      "7": {
+        "requests": 0,
+        "errors": 0
+      },
+      "30": {
+        "requests": 0,
+        "errors": 0
+      },
+      "90": {
+        "requests": 0,
+        "errors": 0
+      }
+    },
+    "lastCallDate": null,
+    "status": "unknown",
+    "reason": "analytics-unavailable"
+  },
+  {
+    "environment": "env-test",
+    "proxy": "fulfilment-api",
+    "dataCoverageDays": 0,
+    "windows": {
+      "7": {
+        "requests": 0,
+        "errors": 0
+      },
+      "30": {
+        "requests": 0,
+        "errors": 0
+      },
+      "90": {
+        "requests": 0,
+        "errors": 0
+      }
+    },
+    "lastCallDate": null,
+    "status": "unknown",
+    "reason": "analytics-unavailable"
+  },
+  {
+    "environment": "env-test",
+    "proxy": "addresses-api",
+    "dataCoverageDays": 0,
+    "windows": {
+      "7": {
+        "requests": 0,
+        "errors": 0
+      },
+      "30": {
+        "requests": 0,
+        "errors": 0
+      },
+      "90": {
+        "requests": 0,
+        "errors": 0
+      }
+    },
+    "lastCallDate": null,
+    "status": "unknown",
+    "reason": "analytics-unavailable"
+  },
+  {
+    "environment": "env-test",
+    "proxy": "taxes-api",
+    "dataCoverageDays": 0,
+    "windows": {
+      "7": {
+        "requests": 0,
+        "errors": 0
+      },
+      "30": {
+        "requests": 0,
+        "errors": 0
+      },
+      "90": {
+        "requests": 0,
+        "errors": 0
+      }
+    },
+    "lastCallDate": null,
+    "status": "unknown",
+    "reason": "analytics-unavailable"
+  },
+  {
+    "environment": "env-test",
+    "proxy": "currencies-api",
+    "dataCoverageDays": 0,
+    "windows": {
+      "7": {
+        "requests": 0,
+        "errors": 0
+      },
+      "30": {
+        "requests": 0,
+        "errors": 0
+      },
+      "90": {
+        "requests": 0,
+        "errors": 0
+      }
+    },
+    "lastCallDate": null,
+    "status": "unknown",
+    "reason": "analytics-unavailable"
+  },
+  {
+    "environment": "env-test",
+    "proxy": "ratings-api",
+    "dataCoverageDays": 0,
+    "windows": {
+      "7": {
+        "requests": 0,
+        "errors": 0
+      },
+      "30": {
+        "requests": 0,
+        "errors": 0
+      },
+      "90": {
+        "requests": 0,
+        "errors": 0
+      }
+    },
+    "lastCallDate": null,
+    "status": "unknown",
+    "reason": "analytics-unavailable"
+  },
+  {
+    "environment": "env-test",
+    "proxy": "wishlists-api",
+    "dataCoverageDays": 0,
+    "windows": {
+      "7": {
+        "requests": 0,
+        "errors": 0
+      },
+      "30": {
+        "requests": 0,
+        "errors": 0
+      },
+      "90": {
+        "requests": 0,
+        "errors": 0
+      }
+    },
+    "lastCallDate": null,
+    "status": "unknown",
+    "reason": "analytics-unavailable"
+  },
+  {
+    "environment": "env-test",
+    "proxy": "recommendations-api",
+    "dataCoverageDays": 0,
+    "windows": {
+      "7": {
+        "requests": 0,
+        "errors": 0
+      },
+      "30": {
+        "requests": 0,
+        "errors": 0
+      },
+      "90": {
+        "requests": 0,
+        "errors": 0
+      }
+    },
+    "lastCallDate": null,
+    "status": "unknown",
+    "reason": "analytics-unavailable"
+  },
+  {
+    "environment": "env-prod",
+    "proxy": "orders-api",
+    "dataCoverageDays": 92,
+    "windows": {
+      "7": {
+        "requests": 8471,
+        "errors": 140
+      },
+      "30": {
+        "requests": 35020,
+        "errors": 580
+      },
+      "90": {
+        "requests": 103909,
+        "errors": 1748
+      }
+    },
+    "lastCallDate": "2026-11-30",
+    "status": "active"
+  },
+  {
+    "environment": "env-prod",
+    "proxy": "payments-api",
+    "dataCoverageDays": 92,
+    "windows": {
+      "7": {
+        "requests": 1504,
+        "errors": 21
+      },
+      "30": {
+        "requests": 6272,
+        "errors": 87
+      },
+      "90": {
+        "requests": 18659,
+        "errors": 314
+      }
+    },
+    "lastCallDate": "2026-11-30",
+    "status": "active"
+  },
+  {
+    "environment": "env-prod",
+    "proxy": "shipping-api",
+    "dataCoverageDays": 92,
+    "windows": {
+      "7": {
+        "requests": 392,
+        "errors": 0
+      },
+      "30": {
+        "requests": 1618,
+        "errors": 16
+      },
+      "90": {
+        "requests": 4731,
+        "errors": 89
+      }
+    },
+    "lastCallDate": "2026-11-30",
+    "status": "active"
+  },
+  {
+    "environment": "env-prod",
+    "proxy": "legacy-orders-api",
+    "dataCoverageDays": 92,
+    "windows": {
+      "7": {
+        "requests": 0,
+        "errors": 0
+      },
+      "30": {
+        "requests": 0,
+        "errors": 0
+      },
+      "90": {
+        "requests": 0,
+        "errors": 0
+      }
+    },
+    "lastCallDate": "2026-02-11",
+    "status": "dead"
+  },
+  {
+    "environment": "env-prod",
+    "proxy": "quarterly-reports-api",
+    "dataCoverageDays": 92,
+    "windows": {
+      "7": {
+        "requests": 0,
+        "errors": 0
+      },
+      "30": {
+        "requests": 0,
+        "errors": 0
+      },
+      "90": {
+        "requests": 3253,
+        "errors": 31
+      }
+    },
+    "lastCallDate": "2026-10-21",
+    "status": "exempt",
+    "silencedRule": "dormant",
+    "reason": "exception-applied"
+  },
+  {
+    "environment": "env-prod",
+    "proxy": "retired-reports-api",
+    "dataCoverageDays": 92,
+    "windows": {
+      "7": {
+        "requests": 0,
+        "errors": 0
+      },
+      "30": {
+        "requests": 0,
+        "errors": 0
+      },
+      "90": {
+        "requests": 1298,
+        "errors": 26
+      }
+    },
+    "lastCallDate": "2026-10-26",
+    "status": "dormant",
+    "reason": "exception-expired"
+  },
+  {
+    "environment": "env-prod",
+    "proxy": "partner-sync-api",
+    "dataCoverageDays": 92,
+    "windows": {
+      "7": {
+        "requests": 0,
+        "errors": 0
+      },
+      "30": {
+        "requests": 0,
+        "errors": 0
+      },
+      "90": {
+        "requests": 1294,
+        "errors": 36
+      }
+    },
+    "lastCallDate": "2026-10-16",
+    "status": "dormant"
+  },
+  {
+    "environment": "env-prod",
+    "proxy": "flaky-api",
+    "dataCoverageDays": 92,
+    "windows": {
+      "7": {
+        "requests": 1421,
+        "errors": 931
+      },
+      "30": {
+        "requests": 8411,
+        "errors": 1023
+      },
+      "90": {
+        "requests": 26660,
+        "errors": 1263
+      }
+    },
+    "lastCallDate": "2026-11-30",
+    "status": "failing"
+  },
+  {
+    "environment": "env-prod",
+    "proxy": "new-api",
+    "dataCoverageDays": 92,
+    "windows": {
+      "7": {
+        "requests": 0,
+        "errors": 0
+      },
+      "30": {
+        "requests": 0,
+        "errors": 0
+      },
+      "90": {
+        "requests": 0,
+        "errors": 0
+      }
+    },
+    "lastCallDate": null,
+    "status": "active"
+  },
+  {
+    "environment": "env-prod",
+    "proxy": "tracking-api",
+    "dataCoverageDays": 92,
+    "windows": {
+      "7": {
+        "requests": 2400,
+        "errors": 35
+      },
+      "30": {
+        "requests": 9988,
+        "errors": 152
+      },
+      "90": {
+        "requests": 29666,
+        "errors": 501
+      }
+    },
+    "lastCallDate": "2026-11-30",
+    "status": "active"
+  },
+  {
+    "environment": "env-prod",
+    "proxy": "customers-api",
+    "dataCoverageDays": 92,
+    "windows": {
+      "7": {
+        "requests": 1341,
+        "errors": 18
+      },
+      "30": {
+        "requests": 6232,
+        "errors": 88
+      },
+      "90": {
+        "requests": 19098,
+        "errors": 324
+      }
+    },
+    "lastCallDate": "2026-11-29",
+    "status": "active"
+  },
+  {
+    "environment": "env-prod",
+    "proxy": "accounts-api",
+    "dataCoverageDays": 92,
+    "windows": {
+      "7": {
+        "requests": 1386,
+        "errors": 21
+      },
+      "30": {
+        "requests": 5635,
+        "errors": 87
+      },
+      "90": {
+        "requests": 16709,
+        "errors": 292
+      }
+    },
+    "lastCallDate": "2026-11-30",
+    "status": "active"
+  },
+  {
+    "environment": "env-prod",
+    "proxy": "billing-api",
+    "dataCoverageDays": 92,
+    "windows": {
+      "7": {
+        "requests": 903,
+        "errors": 13
+      },
+      "30": {
+        "requests": 3696,
+        "errors": 57
+      },
+      "90": {
+        "requests": 10921,
+        "errors": 198
+      }
+    },
+    "lastCallDate": "2026-11-30",
+    "status": "active"
+  },
+  {
+    "environment": "env-prod",
+    "proxy": "invoices-api",
+    "dataCoverageDays": 92,
+    "windows": {
+      "7": {
+        "requests": 322,
+        "errors": 0
+      },
+      "30": {
+        "requests": 1442,
+        "errors": 11
+      },
+      "90": {
+        "requests": 4276,
+        "errors": 79
+      }
+    },
+    "lastCallDate": "2026-11-30",
+    "status": "active"
+  },
+  {
+    "environment": "env-prod",
+    "proxy": "returns-api",
+    "dataCoverageDays": 92,
+    "windows": {
+      "7": {
+        "requests": 2953,
+        "errors": 45
+      },
+      "30": {
+        "requests": 12284,
+        "errors": 199
+      },
+      "90": {
+        "requests": 36882,
+        "errors": 630
+      }
+    },
+    "lastCallDate": "2026-11-30",
+    "status": "active"
+  },
+  {
+    "environment": "env-prod",
+    "proxy": "pricing-api",
+    "dataCoverageDays": 92,
+    "windows": {
+      "7": {
+        "requests": 927,
+        "errors": 14
+      },
+      "30": {
+        "requests": 3921,
+        "errors": 58
+      },
+      "90": {
+        "requests": 11672,
+        "errors": 208
+      }
+    },
+    "lastCallDate": "2026-11-30",
+    "status": "active"
+  },
+  {
+    "environment": "env-prod",
+    "proxy": "promotions-api",
+    "dataCoverageDays": 92,
+    "windows": {
+      "7": {
+        "requests": 2423,
+        "errors": 35
+      },
+      "30": {
+        "requests": 9975,
+        "errors": 151
+      },
+      "90": {
+        "requests": 29615,
+        "errors": 499
+      }
+    },
+    "lastCallDate": "2026-11-30",
+    "status": "active"
+  },
+  {
+    "environment": "env-prod",
+    "proxy": "search-api",
+    "dataCoverageDays": 92,
+    "windows": {
+      "7": {
+        "requests": 2159,
+        "errors": 30
+      },
+      "30": {
+        "requests": 9972,
+        "errors": 157
+      },
+      "90": {
+        "requests": 30659,
+        "errors": 522
+      }
+    },
+    "lastCallDate": "2026-11-30",
+    "status": "active"
+  },
+  {
+    "environment": "env-prod",
+    "proxy": "reviews-api",
+    "dataCoverageDays": 92,
+    "windows": {
+      "7": {
+        "requests": 2380,
+        "errors": 35
+      },
+      "30": {
+        "requests": 9943,
+        "errors": 150
+      },
+      "90": {
+        "requests": 29477,
+        "errors": 497
+      }
+    },
+    "lastCallDate": "2026-11-30",
+    "status": "active"
+  },
+  {
+    "environment": "env-prod",
+    "proxy": "notifications-api",
+    "dataCoverageDays": 92,
+    "windows": {
+      "7": {
+        "requests": 895,
+        "errors": 12
+      },
+      "30": {
+        "requests": 4085,
+        "errors": 56
+      },
+      "90": {
+        "requests": 12572,
+        "errors": 218
+      }
+    },
+    "lastCallDate": "2026-11-30",
+    "status": "active"
+  },
+  {
+    "environment": "env-prod",
+    "proxy": "identity-api",
+    "dataCoverageDays": 92,
+    "windows": {
+      "7": {
+        "requests": 1659,
+        "errors": 21
+      },
+      "30": {
+        "requests": 6952,
+        "errors": 107
+      },
+      "90": {
+        "requests": 20552,
+        "errors": 355
+      }
+    },
+    "lastCallDate": "2026-11-30",
+    "status": "active"
+  },
+  {
+    "environment": "env-prod",
+    "proxy": "catalog-api",
+    "dataCoverageDays": 92,
+    "windows": {
+      "7": {
+        "requests": 692,
+        "errors": 7
+      },
+      "30": {
+        "requests": 2916,
+        "errors": 32
+      },
+      "90": {
+        "requests": 8778,
+        "errors": 151
+      }
+    },
+    "lastCallDate": "2026-11-30",
+    "status": "active"
+  },
+  {
+    "environment": "env-prod",
+    "proxy": "checkout-api",
+    "dataCoverageDays": 92,
+    "windows": {
+      "7": {
+        "requests": 668,
+        "errors": 6
+      },
+      "30": {
+        "requests": 3199,
+        "errors": 44
+      },
+      "90": {
+        "requests": 9871,
+        "errors": 177
+      }
+    },
+    "lastCallDate": "2026-11-29",
+    "status": "active"
+  },
+  {
+    "environment": "env-prod",
+    "proxy": "coupons-api",
+    "dataCoverageDays": 92,
+    "windows": {
+      "7": {
+        "requests": 2230,
+        "errors": 36
+      },
+      "30": {
+        "requests": 10434,
+        "errors": 168
+      },
+      "90": {
+        "requests": 32081,
+        "errors": 550
+      }
+    },
+    "lastCallDate": "2026-11-30",
+    "status": "active"
+  },
+  {
+    "environment": "env-prod",
+    "proxy": "loyalty-api",
+    "dataCoverageDays": 92,
+    "windows": {
+      "7": {
+        "requests": 2856,
+        "errors": 42
+      },
+      "30": {
+        "requests": 11914,
+        "errors": 187
+      },
+      "90": {
+        "requests": 35321,
+        "errors": 598
+      }
+    },
+    "lastCallDate": "2026-11-30",
+    "status": "active"
+  },
+  {
+    "environment": "env-prod",
+    "proxy": "warehouse-api",
+    "dataCoverageDays": 92,
+    "windows": {
+      "7": {
+        "requests": 543,
+        "errors": 7
+      },
+      "30": {
+        "requests": 2148,
+        "errors": 29
+      },
+      "90": {
+        "requests": 6386,
+        "errors": 120
+      }
+    },
+    "lastCallDate": "2026-11-30",
+    "status": "active"
+  },
+  {
+    "environment": "env-prod",
+    "proxy": "suppliers-api",
+    "dataCoverageDays": 92,
+    "windows": {
+      "7": {
+        "requests": 1251,
+        "errors": 14
+      },
+      "30": {
+        "requests": 5160,
+        "errors": 77
+      },
+      "90": {
+        "requests": 15510,
+        "errors": 271
+      }
+    },
+    "lastCallDate": "2026-11-30",
+    "status": "active"
+  },
+  {
+    "environment": "env-prod",
+    "proxy": "fulfilment-api",
+    "dataCoverageDays": 92,
+    "windows": {
+      "7": {
+        "requests": 742,
+        "errors": 7
+      },
+      "30": {
+        "requests": 3190,
+        "errors": 42
+      },
+      "90": {
+        "requests": 9519,
+        "errors": 168
+      }
+    },
+    "lastCallDate": "2026-11-30",
+    "status": "active"
+  },
+  {
+    "environment": "env-prod",
+    "proxy": "addresses-api",
+    "dataCoverageDays": 92,
+    "windows": {
+      "7": {
+        "requests": 2616,
+        "errors": 42
+      },
+      "30": {
+        "requests": 12190,
+        "errors": 196
+      },
+      "90": {
+        "requests": 37404,
+        "errors": 638
+      }
+    },
+    "lastCallDate": "2026-11-30",
+    "status": "active"
+  },
+  {
+    "environment": "env-prod",
+    "proxy": "taxes-api",
+    "dataCoverageDays": 92,
+    "windows": {
+      "7": {
+        "requests": 0,
+        "errors": 0
+      },
+      "30": {
+        "requests": 0,
+        "errors": 0
+      },
+      "90": {
+        "requests": 752,
+        "errors": 26
+      }
+    },
+    "lastCallDate": "2026-10-26",
+    "status": "exempt",
+    "silencedRule": "dormant",
+    "reason": "exception-applied"
+  },
+  {
+    "environment": "env-prod",
+    "proxy": "ratings-api",
+    "dataCoverageDays": 92,
+    "windows": {
+      "7": {
+        "requests": 0,
+        "errors": 0
+      },
+      "30": {
+        "requests": 0,
+        "errors": 0
+      },
+      "90": {
+        "requests": 2156,
+        "errors": 26
+      }
+    },
+    "lastCallDate": "2026-10-26",
+    "status": "exempt",
+    "silencedRule": "dormant",
+    "reason": "exception-applied"
+  },
+  {
+    "environment": "env-prod",
+    "proxy": "wishlists-api",
+    "dataCoverageDays": 92,
+    "windows": {
+      "7": {
+        "requests": 0,
+        "errors": 0
+      },
+      "30": {
+        "requests": 0,
+        "errors": 0
+      },
+      "90": {
+        "requests": 2182,
+        "errors": 26
+      }
+    },
+    "lastCallDate": "2026-10-26",
+    "status": "dormant",
+    "reason": "exception-class-undefined"
+  },
+  {
+    "environment": "env-prod",
+    "proxy": "recommendations-api",
+    "dataCoverageDays": 92,
+    "windows": {
+      "7": {
+        "requests": 2887,
+        "errors": 42
+      },
+      "30": {
+        "requests": 12047,
+        "errors": 191
+      },
+      "90": {
+        "requests": 36171,
+        "errors": 615
+      }
+    },
+    "lastCallDate": "2026-11-30",
+    "status": "active"
+  }
+]

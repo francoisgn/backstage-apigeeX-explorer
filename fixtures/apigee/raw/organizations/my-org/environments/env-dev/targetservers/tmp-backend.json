@@ -1,0 +1,10 @@
+{
+  "name": "tmp-backend",
+  "host": "tmp-backend.dev.example",
+  "port": 8080,
+  "isEnabled": true,
+  "protocol": "HTTP",
+  "sSLInfo": {
+    "enabled": false
+  }
+}

@@ -1,0 +1,5 @@
+{
+  "flowHookPoint": "PostProxyFlowHook",
+  "continueOnError": false,
+  "sharedFlow": "audit-log"
+}

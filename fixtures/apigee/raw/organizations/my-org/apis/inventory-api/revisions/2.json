@@ -1,0 +1,15 @@
+{
+  "name": "inventory-api",
+  "revision": "2",
+  "displayName": "inventory-api",
+  "createdAt": "1790769600000",
+  "lastModifiedAt": "1790769600000",
+  "basepaths": [
+    "/inventory/v1"
+  ],
+  "policies": [
+    "verify-key",
+    "quota"
+  ],
+  "type": "Application"
+}

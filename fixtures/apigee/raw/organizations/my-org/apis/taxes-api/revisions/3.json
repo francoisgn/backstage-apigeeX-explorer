@@ -1,0 +1,15 @@
+{
+  "name": "taxes-api",
+  "revision": "3",
+  "displayName": "taxes-api",
+  "createdAt": "1792411200000",
+  "lastModifiedAt": "1792411200000",
+  "basepaths": [
+    "/taxes/v1"
+  ],
+  "policies": [
+    "verify-key",
+    "quota"
+  ],
+  "type": "Application"
+}

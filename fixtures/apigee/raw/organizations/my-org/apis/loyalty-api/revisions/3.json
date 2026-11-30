@@ -1,0 +1,15 @@
+{
+  "name": "loyalty-api",
+  "revision": "3",
+  "displayName": "loyalty-api",
+  "createdAt": "1792843200000",
+  "lastModifiedAt": "1792843200000",
+  "basepaths": [
+    "/loyalty/v1"
+  ],
+  "policies": [
+    "verify-key",
+    "quota"
+  ],
+  "type": "Application"
+}

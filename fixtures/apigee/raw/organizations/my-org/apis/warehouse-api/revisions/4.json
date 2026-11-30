@@ -1,0 +1,15 @@
+{
+  "name": "warehouse-api",
+  "revision": "4",
+  "displayName": "warehouse-api",
+  "createdAt": "1792756800000",
+  "lastModifiedAt": "1792756800000",
+  "basepaths": [
+    "/warehouse/v1"
+  ],
+  "policies": [
+    "verify-key",
+    "quota"
+  ],
+  "type": "Application"
+}

@@ -1,0 +1,15 @@
+{
+  "name": "internal-tools-api",
+  "revision": "3",
+  "displayName": "internal-tools-api",
+  "createdAt": "1788177600000",
+  "lastModifiedAt": "1788177600000",
+  "basepaths": [
+    "/internal-tools/v1"
+  ],
+  "policies": [
+    "verify-key",
+    "quota"
+  ],
+  "type": "Application"
+}

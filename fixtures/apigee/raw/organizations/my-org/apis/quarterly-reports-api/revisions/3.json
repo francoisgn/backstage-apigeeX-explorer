@@ -1,0 +1,15 @@
+{
+  "name": "quarterly-reports-api",
+  "revision": "3",
+  "displayName": "quarterly-reports-api",
+  "createdAt": "1770033600000",
+  "lastModifiedAt": "1770033600000",
+  "basepaths": [
+    "/quarterly-reports/v1"
+  ],
+  "policies": [
+    "verify-key",
+    "quota"
+  ],
+  "type": "Application"
+}

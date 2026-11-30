@@ -1,0 +1,15 @@
+{
+  "name": "invoices-api",
+  "revision": "5",
+  "displayName": "invoices-api",
+  "createdAt": "1793966400000",
+  "lastModifiedAt": "1793966400000",
+  "basepaths": [
+    "/invoices/v1"
+  ],
+  "policies": [
+    "verify-key",
+    "quota"
+  ],
+  "type": "Application"
+}
