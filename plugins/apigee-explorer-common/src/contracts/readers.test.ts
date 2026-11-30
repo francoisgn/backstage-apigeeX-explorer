@@ -409,6 +409,7 @@ describe('parseDesiredState', () => {
       'https://:443/path',
       'https://\\#',
       'https://[]/path',
+      'https://[2001:db8::1]/repo',
       'https://bad_host.example/x',
       'https://-bad.example/x',
       'https://example.com:999999/x',
@@ -639,7 +640,6 @@ describe('sourceUrl and the envelope, round 2', () => {
     'http://example.com:8080/x?y=1#z',
     'https://scm.example.com/a/b/blob/main/p.yaml',
     'https://192.0.2.1:8443/repo',
-    'https://[2001:db8::1]/repo',
     'https://git-scm.example.com:65535/x',
   ])('accepts the link %s', url => {
     const doc = example('valid', 'desired-state.full.json');

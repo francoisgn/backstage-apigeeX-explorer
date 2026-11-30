@@ -31,15 +31,15 @@ export const ENTITY_REF_PATTERN = new RegExp(
 /**
  * Pattern of a link to the IaC declaration: http or https only, since the UI renders it as a link. The host is spelled
  * out instead of "anything up to the first `/`": a DNS name (labels of letters, digits and inner hyphens, RFC 1123
- * §2.1), which also covers an IPv4 address, or an IPv6 address in brackets; then an optional port from 0 to 65535;
- * then an optional path, query or fragment without whitespace. No credentials (`@`), no empty or port-only host. An
- * internationalised host is written in its ASCII (punycode) form. A pattern, so that the generated JSON Schema says
+ * §2.1), which also covers an IPv4 address; then an optional port from 0 to 65535; then an optional path, query or
+ * fragment without whitespace. No credentials (`@`), no empty or port-only host. IPv6 literals are not accepted: the
+ * link points to a source-control host, and a regular expression cannot validate IPv6 syntax without approximating
+ * it. An internationalised host is written in its ASCII (punycode) form. A pattern, so that the generated JSON Schema says
  * the same.
  */
 export const HTTP_URL_PATTERN = new RegExp(
   '^https?://' +
-    '(?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?(?:\\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)*' +
-    '|\\[[0-9A-Fa-f.]*:[0-9A-Fa-f:.]*\\])' +
+    '[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?(?:\\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)*' +
     '(?::(?:[0-9]{1,4}|[1-5][0-9]{4}|6[0-4][0-9]{3}|65[0-4][0-9]{2}|655[0-2][0-9]|6553[0-5]))?' +
     '(?:[/?#]\\S*)?$',
 );
