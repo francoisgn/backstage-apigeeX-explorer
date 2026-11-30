@@ -1,0 +1,340 @@
+import {
+  normalizeSnapshot,
+  ObservedSnapshot,
+  RawApiProxyRevision,
+  RawDeploymentsList,
+  RawFlowHook,
+  RawOrganization,
+  RawTargetServer,
+} from 'backstage-plugin-apigee-explorer-common';
+import { ApigeeNotFoundError, ApigeeTimeoutError } from './errors';
+import type { RequestContext } from './http';
+import { Pool } from './pool';
+import type { Reads } from './reads';
+import type {
+  CollectOptions,
+  InventoryCollection,
+  InventoryWarning,
+} from './types';
+
+/** What a collection run needs besides the reads. */
+export interface CollectDeps {
+  reads: Reads;
+  now: () => Date;
+  runTimeoutMs: number;
+  concurrency: number;
+}
+
+type Deployments = NonNullable<RawDeploymentsList['deployments']>;
+
+/** Names in the order of their first appearance, each once. */
+const unique = <T>(items: T[]): T[] => [...new Set(items)];
+
+/**
+ * Reads one organisation (ADR 0003, decision 1 to 4 and 9) and normalises it with `normalizeSnapshot`.
+ *
+ * - Deployments: the organisation-level `deployments.list`, once for proxies and once with `sharedFlows=true`; the
+ *   per-environment call replaces it when an answer carries a page token, which is undocumented and never followed.
+ * - Reads are issued at most `concurrency` at a time, in an order that does not change the result: the lists of the
+ *   snapshot follow `apis.list`, the configured environments and the order of the API's own lists.
+ * - The first error that nothing here handles ends the run: no further request is started and the error is raised,
+ *   so the caller keeps its previous snapshot. An environment the organisation does not have, or a proxy that
+ *   vanished between two reads, does not end it.
+ */
+export async function collectInventory(
+  deps: CollectDeps,
+  organization: string,
+  environmentsArg: string[] | 'all',
+  options: CollectOptions = {},
+): Promise<InventoryCollection> {
+  const { reads } = deps;
+  const startedAt = deps.now();
+  const timeoutMs = options.timeoutMs ?? deps.runTimeoutMs;
+
+  // One signal for the run: its own time limit, and the caller's cancellation.
+  const run = new AbortController();
+  const timer = setTimeout(
+    () => run.abort(new ApigeeTimeoutError('run', timeoutMs)),
+    timeoutMs,
+  );
+  const onCallerAbort = () => run.abort(options.signal?.reason);
+  if (options.signal?.aborted) onCallerAbort();
+  options.signal?.addEventListener('abort', onCallerAbort, { once: true });
+
+  let requests = 0;
+  const ctx: RequestContext = {
+    signal: run.signal,
+    onAttempt: () => {
+      requests++;
+    },
+  };
+  const pool = new Pool(deps.concurrency);
+  const warnings: InventoryWarning[] = [];
+  const envErrors = new Map<string, ApigeeNotFoundError>();
+
+  /** Runs a read in the pool; an environment that is not found is recorded and gives `undefined`. */
+  const inEnvironment = <T>(
+    env: string,
+    read: () => Promise<T>,
+  ): Promise<T | undefined> =>
+    pool.run(async () => {
+      try {
+        return await read();
+      } catch (error) {
+        if (error instanceof ApigeeNotFoundError && error.environment === env) {
+          if (!envErrors.has(env)) envErrors.set(env, error);
+          return undefined;
+        }
+        throw error;
+      }
+    });
+
+  try {
+    const environments =
+      environmentsArg === 'all'
+        ? await pool.run(() => reads.environments(organization, ctx))
+        : [...environmentsArg];
+    const configured = new Set(environments);
+
+    // Phase 1: the listings, and the deployments of the whole organisation.
+    const [
+      apisList,
+      sharedFlowsList,
+      organizationKeyValueMaps,
+      proxyListing,
+      flowListing,
+    ] = await Promise.all([
+      pool.run(() => reads.proxies(organization, ctx)),
+      pool.run(() => reads.sharedFlows(organization, ctx)),
+      pool.run(() => reads.keyValueMaps({ organization }, ctx)),
+      pool.run(() => reads.deployments(organization, false, ctx)),
+      pool.run(() => reads.deployments(organization, true, ctx)),
+    ]);
+
+    let proxyDeployments: Deployments;
+    let flowDeployments: Deployments;
+    if (!proxyListing.unfollowedPageToken && !flowListing.unfollowedPageToken) {
+      const configuredOnly = (list: Deployments) =>
+        list.filter(d => configured.has(d.environment as string));
+      proxyDeployments = configuredOnly(
+        proxyListing.response.deployments ?? [],
+      );
+      flowDeployments = configuredOnly(flowListing.response.deployments ?? []);
+    } else {
+      // The list may be truncated and its token is not documented, so it is not followed: read the same
+      // deployments environment by environment, the documented fallback (ADR 0003, amendment 2026-11-30).
+      warnings.push({
+        code: 'deployments-truncated',
+        message:
+          'organizations.deployments.list returned a page token, which the reference does not document and the client does not follow: the deployments were read environment by environment instead',
+      });
+      const perEnvironment = await Promise.all(
+        environments.flatMap(env =>
+          [false, true].map(async shared => ({
+            env,
+            shared,
+            listing: await inEnvironment(env, () =>
+              reads.environmentDeployments(organization, env, shared, ctx),
+            ),
+          })),
+        ),
+      );
+      proxyDeployments = [];
+      flowDeployments = [];
+      for (const { env, shared, listing } of perEnvironment) {
+        if (!listing) continue;
+        if (listing.unfollowedPageToken) {
+          warnings.push({
+            code: 'deployments-truncated',
+            message: `organizations.environments.deployments.list for environment "${env}"${
+              shared ? ' (shared flows)' : ''
+            } returned a page token, which is not followed: its deployments may be incomplete`,
+          });
+        }
+        (shared ? flowDeployments : proxyDeployments).push(
+          ...(listing.response.deployments ?? []),
+        );
+      }
+    }
+
+    // The proxies that can be read: those `apis.list` returned, then those only a deployment names.
+    const listed = (apisList.proxies ?? []).map(p => p.name);
+    const listedSet = new Set(listed);
+    const deployedNames = unique(
+      proxyDeployments.map(d => d.apiProxy as string),
+    );
+    const known = [
+      ...listed,
+      ...deployedNames.filter(n => !listedSet.has(n)).sort(),
+    ];
+    // One pass over the deployments: the revisions of each proxy, in the order they first appear.
+    const revisionsOf = new Map<string, string[]>();
+    for (const d of proxyDeployments) {
+      const revisionList = revisionsOf.get(d.apiProxy as string) ?? [];
+      if (!revisionList.includes(d.revision as string)) {
+        revisionList.push(d.revision as string);
+      }
+      revisionsOf.set(d.apiProxy as string, revisionList);
+    }
+    const revisions = known.flatMap(proxy =>
+      (revisionsOf.get(proxy) ?? []).map(revision => ({ proxy, revision })),
+    );
+
+    // Phase 2: everything that depends only on the names found so far.
+    const [revisionResults, proxyKvmResults, environmentResults] =
+      await Promise.all([
+        Promise.all(
+          revisions.map(({ proxy, revision }) =>
+            pool.run(async () => {
+              try {
+                return await reads.revision(organization, proxy, revision, ctx);
+              } catch (error) {
+                if (
+                  error instanceof ApigeeNotFoundError &&
+                  error.proxy === proxy
+                ) {
+                  return {
+                    vanished: `revision ${revision} of API proxy "${proxy}"`,
+                  };
+                }
+                throw error;
+              }
+            }),
+          ),
+        ),
+        Promise.all(
+          known.map(proxy =>
+            pool.run(async () => {
+              try {
+                return await reads.keyValueMaps({ organization, proxy }, ctx);
+              } catch (error) {
+                if (
+                  error instanceof ApigeeNotFoundError &&
+                  error.proxy === proxy
+                ) {
+                  return { vanished: `key value maps of API proxy "${proxy}"` };
+                }
+                throw error;
+              }
+            }),
+          ),
+        ),
+        Promise.all(
+          environments.map(async env => ({
+            env,
+            targetServerNames: await inEnvironment(env, () =>
+              reads.targetServerNames(organization, env, ctx),
+            ),
+            hookPoints: await inEnvironment(env, () =>
+              reads.flowHookPoints(organization, env, ctx),
+            ),
+            keyValueMaps: await inEnvironment(env, () =>
+              reads.keyValueMaps({ organization, environment: env }, ctx),
+            ),
+          })),
+        ),
+      ]);
+
+    // Phase 3: the target servers and the flow hooks that those lists name.
+    const environmentResources = await Promise.all(
+      environmentResults
+        .filter(e => !envErrors.has(e.env))
+        .map(async e => {
+          const targetServers = await Promise.all(
+            (e.targetServerNames ?? []).map(name =>
+              inEnvironment(e.env, () =>
+                reads.targetServer(organization, e.env, name, ctx),
+              ),
+            ),
+          );
+          const flowHooks = await Promise.all(
+            (e.hookPoints ?? []).map(point =>
+              inEnvironment(e.env, () =>
+                reads.flowHook(organization, e.env, point, ctx),
+              ),
+            ),
+          );
+          return { e, targetServers, flowHooks };
+        }),
+    );
+
+    // Assembly, in the order of the lists above: the result does not depend on which read finished first.
+    for (const result of [...revisionResults, ...proxyKvmResults]) {
+      if (result && !Array.isArray(result) && 'vanished' in result) {
+        warnings.push({
+          code: 'resource-vanished',
+          message: `The ${result.vanished} was listed and then answered 404: it is left out of this snapshot`,
+        });
+      }
+    }
+    const proxyKeyValueMaps: Record<string, string[]> = {};
+    known.forEach((proxy, i) => {
+      const result = proxyKvmResults[i];
+      if (Array.isArray(result)) proxyKeyValueMaps[proxy] = result;
+    });
+
+    const raw: RawOrganization = {
+      organization,
+      apisList,
+      sharedFlowsList,
+      deploymentsList: { deployments: proxyDeployments },
+      sharedFlowDeploymentsList: { deployments: flowDeployments },
+      revisions: revisionResults.filter(
+        (r): r is RawApiProxyRevision => !('vanished' in r),
+      ),
+      organizationKeyValueMaps,
+      proxyKeyValueMaps,
+      environments: environmentResources
+        .filter(({ e }) => !envErrors.has(e.env))
+        .map(({ e, targetServers, flowHooks }) => ({
+          environment: e.env,
+          targetServers: targetServers.filter(
+            (t): t is RawTargetServer => t !== undefined,
+          ),
+          flowHooks: flowHooks.filter((h): h is RawFlowHook => h !== undefined),
+          keyValueMaps: e.keyValueMaps ?? [],
+        })),
+    };
+
+    // ADR 0003 section 9: a proxy that a deployment or another source names and `apis.list` did not return.
+    const base = normalizeSnapshot(raw, startedAt.toISOString());
+    const unlisted = unique([
+      ...base.unlisted,
+      ...(options.alsoNamedProxies ?? []).filter(n => !listedSet.has(n)),
+    ]).sort();
+    const snapshot: ObservedSnapshot = {
+      ...base,
+      unlisted,
+      coverage: unlisted.length ? 'partial' : 'complete',
+    };
+    if (unlisted.length) {
+      warnings.unshift({
+        code: 'inventory-partial',
+        message: `The inventory is partial: ${unlisted.length} API proxy name${
+          unlisted.length === 1 ? ' is' : 's are'
+        } named by a deployment or by another source and not returned by apis.list (${unlisted
+          .slice(0, 10)
+          .join(', ')}${
+          unlisted.length > 10 ? ', ...' : ''
+        }). Grant the plugin's read-only role at organization or project level, never per Space (docs/iam-permissions.md).`,
+      });
+    }
+
+    return {
+      snapshot,
+      warnings,
+      environmentErrors: environments
+        .filter(env => envErrors.has(env))
+        .map(environment => ({
+          environment,
+          error: envErrors.get(environment) as ApigeeNotFoundError,
+        })),
+      requests,
+    };
+  } finally {
+    clearTimeout(timer);
+    options.signal?.removeEventListener('abort', onCallerAbort);
+    // Nothing of this run may go on once it has returned or failed.
+    run.abort();
+  }
+}

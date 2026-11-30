@@ -282,7 +282,8 @@ The database service gives each plugin a Knex client, "scoped per plugin", with 
   measured only* (about 600 deployments: one response, no `nextPageToken`, with the per-environment call too): the
   organisation-level call is the default, the per-environment call the fallback if a later adopter shows a
   truncated or incomplete list. No pagination is documented, and none was observed at this size. 6,000 deployments
-  stays unmeasured and this question stays open for that size.
+  stays unmeasured and this question stays open for that size. *Amended 2026-11-30 (LOT-007): the
+  behaviour at that limit is decided, see "Amendment 2026-11-30 (LOT-007)" at the end; the size stays unmeasured.*
 - Cloud Monitoring metrics for Apigee X (stage, labels, retention) if a second `UsageSource` is wanted.
 - Deep-link URL patterns of the Apigee pages in the Google Cloud console: no documented pattern was found (the
   [UI overview](https://docs.cloud.google.com/apigee/docs/api-platform/fundamentals/ui-overview) describes menus,
@@ -355,3 +356,80 @@ these permissions:
 The measurement ran under an operator identity, not under this custom role: that every permission above is accepted
 in a custom role, and that nothing else is needed, is **still to be tested live** (LOT-027). Until then the list is
 the recommendation, not a proof.
+
+## Amendment 2026-11-30 (LOT-007, issue #14): the deployments listing, and what the method pages state
+
+Sources: the REST API definition (`https://apigee.googleapis.com/$discovery/rest?version=v1`, revision 20261112) and
+the method pages under `https://docs.cloud.google.com/apigee/docs/reference/apis/apigee/rest/v1/`, all read
+2026-11-30. Nothing below comes from a live organisation: the client is tested on the recorded fixtures through an
+injected transport (no network in CI).
+
+**Deployments listing (the open question "organisation-wide versus per-environment", answered for the design).**
+`organizations.deployments.list` and `organizations.environments.deployments.list` have one query parameter,
+`sharedFlows`, and no `pageSize` or `pageToken`; their response `ListDeploymentsResponse` has one field,
+`deployments`. The client therefore sends no paging parameter. Decision:
+
+1. The default is the organisation-level call, made twice: without `sharedFlows` (proxy deployments) and with
+   `sharedFlows=true` (shared flow deployments). The definition states the parameter: "Set to `true` to return shared
+   flow deployments; set to `false` to return API proxy deployments. Defaults to `false`." Telling proxies from shared
+   flows by which call returned the item is therefore the documented behaviour, not an observation.
+2. A non-empty `nextPageToken` in either answer is undocumented. It is **never followed**; it is read as "this list may
+   be truncated". The collector then reads the same deployments with the per-environment call (twice per
+   environment, same parameter) for the configured environments, and the run carries the warning
+   `deployments-truncated`. If a per-environment answer carries a token too, the warning says which environment and
+   the token is still not followed.
+3. The deployments are limited to the configured environments before the snapshot is built, so an environment that is
+   not a matrix column does not make a proxy look deployed or listed.
+4. Whether the organisation-level call stays complete at about 6,000 deployments (the size the open question names)
+   is still **unmeasured**. What is decided is the behaviour at that limit: detect the signal, fall back, say it; not
+   that the signal will ever appear.
+
+**Permissions, as the method pages state them.** `organizations.apis.revisions.get` requires
+`apigee.proxyrevisions.get` (the page states it: this closes the "to verify, LOT-027" row of M8 for the name, not
+the question whether a custom role accepts it). The three `keyvaluemaps.list` methods (organisation, environment and
+proxy scope) all require `apigee.keyvaluemaps.list`. The others are as in the M8 table: `environments.list`
+`apigee.environments.list`; `apis.list` `apigee.proxies.list`; `sharedflows.list` `apigee.sharedflows.list`;
+`deployments.list` (both levels) `apigee.deployments.list`; `targetservers.list` and `.get`
+`apigee.targetservers.list` and `apigee.targetservers.get`; `flowhooks.list` `apigee.flowhooks.list`; `flowhooks.get`
+`apigee.flowhooks.getSharedFlow`. The client names the permission in its authorisation errors from this table
+(`src/apigee/requests.ts`).
+
+**Shapes confirmed against the pages.** The HTTP paths of the thirteen methods of the client are those of the table
+of the Context. `environments.list`, `targetservers.list`, `flowhooks.list` and the three `keyvaluemaps.list` answer
+with a `ListValue` (the pages say so; `targetservers.list` says "as a JSON array"); `flowhooks.list` "always returns"
+the four hook point names; `flowhooks.get` returns no name, and no error, when nothing is attached, which is the
+fixture shape. The definition has **no list method** for environments, target servers, flow hooks or key value maps
+(only their `get`), so it cannot settle the element type of those lists: it stays unverified
+(`fixtures/README.md`, "Unverified" 1). `apis.revisions.get` has the response type `GoogleApiHttpBody` (the JSON
+body of a revision is not typed there): unverified, and the client takes the revision's name and number from the
+request when the answer omits them.
+
+**Client behaviour decided here** (all in `plugins/apigee-explorer-backend/src/apigee/`):
+
+- Authentication: `google-auth-library` with Application Default Credentials and the `cloud-platform` scope (decision
+  2). Backstage's `coreServices` (`@backstage/backend-plugin-api` 1.12.0: auth, auditor, cache, database, discovery,
+  httpAuth, httpRouter, lifecycle, logger, permissions, permissionsRegistry, pluginMetadata, rootConfig, rootHealth,
+  rootHttpRouter, rootInstanceMetadata, rootLifecycle, rootLogger, rootSystemMetadata, scheduler, urlReader,
+  userInfo) has no service for Google credentials or for outbound API calls; `urlReader` reads files from the
+  configured integrations ([Url Reader](https://backstage.io/docs/backend-system/core-services/url-reader)). The
+  library is already in the lockfile through Backstage's own packages (9.15.1); the transport is the global `fetch`,
+  so no HTTP library is added. A redirect is an error, never followed, so the bearer token cannot go to another
+  host.
+- Requests: only the thirteen allow-listed `GET` methods, each built by one function; the HTTP layer checks the
+  method name, the path pattern, the query parameters and the absence of `/entries` again before sending. A name that
+  would leave its path (`.`, `..`, empty) is refused, any other is percent-encoded.
+- Limits: one limiter per client, a sliding window of `managementPerMinute` (default 600, LOT-006) started requests
+  per minute, retries included; at most 4 reads in flight; 30 s per request; the run limit is the configured
+  inventory timeout (default 10 minutes). 429, 5xx and network errors are retried up to 3 attempts with full-jitter
+  exponential backoff (500 ms base, 8 s cap); 401 and 403 are not retried (`ApigeeAuthError`, with the method and the
+  permission); 404 names the organisation, the environment or the proxy.
+- Tolerance: unknown fields, and values of an enum the reference lists, are accepted in an answer (a later release may
+  add either); a missing required field or a wrong type is an `ApigeeResponseError` with the JSON path.
+- An environment named by the configuration that the organisation does not have is reported in the result and left out
+  of the snapshot; the others are collected. A proxy revision or proxy key value map list that answers 404 after the
+  proxy was listed is skipped with a warning (`resource-vanished`). Any other error ends the run, with no further
+  request started.
+- Coverage (decision 9): the snapshot is `partial` when a deployment, or a proxy name given by the caller from
+  another source (`spaces.json`, the desired state), is absent from `apis.list`; `unlisted` lists the names and the
+  warning `inventory-partial` names the organisation-level grant (`docs/iam-permissions.md`). The revision metadata and
+  the key value map names of such a proxy are still read.

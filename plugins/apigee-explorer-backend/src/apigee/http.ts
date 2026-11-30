@@ -1,0 +1,237 @@
+import type { AccessTokenProvider } from './auth';
+import {
+  ApigeeAuthError,
+  ApigeeNotFoundError,
+  ApigeeRequestError,
+  ApigeeResponseError,
+  ApigeeTimeoutError,
+} from './errors';
+import type { Clock, RateLimiter } from './rateLimiter';
+import { ApigeeRequest, assertReadOnly, permissionOf } from './requests';
+import type { ApigeeTransport } from './transport';
+
+/** What the client logs through: structurally a Backstage `LoggerService`, narrowed to what is used. */
+export interface ApigeeLogger {
+  debug(message: string): void;
+  warn(message: string): void;
+}
+
+export interface ApigeeHttpOptions {
+  baseUrl: string;
+  transport: ApigeeTransport;
+  tokenProvider: AccessTokenProvider;
+  limiter: RateLimiter;
+  clock: Clock;
+  /** Uniform in [0, 1): the jitter of the backoff. */
+  random: () => number;
+  logger?: ApigeeLogger;
+  requestTimeoutMs: number;
+  maxAttempts: number;
+  backoffBaseMs: number;
+  backoffMaxMs: number;
+}
+
+/** What one logical call shares with its collection run. */
+export interface RequestContext {
+  signal?: AbortSignal;
+  /** Called once per HTTP attempt, retries included (the run log of ADR 0003 section 6 counts calls). */
+  onAttempt?: () => void;
+}
+
+/** Why an attempt did not give an answer worth returning. */
+interface Failure {
+  status?: number;
+  apiStatus?: string;
+  network?: string;
+  timedOut?: boolean;
+}
+
+/** `error.status` of a Google API error body (a short upper-case code); anything else is ignored. */
+function apiStatusOf(body: string): string | undefined {
+  try {
+    const status = JSON.parse(body)?.error?.status;
+    return typeof status === 'string' && /^[A-Z_]{1,40}$/.test(status)
+      ? status
+      : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/** A message with the token, and anything that looks like an authorization value, removed. */
+function redact(message: string, token: string): string {
+  return message
+    .split(token)
+    .join('[redacted]')
+    .replace(/bearer\s+\S+/gi, '[redacted]')
+    .slice(0, 200);
+}
+
+/**
+ * The one place that talks to the transport: allow-list check, rate limit, token, timeout, retries with jittered
+ * exponential backoff, and the mapping of every outcome to a typed error. It logs the name of the method and the
+ * status, never a URL, a header or a body.
+ */
+export class ApigeeHttp {
+  private readonly baseUrl: string;
+
+  constructor(private readonly options: ApigeeHttpOptions) {
+    this.baseUrl = options.baseUrl.replace(/\/+$/, '');
+  }
+
+  /** `GET` of an allow-listed request: the parsed JSON body of a 2xx answer. */
+  async getJson(
+    request: ApigeeRequest,
+    context: RequestContext = {},
+  ): Promise<unknown> {
+    assertReadOnly(request);
+    const { options } = this;
+    const url = this.urlOf(request);
+    let failure: Failure = {};
+
+    for (let attempt = 1; attempt <= options.maxAttempts; attempt++) {
+      context.signal?.throwIfAborted();
+      await options.limiter.acquire(context.signal);
+      // A credentials error is raised here, before anything is sent, and is never retried.
+      const token = await options.tokenProvider();
+      context.onAttempt?.();
+
+      const outcome = await this.attempt(url, token, context.signal);
+      if (
+        'status' in outcome &&
+        outcome.status >= 200 &&
+        outcome.status < 300
+      ) {
+        options.logger?.debug(
+          `Apigee ${request.method} answered ${outcome.status}`,
+        );
+        return this.parse(request, outcome.body);
+      }
+      if ('status' in outcome) {
+        const { status } = outcome;
+        if (status === 401 || status === 403) {
+          throw new ApigeeAuthError(
+            request.method,
+            status,
+            permissionOf(request.method),
+          );
+        }
+        if (status === 404) {
+          throw new ApigeeNotFoundError(
+            request.method,
+            request.organization,
+            request.environment,
+            request.proxy,
+          );
+        }
+        const apiStatus = apiStatusOf(outcome.body);
+        if (status !== 429 && status < 500) {
+          // Not a condition that another attempt changes (a 400, a redirect, ...).
+          throw new ApigeeRequestError(
+            request.method,
+            attempt,
+            status,
+            apiStatus,
+          );
+        }
+        failure = { status, apiStatus };
+      } else {
+        failure = outcome.failure;
+      }
+
+      if (attempt < options.maxAttempts) {
+        const ceiling = Math.min(
+          options.backoffMaxMs,
+          options.backoffBaseMs * 2 ** (attempt - 1),
+        );
+        const delay = Math.floor(options.random() * ceiling);
+        options.logger?.warn(
+          `Apigee ${request.method} failed (${describe(
+            failure,
+          )}); attempt ${attempt} of ${
+            options.maxAttempts
+          }, retrying in ${delay} ms`,
+        );
+        await options.clock.sleep(delay, context.signal);
+      }
+    }
+
+    if (failure.timedOut) {
+      throw new ApigeeTimeoutError(
+        'request',
+        options.requestTimeoutMs,
+        request.method,
+      );
+    }
+    throw new ApigeeRequestError(
+      request.method,
+      options.maxAttempts,
+      failure.status,
+      failure.apiStatus,
+      failure.network,
+    );
+  }
+
+  private urlOf(request: ApigeeRequest): string {
+    const query = new URLSearchParams(request.query).toString();
+    return `${this.baseUrl}${request.path}${query ? `?${query}` : ''}`;
+  }
+
+  /** One attempt: the answer, or why there is none. Rethrows the reason when the caller's signal aborted. */
+  private async attempt(
+    url: string,
+    token: string,
+    signal: AbortSignal | undefined,
+  ): Promise<{ status: number; body: string } | { failure: Failure }> {
+    const { options } = this;
+    const controller = new AbortController();
+    let timedOut = false;
+    const onCallerAbort = () => controller.abort(signal?.reason);
+    signal?.addEventListener('abort', onCallerAbort, { once: true });
+    const timer = setTimeout(() => {
+      timedOut = true;
+      controller.abort(new Error('request timeout'));
+    }, options.requestTimeoutMs);
+    try {
+      const response = await options.transport({
+        method: 'GET',
+        url,
+        headers: {
+          Authorization: `Bearer ${token}`,
+          Accept: 'application/json',
+        },
+        signal: controller.signal,
+      });
+      return { status: response.status, body: response.body };
+    } catch (error) {
+      if (signal?.aborted) throw signal.reason;
+      if (timedOut) return { failure: { timedOut: true } };
+      return {
+        failure: {
+          network: redact(
+            error instanceof Error ? error.message : 'unknown',
+            token,
+          ),
+        },
+      };
+    } finally {
+      clearTimeout(timer);
+      signal?.removeEventListener('abort', onCallerAbort);
+    }
+  }
+
+  private parse(request: ApigeeRequest, body: string): unknown {
+    try {
+      return JSON.parse(body);
+    } catch {
+      // The body is not quoted: it is not ours to log.
+      throw new ApigeeResponseError(request.method, ['$: not valid JSON']);
+    }
+  }
+}
+
+function describe(failure: Failure): string {
+  if (failure.timedOut) return 'timeout';
+  if (failure.status !== undefined) return `HTTP ${failure.status}`;
+  return 'network error';
+}

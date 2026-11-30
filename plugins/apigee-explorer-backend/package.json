@@ -28,7 +28,8 @@
   "dependencies": {
     "@backstage/backend-plugin-api": "^1.12.0",
     "backstage-plugin-apigee-explorer-common": "workspace:^",
-    "express": "^4.22.1"
+    "express": "^4.22.1",
+    "google-auth-library": "^9.15.1"
   },
   "devDependencies": {
     "@backstage/backend-test-utils": "^1.12.0",

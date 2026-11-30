@@ -6814,6 +6814,7 @@ __metadata:
     "@types/supertest": "npm:^7.2.1"
     backstage-plugin-apigee-explorer-common: "workspace:^"
     express: "npm:^4.22.1"
+    google-auth-library: "npm:^9.15.1"
     supertest: "npm:^7.3.2"
     typescript: "npm:~5.9.0"
   languageName: unknown
@@ -10666,7 +10667,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"google-auth-library@npm:^9.6.3":
+"google-auth-library@npm:^9.15.1, google-auth-library@npm:^9.6.3":
   version: 9.15.1
   resolution: "google-auth-library@npm:9.15.1"
   dependencies:

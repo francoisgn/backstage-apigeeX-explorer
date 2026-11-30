@@ -23,6 +23,7 @@ url-host  scripts/genericity-check.py  github.com/google-github-actions  # sourc
 # Fixed public identifiers that are product facts, not adopter values.
 url-host  *  apigee.googleapis.com  # Apigee API service endpoint, technical default of apigeeExplorer.apigee.baseUrl (ADR 0007 §5)
 url-host  docs/adr/0003-*  www.googleapis.com  # OAuth scope identifier .../auth/cloud-platform, a documented constant
+url-host  plugins/apigee-explorer-backend/src/apigee/auth*.ts  www.googleapis.com  # same OAuth scope identifier, in the credentials helper (ADR 0003 section 2) and its test
 url-host  docs/adr/0003-*  token.actions.githubusercontent.com  # GitHub Actions OIDC issuer, documented by GitHub
 url-host  docs/adr/0002-*  francoisgn.github.io  # the contracts' $id namespace, a product constant of this project (ADR 0002)
 url-host  schemas/*.schema.json  francoisgn.github.io  # `$id` of the published schemas, generated from the contracts: a product constant of this project (ADR 0002 section 6)
