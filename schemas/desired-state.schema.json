@@ -1,0 +1,353 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://francoisgn.github.io/backstage-apigeeX-explorer/schemas/v1/desired-state.schema.json",
+  "title": "Apigee Explorer desired state",
+  "description": "The desired state of an Apigee X organization, as your IaC intends it, exported by your CI. The plugin compares it with what runs in Apigee, by exact match, and reports every gap as drift. Required: the document header, the organization, the environment names and the identity of each resource. Every other attribute and every array is optional, and an omitted attribute is not managed: it is not compared and is never a deviation. A resource observed in Apigee and absent from the document is still reported as unmanaged (a deviation) unless the plugin configuration excludes it. Unknown properties are rejected, so that a typo fails in your CI. Not expressible in JSON Schema, enforced by the reader and the validation CLI: an environment is listed once, and within one environment each proxy name, shared flow name, target server name, key value map name (per scope) and flow hook point is listed once, compared exactly.",
+  "type": "object",
+  "properties": {
+    "schemaVersion": {
+      "type": "string",
+      "pattern": "^1\\.(0|[1-9][0-9]*)$",
+      "description": "Version of this document format, \"<major>.<minor>\", starting at \"1.0\". Minor: additive changes only. Major: anything a valid older document could fail on. This schema accepts major 1."
+    },
+    "generatedAt": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$",
+      "description": "When your export produced this document, an RFC 3339 timestamp. The plugin reports the document as stale when it is older than the configured maximum age."
+    },
+    "generator": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Name of the tool or job that produced this document, for traceability. Free text."
+    },
+    "organization": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Name of the Apigee organization this document describes."
+    },
+    "source": {
+      "type": "object",
+      "properties": {
+        "repository": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Repository the desired state comes from, as a URL or an identifier."
+        },
+        "revision": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Revision of the repository the export was made from."
+        }
+      },
+      "additionalProperties": false,
+      "description": "Where the desired state comes from. Informational: never compared."
+    },
+    "coverage": {
+      "type": "object",
+      "properties": {
+        "environments": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Environment name."
+          },
+          "description": "Environments your export says it covers."
+        },
+        "resourceTypes": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "proxy",
+              "sharedFlow",
+              "targetServer",
+              "flowHook",
+              "keyValueMap"
+            ]
+          },
+          "description": "Kinds of resources your export says it covers: proxy, sharedFlow, targetServer, flowHook, keyValueMap."
+        }
+      },
+      "additionalProperties": false,
+      "description": "What your export job says it covers. It is informational only: it is displayed, and it never suppresses a drift finding."
+    },
+    "keyValueMaps": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Name of the key value map. Compared by presence only: entries and values are never read."
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "additionalProperties": false
+      },
+      "description": "Key value maps of the organization, by name. Optional: when the array is omitted none of its items is compared, but a map observed in Apigee and absent from the document is still reported as unmanaged unless excluded in the plugin configuration."
+    },
+    "environments": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Name of the Apigee environment, as in Apigee. Listed once in the document."
+          },
+          "proxies": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "description": "Name of the API proxy. Compared by presence of a deployment in the environment."
+                },
+                "revision": {
+                  "type": "string",
+                  "minLength": 1,
+                  "description": "Deployed revision of the proxy, for example `3`. Compared by exact match with the value observed in Apigee (case-sensitive, no trimming, no default-value equivalence). Optional: when omitted it is not managed (not compared, never a deviation)."
+                },
+                "sourceUrl": {
+                  "type": "string",
+                  "maxLength": 2048,
+                  "pattern": "^https?:\\/\\/[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?(?:\\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)*(?::(?:[0-9]{1,4}|[1-5][0-9]{4}|6[0-4][0-9]{3}|65[0-4][0-9]{2}|655[0-2][0-9]|6553[0-5]))?(?:[/?#]\\S*)?$",
+                  "description": "Link to the declaration of this proxy in your IaC repository (http or https), shown as the \"IaC source\" action link. Informational: never compared."
+                },
+                "keyValueMaps": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "name": {
+                        "type": "string",
+                        "minLength": 1,
+                        "description": "Name of the key value map. Compared by presence only: entries and values are never read."
+                      }
+                    },
+                    "required": [
+                      "name"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "description": "Key value maps of this API proxy, by name. Optional: when the array is omitted none of its items is compared, but a map observed in Apigee and absent from the document is still reported as unmanaged unless excluded in the plugin configuration."
+                }
+              },
+              "required": [
+                "name"
+              ],
+              "additionalProperties": false
+            },
+            "description": "API proxy deployments of this environment. Optional: when the array is omitted no attribute of any proxy is compared, but a proxy deployed in Apigee and absent from the document is still reported as unmanaged unless excluded in the plugin configuration."
+          },
+          "sharedFlows": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "description": "Name of the shared flow. Compared by presence of a deployment in the environment."
+                },
+                "revision": {
+                  "type": "string",
+                  "minLength": 1,
+                  "description": "Deployed revision of the shared flow, for example `2`. Compared by exact match with the value observed in Apigee (case-sensitive, no trimming, no default-value equivalence). Optional: when omitted it is not managed (not compared, never a deviation)."
+                }
+              },
+              "required": [
+                "name"
+              ],
+              "additionalProperties": false
+            },
+            "description": "Shared flow deployments of this environment. Optional: when the array is omitted no attribute is compared, but an observed shared flow absent from the document is still reported as unmanaged unless excluded."
+          },
+          "targetServers": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "description": "Name (resource id) of the target server. Compared by presence."
+                },
+                "host": {
+                  "type": "string",
+                  "minLength": 1,
+                  "description": "Host name the target server connects to (`host`). Compared by exact match with the value observed in Apigee (case-sensitive, no trimming, no default-value equivalence). Optional: when omitted it is not managed (not compared, never a deviation)."
+                },
+                "port": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 65535,
+                  "description": "Port the target server connects to (`port`), 1 to 65535. Compared by exact match with the value observed in Apigee (case-sensitive, no trimming, no default-value equivalence). Optional: when omitted it is not managed (not compared, never a deviation)."
+                },
+                "enabled": {
+                  "type": "boolean",
+                  "description": "Whether the target server is enabled (`isEnabled`). Compared by exact match with the value observed in Apigee (case-sensitive, no trimming, no default-value equivalence). Optional: when omitted it is not managed (not compared, never a deviation)."
+                },
+                "protocol": {
+                  "type": "string",
+                  "minLength": 1,
+                  "description": "Protocol of the target server (`protocol`), as Apigee spells it, for example `HTTP`, `HTTP2` or `GRPC`. Compared by exact match with the value observed in Apigee (case-sensitive, no trimming, no default-value equivalence). Optional: when omitted it is not managed (not compared, never a deviation)."
+                },
+                "tls": {
+                  "type": "object",
+                  "properties": {
+                    "enabled": {
+                      "type": "boolean",
+                      "description": "Whether TLS is enabled (`sSLInfo.enabled`). Compared by exact match with the value observed in Apigee (case-sensitive, no trimming, no default-value equivalence). Optional: when omitted it is not managed (not compared, never a deviation)."
+                    },
+                    "clientAuthEnabled": {
+                      "type": "boolean",
+                      "description": "Whether two-way TLS is enabled (`sSLInfo.clientAuthEnabled`). Compared by exact match with the value observed in Apigee (case-sensitive, no trimming, no default-value equivalence). Optional: when omitted it is not managed (not compared, never a deviation)."
+                    },
+                    "ignoreValidationErrors": {
+                      "type": "boolean",
+                      "description": "Whether TLS certificate errors are ignored (`sSLInfo.ignoreValidationErrors`). Compared by exact match with the value observed in Apigee (case-sensitive, no trimming, no default-value equivalence). Optional: when omitted it is not managed (not compared, never a deviation)."
+                    },
+                    "enforce": {
+                      "type": "boolean",
+                      "description": "Whether TLS is strictly enforced (`sSLInfo.enforce`). Compared by exact match with the value observed in Apigee (case-sensitive, no trimming, no default-value equivalence). Optional: when omitted it is not managed (not compared, never a deviation)."
+                    },
+                    "protocols": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "description": "TLS versions to use (`sSLInfo.protocols`). Compared element by element, order included, by exact match with the value observed in Apigee. Optional: when omitted it is not managed (not compared, never a deviation)."
+                    },
+                    "ciphers": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "description": "Cipher suites to use (`sSLInfo.ciphers`). Compared element by element, order included, by exact match with the value observed in Apigee. Optional: when omitted it is not managed (not compared, never a deviation)."
+                    },
+                    "keyStore": {
+                      "type": "string",
+                      "minLength": 1,
+                      "description": "Resource id of the keystore the target server refers to (`sSLInfo.keyStore`). An identifier, never key material. Compared by exact match with the value observed in Apigee (case-sensitive, no trimming, no default-value equivalence). Optional: when omitted it is not managed (not compared, never a deviation)."
+                    },
+                    "keyAlias": {
+                      "type": "string",
+                      "minLength": 1,
+                      "description": "Resource id of the alias holding the private key and certificate (`sSLInfo.keyAlias`). An identifier, never key material. Compared by exact match with the value observed in Apigee (case-sensitive, no trimming, no default-value equivalence). Optional: when omitted it is not managed (not compared, never a deviation)."
+                    },
+                    "trustStore": {
+                      "type": "string",
+                      "minLength": 1,
+                      "description": "Resource id of the truststore the target server refers to (`sSLInfo.trustStore`). An identifier, never key material. Compared by exact match with the value observed in Apigee (case-sensitive, no trimming, no default-value equivalence). Optional: when omitted it is not managed (not compared, never a deviation)."
+                    },
+                    "commonName": {
+                      "type": "object",
+                      "properties": {
+                        "value": {
+                          "type": "string",
+                          "minLength": 1,
+                          "description": "Expected common name of the certificate (`sSLInfo.commonName.value`). Compared by exact match with the value observed in Apigee (case-sensitive, no trimming, no default-value equivalence). Optional: when omitted it is not managed (not compared, never a deviation)."
+                        },
+                        "wildcardMatch": {
+                          "type": "boolean",
+                          "description": "Whether the certificate is matched as a wildcard certificate (`sSLInfo.commonName.wildcardMatch`). Compared by exact match with the value observed in Apigee (case-sensitive, no trimming, no default-value equivalence). Optional: when omitted it is not managed (not compared, never a deviation)."
+                        }
+                      },
+                      "additionalProperties": false,
+                      "description": "Expected common name of the certificate (`sSLInfo.commonName`)."
+                    }
+                  },
+                  "additionalProperties": false,
+                  "description": "TLS configuration of the target server (`sSLInfo`). Optional: every attribute below is declared only if your IaC manages it."
+                }
+              },
+              "required": [
+                "name"
+              ],
+              "additionalProperties": false
+            },
+            "description": "Target servers of this environment. Optional: when the array is omitted no attribute is compared, but an observed target server absent from the document is still reported as unmanaged unless excluded."
+          },
+          "flowHooks": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "point": {
+                  "type": "string",
+                  "enum": [
+                    "PreProxyFlowHook",
+                    "PostProxyFlowHook",
+                    "PreTargetFlowHook",
+                    "PostTargetFlowHook"
+                  ],
+                  "description": "Flow hook point (`flowHookPoint`), one of the four points of the platform. Compared by presence of a shared flow attached to it."
+                },
+                "sharedFlow": {
+                  "type": "string",
+                  "minLength": 1,
+                  "description": "Name of the shared flow attached to the hook point (`sharedFlow`). A hook declared without `sharedFlow` is declared with its attachment not managed (nothing is compared); a hook point with nothing attached in Apigee is never reported. Compared by exact match with the value observed in Apigee (case-sensitive, no trimming, no default-value equivalence). Optional: when omitted it is not managed (not compared, never a deviation)."
+                }
+              },
+              "required": [
+                "point"
+              ],
+              "additionalProperties": false
+            },
+            "description": "Flow hooks of this environment. Optional: when the array is omitted no hook is compared, and a hook point with a shared flow attached in Apigee is reported as unmanaged unless excluded. A hook point with nothing attached is never reported."
+          },
+          "keyValueMaps": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "description": "Name of the key value map. Compared by presence only: entries and values are never read."
+                }
+              },
+              "required": [
+                "name"
+              ],
+              "additionalProperties": false
+            },
+            "description": "Key value maps of this environment, by name. Optional: when the array is omitted none of its items is compared, but a map observed in Apigee and absent from the document is still reported as unmanaged unless excluded in the plugin configuration."
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "additionalProperties": false
+      },
+      "description": "The environments the document describes, each listed once. Declare what your IaC manages and nothing it cannot back."
+    },
+    "extensions": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string"
+      },
+      "additionalProperties": {},
+      "description": "Free-form object for data specific to your organisation. The plugin never reads it. It is the only place where unknown properties are accepted."
+    }
+  },
+  "required": [
+    "schemaVersion",
+    "generatedAt",
+    "generator",
+    "organization",
+    "environments"
+  ],
+  "additionalProperties": false
+}

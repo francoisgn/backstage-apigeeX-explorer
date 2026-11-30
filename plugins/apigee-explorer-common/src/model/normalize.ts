@@ -43,9 +43,12 @@ const iso = (ms: string | number): string => new Date(Number(ms)).toISOString();
 
 function listed(p: NonNullable<RawApisList['proxies']>[number]): ProxyInfo {
   const out: ProxyInfo = { name: p.name, revisions: p.revision ?? [] };
-  if (p.latestRevisionId !== undefined) out.latestRevisionId = p.latestRevisionId;
-  if (p.metaData?.createdAt !== undefined) out.createdAt = iso(p.metaData.createdAt);
-  if (p.metaData?.lastModifiedAt !== undefined) out.lastModifiedAt = iso(p.metaData.lastModifiedAt);
+  if (p.latestRevisionId !== undefined)
+    out.latestRevisionId = p.latestRevisionId;
+  if (p.metaData?.createdAt !== undefined)
+    out.createdAt = iso(p.metaData.createdAt);
+  if (p.metaData?.lastModifiedAt !== undefined)
+    out.lastModifiedAt = iso(p.metaData.lastModifiedAt);
   if (p.space !== undefined) out.space = p.space;
   return out;
 }
@@ -77,15 +80,28 @@ function targetServer(t: RawTargetServer): TargetServer {
   return out;
 }
 
-function deployments(raw: RawDeploymentsList, kind: Deployment['kind'], listName: string): Deployment[] {
+function deployments(
+  raw: RawDeploymentsList,
+  kind: Deployment['kind'],
+  listName: string,
+): Deployment[] {
   return (raw.deployments ?? []).map((d, i) => {
     // A deployment is identified by these three fields: an item without one is refused, never given a default.
     for (const field of ['apiProxy', 'revision', 'environment'] as const) {
-      if (d[field] === undefined) throw new Error(`${listName}.deployments[${i}].${field}: missing in the response`);
+      if (d[field] === undefined)
+        throw new Error(
+          `${listName}.deployments[${i}].${field}: missing in the response`,
+        );
     }
-    const out: Deployment = { kind, name: d.apiProxy!, environment: d.environment!, revision: d.revision! };
+    const out: Deployment = {
+      kind,
+      name: d.apiProxy!,
+      environment: d.environment!,
+      revision: d.revision!,
+    };
     // Optional in the API definition: absent means the age of the deployment is unknown, not 1970.
-    if (d.deployStartTime !== undefined) out.deployStartTime = iso(d.deployStartTime);
+    if (d.deployStartTime !== undefined)
+      out.deployStartTime = iso(d.deployStartTime);
     return out;
   });
 }
@@ -94,11 +110,20 @@ function deployments(raw: RawDeploymentsList, kind: Deployment['kind'], listName
  * Normalises the raw responses of one organisation. A proxy named by a deployment but absent from `apis.list` makes the
  * snapshot `partial` (ADR 0003 section 9). Pure: the instant is an argument.
  */
-export function normalizeSnapshot(raw: RawOrganization, collectedAt: string): ObservedSnapshot {
+export function normalizeSnapshot(
+  raw: RawOrganization,
+  collectedAt: string,
+): ObservedSnapshot {
   const proxies = (raw.apisList.proxies ?? []).map(listed);
   const known = new Set(proxies.map(p => p.name));
-  const proxyDeployments = deployments(raw.deploymentsList, 'proxy', 'deploymentsList');
-  const unlisted = [...new Set(proxyDeployments.map(d => d.name).filter(n => !known.has(n)))].sort();
+  const proxyDeployments = deployments(
+    raw.deploymentsList,
+    'proxy',
+    'deploymentsList',
+  );
+  const unlisted = [
+    ...new Set(proxyDeployments.map(d => d.name).filter(n => !known.has(n))),
+  ].sort();
   // A proxy that no deployment names but `apis.list` omits cannot be seen; only deployments reveal a gap.
   const environments: EnvironmentResources[] = raw.environments.map(e => ({
     environment: e.environment,
@@ -116,7 +141,14 @@ export function normalizeSnapshot(raw: RawOrganization, collectedAt: string): Ob
     unlisted,
     proxies,
     sharedFlows: (raw.sharedFlowsList.sharedFlows ?? []).map(listed),
-    deployments: [...proxyDeployments, ...deployments(raw.sharedFlowDeploymentsList, 'sharedFlow', 'sharedFlowDeploymentsList')],
+    deployments: [
+      ...proxyDeployments,
+      ...deployments(
+        raw.sharedFlowDeploymentsList,
+        'sharedFlow',
+        'sharedFlowDeploymentsList',
+      ),
+    ],
     revisionInfo: raw.revisions.map(r => ({
       proxy: r.name ?? '',
       revision: r.revision ?? '',
@@ -125,8 +157,8 @@ export function normalizeSnapshot(raw: RawOrganization, collectedAt: string): Ob
       ...(r.targetServers ? { targetServers: r.targetServers } : {}),
     })),
     organizationKeyValueMaps: raw.organizationKeyValueMaps,
-    proxyKeyValueMaps: Object.entries(raw.proxyKeyValueMaps).flatMap(([proxy, names]) =>
-      names.map(name => ({ proxy, name })),
+    proxyKeyValueMaps: Object.entries(raw.proxyKeyValueMaps).flatMap(
+      ([proxy, names]) => names.map(name => ({ proxy, name })),
     ),
     environments,
   };
@@ -142,7 +174,10 @@ const METRIC_FIELDS: Record<string, 'requests' | 'errors' | undefined> = {
  * into one daily series per proxy, newest day first. Values arrive as strings ("39.0"); a day with no bucket is
  * absent, never zero-filled.
  */
-export function normalizeUsage(environment: string, stats: RawStats): UsageSeries[] {
+export function normalizeUsage(
+  environment: string,
+  stats: RawStats,
+): UsageSeries[] {
   const out: UsageSeries[] = [];
   for (const env of stats.environments ?? []) {
     if (env.name !== undefined && env.name !== environment) continue;

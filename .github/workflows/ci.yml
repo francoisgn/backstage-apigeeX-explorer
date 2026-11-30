@@ -114,8 +114,9 @@ jobs:
         if: ${{ !cancelled() }}
         run: yarn build
 
-      # Slot for generated-file checks: runs every root script `check:generated:*` (schemas:check, API reports, once a
-      # lot adds one); none registered yet, it says so and passes (scripts/generated-check.cjs).
+      # Generated-file checks: runs every root script `check:generated:*` (scripts/generated-check.cjs). Registered:
+      # `check:generated:schemas` (LOT-004), which fails when schemas/*.schema.json differ from the Zod contracts;
+      # later lots add theirs (API reports). With none registered it says so and passes.
       - name: Generated files up to date
         if: ${{ !cancelled() }}
         run: yarn check:generated

@@ -104,10 +104,9 @@ Facts (read 2026-11-28, [Zod: JSON Schema](https://zod.dev/json-schema)):
 
 ## Open questions
 
-- The Zod version that ships `z.toJSONSchema()` is not stated on the page read; LOT-004 pins the version and records
-  it. If Backstage's own packages constrain the Zod major, `-common` still depends on its own Zod version.
-- Whether `z.toJSONSchema()` emits `additionalProperties: false` for strict objects without an `override`: to
-  observe in LOT-004; the committed file is what counts.
+- *Closed 2026-11-30 (LOT-004):* the Zod version that ships `z.toJSONSchema()`: see "Amendment, LOT-004" below.
+- *Closed 2026-11-30 (LOT-004):* whether `z.toJSONSchema()` emits `additionalProperties: false` for strict objects:
+  yes, see below.
 
 ## Measurements of the first use case (2026-11-30)
 
@@ -141,3 +140,55 @@ What it changes (§8 amended above):
   LOT-035), not a change of the contract.
 
 Open questions of this ADR: none closed by the measurements (the two Zod questions are tested in LOT-004).
+
+## Amendment, LOT-004 (2026-11-30): Zod version and what the generator does
+
+- **Zod is `^4.6.7`** in the `dependencies` of `plugins/apigee-explorer-common`; `yarn.lock` resolves it to exactly
+  `4.6.7` (published 2026-10-12, the `latest` dist-tag on 2026-11-30, older than the 7 days of `npmMinimalAgeGate`).
+  ADR 0006 §7 pins the major. A range, not an exact pin, so that an adopter's Backstage does not get a second copy of
+  Zod; the committed schemas still cannot change silently: the lockfile fixes the version CI generates with, and an
+  upgrade is a reviewed diff of `schemas/` (§3). The conformance tests use Ajv `8.20.0` with `ajv-formats` `3.0.1` as an
+  independent validator, pinned exactly, in `devDependencies` only.
+- **Observed on 4.6.7** (`yarn schemas:generate`, the committed files are what counts):
+  - `z.strictObject` is emitted as `"additionalProperties": false`; this closes the second open question.
+  - `.superRefine` (the cross-field rules of §7) is ignored by the JSON Schema output and does not throw, which is
+    what §7 needs: the JSON Schema validator accepts such a document, the reader refuses it.
+  - `.meta({ id })` wraps the schema in `$ref` and `$defs`: it is not used; the generator writes `$id` itself, after
+    `$schema`, with `title` and `description` next, and uses `io: 'input'` and the default `unrepresentable: 'throw'`.
+  - `z.iso.datetime()` accepts only `Z` by default; the contract uses `{ offset: true }`, since RFC 3339 allows an
+    offset. The `format: "date-time"` and the pattern are both in the schema.
+  - `z.record(z.string(), z.unknown())` (the `extensions` object) is emitted with `additionalProperties: {}`, and Zod
+    drops a `__proto__` key of it instead of setting a prototype.
+- **Choices the ADRs left open, made in the contract (additive to change later, `schemaVersion` minor):**
+  `coverage` is `{ environments[], resourceTypes[] }`, informational, with the five resource kinds of the table of
+  ADR 0004 §5; `source` is `{ repository, revision }`; `generator` is free text; `proxyPatterns[]` are non-empty
+  strings whose syntax belongs to the resolver (LOT-009), not to the contract; `lifecycleException` is the class name
+  only, and the `expiresAt` of ADR 0004 §6 is **not** a field of `spaces.json` (the ADR does not say where it lives;
+  it is for LOT-022 to place, in the exception class of the configuration or as a later minor of this contract);
+  `sourceUrl` is limited to `http` and `https` since the UI renders it as a link; a Space `id` follows the entity name
+  rule of ADR 0005 because it becomes `metadata.name`; `port` is 1 to 65535, as the Apigee reference states.
+- The compared attributes of ADR 0004 §5 are one table, `DESIRED_STATE_COMPARED_RESOURCES` of `-common`, shared with
+  the drift engine (LOT-018); a test lists the leaf properties of the generated schema against a hand-copied list of
+  the ADR table.
+- **§7 amended (round 1 of PR #76): more cross-field rules.** Besides the two of §7, the reader refuses, with the path
+  of both occurrences: Space ids that differ only in case (**case-insensitive**, since catalog names are, and a later
+  tightening would be a major); within one environment, a proxy name, shared-flow name, target-server name, flow-hook
+  `point` or key value map name listed twice (also in the organization-scope list and in each proxy's list), compared
+  exactly. Without them the expected value of a duplicated item is undefined for drift (ADR 0004 §5). The same name in
+  two environments stays valid. Error messages cite paths only and never echo a name from the document (no length
+  bound, and findings reach logs). Pre-release, so nothing that was valid is broken.
+- **§6 amended: closed enums and a newer minor.** In a document of a newer minor of major 1, an unknown value of
+  `coverage.resourceTypes`, or an unknown `point` of a flow hook, is set aside with a warning, like an unknown
+  property (for a hook, the whole hook, since its point is its identity); at the same or an older minor it is an error.
+  The published schema keeps the closed enums: it describes the version it was generated for.
+- **Flow hook without `sharedFlow`.** ADR 0004 §5 says "Every attribute of the table above beyond an item's identity is
+  optional in the desired-state contract (ADR 0002 §8)" and the identity of a hook is its point; the compared attribute
+  is the "attached shared flow (or none)". So `sharedFlow` stays optional and a hook declared without it has its
+  attachment **not managed** (nothing is compared). "Declared detached" is not supported by the text (an omitted
+  attribute is "not managed", never a value), and requiring `sharedFlow` would contradict "identity fields only are
+  required" (§8, issue #10). The platform's four points exist whether or not something is attached, so there is nothing
+  to assert for an empty one (ADR 0004 §5: "nothing is reported for one that has no shared flow and is not declared").
+- **Entity-name and namespace patterns** follow `@backstage/catalog-model` 1.10.3 (`isValidObjectName`,
+  `isValidNamespace` = `isValidDnsLabel`): a name is 1 to 63 characters, starts and ends with an alphanumeric, with
+  `-`, `_` and `.` inside; a namespace is alphanumerics separated by one or more `-`, accepted in either case since
+  Backstage lower-cases a reference.

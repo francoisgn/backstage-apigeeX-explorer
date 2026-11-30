@@ -40,7 +40,9 @@ describe('raw response schemas (written from the REST reference, strict)', () =>
     const errors = validateRaw('stats.get', {
       environments: [{ name: 'env-dev', dimensions: [{ nom: 'x' }] }],
     });
-    expect(errors).toEqual(['$.environments[0].dimensions[0].nom: unknown field']);
+    expect(errors).toEqual([
+      '$.environments[0].dimensions[0].nom: unknown field',
+    ]);
   });
 
   it('accepts a minimal valid response of every kind', () => {

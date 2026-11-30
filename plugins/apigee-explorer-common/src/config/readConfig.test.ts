@@ -122,7 +122,8 @@ describe('readApigeeExplorerConfig', () => {
           },
         },
         links: {
-          'link-a': 'https://example.com/{organization}/{environment}?p={proxy}',
+          'link-a':
+            'https://example.com/{organization}/{environment}?p={proxy}',
         },
       }),
     );
@@ -144,7 +145,11 @@ describe('readApigeeExplorerConfig', () => {
     });
 
     it('names apigeeExplorer.organizations when it is empty', () => {
-      expectIssue({ organizations: [] }, `${ROOT}.organizations`, 'at least one');
+      expectIssue(
+        { organizations: [] },
+        `${ROOT}.organizations`,
+        'at least one',
+      );
     });
 
     it('does not require organizations in demo mode', () => {
@@ -218,7 +223,9 @@ describe('readApigeeExplorerConfig', () => {
         ],
         [valid({ sources: { spaces: {} } }), `${ROOT}.sources.spaces`],
         [
-          valid({ drift: { exclusions: [{ resourceType: 't', reason: 'r' }] } }),
+          valid({
+            drift: { exclusions: [{ resourceType: 't', reason: 'r' }] },
+          }),
           `${ROOT}.drift.exclusions[0]`,
         ],
       ] as const) {
@@ -418,7 +425,9 @@ describe('readApigeeExplorerConfig', () => {
         'exactly one',
       );
       expectIssue(
-        valid({ drift: { exclusions: [{ ...base, name: 'a', pattern: 'b*' }] } }),
+        valid({
+          drift: { exclusions: [{ ...base, name: 'a', pattern: 'b*' }] },
+        }),
         `${ROOT}.drift.exclusions[0]`,
         'exactly one',
       );
@@ -471,7 +480,9 @@ describe('readApigeeExplorerConfig', () => {
 
     it('rejects a source with both or neither of url and path', () => {
       expectIssue(
-        valid({ sources: { spaces: { url: 'https://example.com/a', path: 'b' } } }),
+        valid({
+          sources: { spaces: { url: 'https://example.com/a', path: 'b' } },
+        }),
         `${ROOT}.sources.spaces`,
         'exactly one',
       );
@@ -573,15 +584,36 @@ describe('readApigeeExplorerConfig', () => {
         }),
         valid({ allowedFetchHosts: [`https://${SECRET}/x`, [SECRET]] }),
         valid({ refresh: { allowedScopes: [SECRET], enabled: SECRET } }),
-        valid({ dormancy: { windows: [SECRET], rules: [{ id: 'r', ...rule, severity: SECRET }] } }),
+        valid({
+          dormancy: {
+            windows: [SECRET],
+            rules: [{ id: 'r', ...rule, severity: SECRET }],
+          },
+        }),
         valid({
           dormancy: {
             rules: [{ id: SECRET, ...rule, environments: [SECRET] }],
             exceptions: { x: { skipRules: [SECRET] } },
           },
         }),
-        valid({ links: { a: `https://${SECRET}.example.com/{${SECRET}}`, b: `ftp://${SECRET}` } }),
-        valid({ drift: { exclusions: [{ resourceType: SECRET, name: SECRET, pattern: SECRET, reason: SECRET }] } }),
+        valid({
+          links: {
+            a: `https://${SECRET}.example.com/{${SECRET}}`,
+            b: `ftp://${SECRET}`,
+          },
+        }),
+        valid({
+          drift: {
+            exclusions: [
+              {
+                resourceType: SECRET,
+                name: SECRET,
+                pattern: SECRET,
+                reason: SECRET,
+              },
+            ],
+          },
+        }),
         valid({ sources: { spaces: { url: SECRET, path: SECRET } } }),
         SECRET,
       ];
@@ -641,7 +673,11 @@ describe('readApigeeExplorerConfig', () => {
     it.each(['https://', 'https:///x', 'https://?p={proxy}'])(
       'rejects the link template %s that has no host',
       template => {
-        expectIssue(valid({ links: { a: template } }), `${ROOT}.links.a`, 'https');
+        expectIssue(
+          valid({ links: { a: template } }),
+          `${ROOT}.links.a`,
+          'https',
+        );
       },
     );
 

@@ -1,0 +1,99 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://francoisgn.github.io/backstage-apigeeX-explorer/schemas/v1/spaces.schema.json",
+  "title": "Apigee Explorer spaces",
+  "description": "The Spaces file of the Apigee Explorer plugin: which API proxies belong to which Space (domain or team), and who owns it. Unknown properties are rejected, so that a typo fails in your CI. Not expressible in JSON Schema, enforced by the reader and the validation CLI: Space ids are unique in the document, compared case-insensitively. A proxy named in two Spaces is not an error here: the resolver reports a conflict.",
+  "type": "object",
+  "properties": {
+    "schemaVersion": {
+      "type": "string",
+      "pattern": "^1\\.(0|[1-9][0-9]*)$",
+      "description": "Version of this document format, \"<major>.<minor>\", starting at \"1.0\". Minor: additive changes only. Major: anything a valid older document could fail on. This schema accepts major 1."
+    },
+    "spaces": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^(?=[^/]{1,63}$)[A-Za-z0-9](?:[-A-Za-z0-9_.]*[A-Za-z0-9])?$",
+            "description": "Identifier of the Space, unique in the document and compared case-insensitively, as catalog names are. It is the name of the catalog `System` (1 to 63 characters, starting and ending with a letter or digit, with \"-\", \"_\" and \".\" inside) and the value of the annotation `apigee.googleapis.com/space`."
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Display name of the Space."
+          },
+          "description": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Optional text shown with the Space."
+          },
+          "owner": {
+            "type": "string",
+            "pattern": "^(?:[A-Za-z][A-Za-z0-9]*:)?(?:(?=[^/]{1,63}\\/)[A-Za-z0-9]+(?:-+[A-Za-z0-9]+)*\\/)?(?=[^/]{1,63}$)[A-Za-z0-9](?:[-A-Za-z0-9_.]*[A-Za-z0-9])?$",
+            "description": "Catalog entity reference of the owning team, for example `group:default/team-a`. A bare name such as `team-a` is read as `group:default/team-a`."
+          },
+          "domain": {
+            "type": "string",
+            "pattern": "^(?:[A-Za-z][A-Za-z0-9]*:)?(?:(?=[^/]{1,63}\\/)[A-Za-z0-9]+(?:-+[A-Za-z0-9]+)*\\/)?(?=[^/]{1,63}$)[A-Za-z0-9](?:[-A-Za-z0-9_.]*[A-Za-z0-9])?$",
+            "description": "Optional catalog entity reference of the domain above the Space, for example `domain:default/domain-a`. A bare name is read as `domain:default/<name>`."
+          },
+          "proxies": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "description": "Name of the API proxy, as in Apigee. The same name can be listed in several Spaces: the resolver reports that as a conflict, the document stays valid."
+                },
+                "lifecycleException": {
+                  "type": "string",
+                  "minLength": 1,
+                  "description": "Class of dormancy exception of this proxy, an opaque name defined in the plugin configuration (`apigeeExplorer.dormancy.exceptions`). It can only make a verdict less severe."
+                }
+              },
+              "required": [
+                "name"
+              ],
+              "additionalProperties": false
+            },
+            "description": "API proxies that belong to this Space by name. An explicit name wins over `proxyPatterns`."
+          },
+          "proxyPatterns": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "description": "Pattern matched against proxy names. The matching syntax is fixed by the Spaces resolver, not by this contract."
+            },
+            "description": "Patterns that add proxies to this Space. A proxy matched by the patterns of two Spaces, or named in two Spaces, is reported as a conflict by the resolver and assigned to neither."
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "owner"
+        ],
+        "additionalProperties": false
+      },
+      "description": "The Spaces: groups of API proxies, each with an owner. A Space is a logical group defined by the adopter, independent of the native Spaces of Apigee."
+    },
+    "extensions": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string"
+      },
+      "additionalProperties": {},
+      "description": "Free-form object for data specific to your organisation. The plugin never reads it. It is the only place where unknown properties are accepted."
+    }
+  },
+  "required": [
+    "schemaVersion",
+    "spaces"
+  ],
+  "additionalProperties": false
+}

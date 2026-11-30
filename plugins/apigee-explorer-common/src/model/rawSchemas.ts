@@ -25,10 +25,7 @@ const kindOf = (v: unknown): string => {
   return v === null ? 'null' : typeof v;
 };
 
-const leaf = <T>(
-  expected: string,
-  ok: (v: unknown) => boolean,
-): Schema<T> => ({
+const leaf = <T>(expected: string, ok: (v: unknown) => boolean): Schema<T> => ({
   check: (v, path, errors) => {
     if (!ok(v)) errors.push(`${path}: expected ${expected}`);
   },
@@ -38,12 +35,17 @@ const string = leaf<string>('a string', v => typeof v === 'string');
 const boolean = leaf<boolean>('a boolean', v => typeof v === 'boolean');
 const integer = leaf<number>('an integer', v => Number.isInteger(v));
 /** A JSON string holding an int64, as the reference types `format: int64` fields. */
-const int64 = leaf<string>('an int64 string', v => typeof v === 'string' && /^-?\d+$/.test(v));
+const int64 = leaf<string>(
+  'an int64 string',
+  v => typeof v === 'string' && /^-?\d+$/.test(v),
+);
 /** Any JSON value: documented fields the plugin does not read are accepted without looking inside. */
 const anyValue: Schema<unknown> = { check: () => undefined };
 
 const oneOf = <T extends string>(...values: T[]): Schema<T> =>
-  leaf<T>(`one of ${values.join(', ')}`, v => (values as unknown[]).includes(v));
+  leaf<T>(`one of ${values.join(', ')}`, v =>
+    (values as unknown[]).includes(v),
+  );
 
 const list = <T>(item: Schema<T>): Schema<T[]> => ({
   check: (v, path, errors) => {
@@ -61,7 +63,8 @@ const record = <T>(item: Schema<T>): Schema<Record<string, T>> => ({
       errors.push(`${path}: expected an object`);
       return;
     }
-    for (const [k, x] of Object.entries(v as object)) item.check(x, `${path}.${k}`, errors);
+    for (const [k, x] of Object.entries(v as object))
+      item.check(x, `${path}.${k}`, errors);
   },
 });
 
@@ -108,7 +111,11 @@ const apiProxy = object(
     latestRevisionId: string,
     labels: record(string),
     readOnly: boolean,
-    apiProxyType: oneOf('API_PROXY_TYPE_UNSPECIFIED', 'PROGRAMMABLE', 'CONFIGURABLE'),
+    apiProxyType: oneOf(
+      'API_PROXY_TYPE_UNSPECIFIED',
+      'PROGRAMMABLE',
+      'CONFIGURABLE',
+    ),
     space: string,
   },
 );
@@ -116,7 +123,12 @@ const apiProxy = object(
 /** SharedFlow, REST API definition `GoogleCloudApigeeV1SharedFlow` (organizations.sharedflows.list response). */
 const sharedFlow = object(
   { name: string },
-  { metaData: entityMetadata, space: string, revision: list(string), latestRevisionId: string },
+  {
+    metaData: entityMetadata,
+    space: string,
+    revision: list(string),
+    latestRevisionId: string,
+  },
 );
 
 /** Deployment, REST API definition `GoogleCloudApigeeV1Deployment`; observed items: ADR 0003, measurement M7. */
@@ -127,7 +139,11 @@ const deployment = object(
     revision: string,
     environment: string,
     deployStartTime: int64,
-    proxyDeploymentType: oneOf('PROXY_DEPLOYMENT_TYPE_UNSPECIFIED', 'STANDARD', 'EXTENSIBLE'),
+    proxyDeploymentType: oneOf(
+      'PROXY_DEPLOYMENT_TYPE_UNSPECIFIED',
+      'STANDARD',
+      'EXTENSIBLE',
+    ),
     state: oneOf('RUNTIME_STATE_UNSPECIFIED', 'READY', 'PROGRESSING', 'ERROR'),
     serviceAccount: string,
     errors: anyValue,
@@ -195,14 +211,26 @@ const targetServer = object(
     description: string,
     isEnabled: boolean,
     sSLInfo: tlsInfo,
-    protocol: oneOf('PROTOCOL_UNSPECIFIED', 'HTTP', 'HTTP2', 'GRPC_TARGET', 'GRPC', 'EXTERNAL_CALLOUT'),
+    protocol: oneOf(
+      'PROTOCOL_UNSPECIFIED',
+      'HTTP',
+      'HTTP2',
+      'GRPC_TARGET',
+      'GRPC',
+      'EXTERNAL_CALLOUT',
+    ),
   },
 );
 
 /** FlowHook, https://docs.cloud.google.com/apigee/docs/reference/apis/apigee/rest/v1/organizations.environments.flowhooks */
 const flowHook = object(
   {},
-  { flowHookPoint: string, description: string, sharedFlow: string, continueOnError: boolean },
+  {
+    flowHookPoint: string,
+    description: string,
+    sharedFlow: string,
+    continueOnError: boolean,
+  },
 );
 
 /**
@@ -217,8 +245,14 @@ const metricValue: Schema<string | { value: string; timestamp: number }> = {
   },
 };
 const metric = object({}, { name: string, values: list(metricValue) });
-const dimensionMetric = object({}, { name: string, individualNames: list(string), metrics: list(metric) });
-const statsBlock = object({}, { name: string, metrics: list(metric), dimensions: list(dimensionMetric) });
+const dimensionMetric = object(
+  {},
+  { name: string, individualNames: list(string), metrics: list(metric) },
+);
+const statsBlock = object(
+  {},
+  { name: string, metrics: list(metric), dimensions: list(dimensionMetric) },
+);
 
 /** Stats, https://docs.cloud.google.com/apigee/docs/reference/apis/apigee/rest/v1/organizations.environments.stats */
 const stats = object(
@@ -250,16 +284,26 @@ export const RAW_RESPONSE_SCHEMAS = {
 
 /** Raw response types, inferred from the schemas above. */
 export type RawApisList = Infer<(typeof RAW_RESPONSE_SCHEMAS)['apis.list']>;
-export type RawSharedFlowsList = Infer<(typeof RAW_RESPONSE_SCHEMAS)['sharedflows.list']>;
-export type RawDeploymentsList = Infer<(typeof RAW_RESPONSE_SCHEMAS)['deployments.list']>;
-export type RawApiProxyRevision = Infer<(typeof RAW_RESPONSE_SCHEMAS)['apis.revisions.get']>;
-export type RawTargetServer = Infer<(typeof RAW_RESPONSE_SCHEMAS)['targetservers.get']>;
+export type RawSharedFlowsList = Infer<
+  (typeof RAW_RESPONSE_SCHEMAS)['sharedflows.list']
+>;
+export type RawDeploymentsList = Infer<
+  (typeof RAW_RESPONSE_SCHEMAS)['deployments.list']
+>;
+export type RawApiProxyRevision = Infer<
+  (typeof RAW_RESPONSE_SCHEMAS)['apis.revisions.get']
+>;
+export type RawTargetServer = Infer<
+  (typeof RAW_RESPONSE_SCHEMAS)['targetservers.get']
+>;
 export type RawFlowHook = Infer<(typeof RAW_RESPONSE_SCHEMAS)['flowhooks.get']>;
 export type RawStats = Infer<(typeof RAW_RESPONSE_SCHEMAS)['stats.get']>;
 
 /** Messages (`$.path: problem`) for a response of the given kind; empty when it conforms. */
 export function validateRaw(kind: string, value: unknown): string[] {
-  const schema = (RAW_RESPONSE_SCHEMAS as Record<string, Schema<unknown>>)[kind];
+  const schema = (RAW_RESPONSE_SCHEMAS as Record<string, Schema<unknown>>)[
+    kind
+  ];
   if (!schema) return [`$: no response schema for kind "${kind}"`];
   const errors: string[] = [];
   schema.check(value, '$', errors);
