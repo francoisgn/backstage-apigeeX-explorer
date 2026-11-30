@@ -60,11 +60,12 @@ export interface MatrixRow {
   listed: boolean;
   cells: MatrixCell[];
   /**
-   * True when more than one distinct revision is deployed across the row's environments (or two in one). Computed
-   * from the deployed cells only: an `unknown` cell cannot be compared, so `false` is no proof of "no skew" when the
-   * row has an `unknown` cell.
+   * Whether the row's revisions differ between environments. `yes`: more than one distinct revision is deployed
+   * (across environments, or two in one), whatever the unknown cells hold. `unknown`: the deployed cells do not
+   * differ but at least one cell is `unknown`, so "in sync" cannot be claimed. `no`: no differing revisions and
+   * every cell is known (`deployed` or `absent`).
    */
-  revisionSkew: boolean;
+  revisionSkew: 'yes' | 'no' | 'unknown';
   /** Names of the key value maps of proxy scope, never entries (ADR 0003 section 1). Proxy rows only. */
   proxyKeyValueMaps?: string[];
   /** Spaces assignment, proxy rows only, present when an assignment was given. */
@@ -99,13 +100,18 @@ export interface Matrix {
 }
 
 /**
- * The Spaces assignment `buildMatrix` takes: the minimal shape of the Spaces resolver output (ADR 0004 section 3),
- * defined here so that the builder does not depend on the resolver.
+ * The Spaces assignment `buildMatrix` takes: a structural subset of `SpacesResolution`, the output of the Spaces
+ * resolver (`resolveSpaces`, `engine/spaces.ts`, LOT-009, ADR 0004 section 3), so that the resolver output is passed
+ * as is. Mirrored here, not imported, so that the builder does not depend on the resolver; only `name`, `id`, `proxy`
+ * and `spaces` are read. The builder never re-detects a conflict: the resolver is the single place for that.
  */
 export interface MatrixSpacesInput {
-  /** Space id to the proxy names assigned to it. */
-  bySpace: Readonly<Record<string, readonly string[]>>;
-  /** Proxies the resolver reported as claimed by several Spaces. */
+  /** The Spaces and the proxies assigned to each (`ResolvedSpace`). */
+  bySpace: ReadonlyArray<{
+    id: string;
+    proxies: ReadonlyArray<{ name: string }>;
+  }>;
+  /** Proxies claimed by several Spaces, assigned to none (`SpaceConflict`). */
   conflicts?: ReadonlyArray<{
     proxy: string;
     spaces: readonly string[];

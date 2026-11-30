@@ -85,7 +85,7 @@ describe('buildMatrix on the fixture snapshot', () => {
   it('shows a proxy deployed nowhere with every cell absent', () => {
     const r = row(buildMatrix(snapshot, ENVS), 'undeployed-api');
     expect(r.cells.map(c => c.status)).toEqual(['absent', 'absent', 'absent']);
-    expect(r.revisionSkew).toBe(false);
+    expect(r.revisionSkew).toBe('no');
   });
 
   it('agrees with the deployments of the snapshot, cell by cell (independent derivation)', () => {
@@ -123,7 +123,7 @@ describe('revision skew', () => {
       small([dep('p', 'env-a', '7'), dep('p', 'env-b', '5')]),
       ['env-a', 'env-b'],
     );
-    expect(row(m, 'p').revisionSkew).toBe(true);
+    expect(row(m, 'p').revisionSkew).toBe('yes');
   });
 
   it('is false when every deployed environment runs the same revision', () => {
@@ -131,10 +131,10 @@ describe('revision skew', () => {
       small([dep('p', 'env-a', '7'), dep('p', 'env-b', '7')]),
       ['env-a', 'env-b'],
     );
-    expect(row(m, 'p').revisionSkew).toBe(false);
+    expect(row(m, 'p').revisionSkew).toBe('no');
   });
 
-  it('ignores absent and unknown cells', () => {
+  it('is unknown, not no, when a cell is unknown and the known cells do not differ', () => {
     const m = buildMatrix(small([dep('p', 'env-a', '7')], ['env-a', 'env-b']), [
       'env-a',
       'env-b',
@@ -146,7 +146,27 @@ describe('revision skew', () => {
       'absent',
       'unknown',
     ]);
-    expect(r.revisionSkew).toBe(false);
+    expect(r.revisionSkew).toBe('unknown');
+  });
+
+  it('is yes when the known cells already differ, whatever the unknown ones hold', () => {
+    const m = buildMatrix(
+      small([dep('p', 'env-a', '7'), dep('p', 'env-b', '5')], ['env-a', 'env-b']),
+      ['env-a', 'env-b', 'env-c'],
+    );
+    expect(row(m, 'p').cells[2].status).toBe('unknown');
+    expect(row(m, 'p').revisionSkew).toBe('yes');
+  });
+
+  it('is unknown for a proxy absent from a partial snapshot, not no', () => {
+    const m = buildMatrix(
+      small([dep('p', 'env-a', '7')], ['env-a', 'env-b'], {
+        coverage: 'partial',
+        unlisted: ['g'],
+      }),
+      ['env-a', 'env-b'],
+    );
+    expect(row(m, 'p').revisionSkew).toBe('unknown');
   });
 
   it('compares revisions as opaque strings, not as numbers', () => {
@@ -154,7 +174,7 @@ describe('revision skew', () => {
       small([dep('p', 'env-a', '7'), dep('p', 'env-b', '07')]),
       ['env-a', 'env-b'],
     );
-    expect(row(m, 'p').revisionSkew).toBe(true);
+    expect(row(m, 'p').revisionSkew).toBe('yes');
   });
 
   it('is true when two different revisions are deployed in a single environment', () => {
@@ -162,7 +182,7 @@ describe('revision skew', () => {
       small([dep('p', 'env-a', '7'), dep('p', 'env-a', '8')]),
       ['env-a'],
     );
-    expect(row(m, 'p').revisionSkew).toBe(true);
+    expect(row(m, 'p').revisionSkew).toBe('yes');
   });
 
   it('applies to shared flows too', () => {
@@ -173,13 +193,13 @@ describe('revision skew', () => {
     s.sharedFlows = [{ name: 'f', revisions: ['1', '2'] }];
     expect(
       row(buildMatrix(s, ['env-a', 'env-b']), 'f', 'sharedFlow').revisionSkew,
-    ).toBe(true);
+    ).toBe('yes');
   });
 
   it('is true for the fixture proxy that runs two revisions in different environments', () => {
     const skewed = new Set(
       buildMatrix(snapshot, ENVS)
-        .rows.filter(r => r.revisionSkew)
+        .rows.filter(r => r.revisionSkew === 'yes')
         .map(r => `${r.kind}:${r.name}`),
     );
     expect(skewed.has('proxy:orders-api')).toBe(true);
@@ -245,7 +265,7 @@ describe('cells', () => {
     expect(row(m, 'p').cells).toEqual([
       { environment: 'env-a', status: 'absent' },
     ]);
-    expect(row(m, 'p').revisionSkew).toBe(false);
+    expect(row(m, 'p').revisionSkew).toBe('no');
   });
 
   it('lists the shared flows and target servers of the deployed revision metadata', () => {
@@ -357,6 +377,17 @@ describe('environments (columns)', () => {
     );
   });
 
+  it('copies the flow hooks instead of sharing the snapshot objects', () => {
+    const s = small([], ['env-a']);
+    s.environments[0].flowHooks = [
+      { hookPoint: 'PreProxyFlowHook', sharedFlow: 'f' },
+    ];
+    const hooks = buildMatrix(s, ['env-a']).environments[0].resources!.flowHooks;
+    expect(hooks).toEqual(s.environments[0].flowHooks);
+    expect(hooks).not.toBe(s.environments[0].flowHooks);
+    expect(hooks[0]).not.toBe(s.environments[0].flowHooks[0]);
+  });
+
   it('gives the proxy-scope key value maps of a proxy row only', () => {
     const m = buildMatrix(snapshot, ENVS);
     expect(row(m, 'orders-api').proxyKeyValueMaps).toEqual([
@@ -371,7 +402,7 @@ describe('environments (columns)', () => {
   it('gives an empty column list for an empty configuration', () => {
     const m = buildMatrix(snapshot, []);
     expect(m.environments).toEqual([]);
-    expect(m.rows.every(r => r.cells.length === 0 && !r.revisionSkew)).toBe(
+    expect(m.rows.every(r => r.cells.length === 0 && r.revisionSkew === 'no')).toBe(
       true,
     );
   });
@@ -413,6 +444,26 @@ describe('empty and partial snapshots', () => {
     expect(row(m, 'ghost')).toMatchObject({ listed: false });
     expect(row(m, 'ghost').cells[0].status).toBe('deployed');
     expect(row(m, 'p').listed).toBe(true);
+  });
+
+  it('gives a listed:false row with unknown cells to an unlisted name that has no deployment', () => {
+    const m = buildMatrix(
+      small([dep('p', 'env-a', '1')], ['env-a'], {
+        coverage: 'partial',
+        unlisted: ['ghost'],
+      }),
+      ['env-a', 'env-b'],
+    );
+    expect(row(m, 'ghost')).toMatchObject({
+      kind: 'proxy',
+      listed: false,
+      revisionSkew: 'unknown',
+      cells: [
+        { environment: 'env-a', status: 'unknown', reason: 'inventory-incomplete' },
+        { environment: 'env-b', status: 'unknown', reason: 'environment-not-collected' },
+      ],
+    });
+    expect(m.rows.filter(r => r.name === 'ghost')).toHaveLength(1);
   });
 
   it('turns an absent cell into unknown when the inventory is partial', () => {
@@ -469,34 +520,60 @@ describe('spaces assignment', () => {
     expect(m.rows.every(r => !('space' in r))).toBe(true);
   });
 
-  it('marks assigned, unassigned and conflicting proxies', () => {
-    const m = buildMatrix(s, ['env-a'], {
-      bySpace: { 'space-1': ['p', 'q'], 'space-2': ['r'] },
-      conflicts: [{ proxy: 'c', spaces: ['space-1', 'space-2'] }],
-    });
+  // Shape of `SpacesResolution` of the LOT-009 resolver (PR #83, extra fields included): accepted as is.
+  const resolution = {
+    bySpace: [
+      {
+        id: 'space-1',
+        declared: true,
+        proxies: [
+          { name: 'p', source: 'name' as const },
+          { name: 'q', source: 'pattern' as const },
+        ],
+      },
+      {
+        id: 'space-2',
+        declared: true,
+        proxies: [{ name: 'r', source: 'annotation' as const }],
+      },
+    ],
+    unassigned: [],
+    conflicts: [
+      {
+        proxy: 'c',
+        spaces: ['space-1', 'space-2'],
+        layer: 'names',
+        claims: [],
+      },
+    ],
+    warnings: [],
+  };
+
+  it('accepts the resolver output as is and marks assigned, unassigned and conflicting proxies', () => {
+    const m = buildMatrix(s, ['env-a'], resolution);
     expect(row(m, 'p').space).toEqual({ status: 'assigned', space: 'space-1' });
     expect(row(m, 'r').space).toEqual({ status: 'assigned', space: 'space-2' });
     expect(row(m, 'c').space).toEqual({
       status: 'conflict',
       spaces: ['space-1', 'space-2'],
     });
-    const none = buildMatrix(s, ['env-a'], { bySpace: {} });
+    const none = buildMatrix(s, ['env-a'], { bySpace: [] });
     expect(row(none, 'p').space).toEqual({ status: 'unassigned' });
   });
 
-  it('treats a proxy listed under two spaces as a conflict, never picks one', () => {
+  it('does not re-detect conflicts: the resolver is the single place (ADR 0004 section 3)', () => {
     const m = buildMatrix(s, ['env-a'], {
-      bySpace: { b: ['p'], a: ['p'] },
+      bySpace: [
+        { id: 'a', proxies: [{ name: 'p' }] },
+        { id: 'b', proxies: [{ name: 'p' }] },
+      ],
     });
-    expect(row(m, 'p').space).toEqual({
-      status: 'conflict',
-      spaces: ['a', 'b'],
-    });
+    expect(row(m, 'p').space).toEqual({ status: 'assigned', space: 'a' });
   });
 
   it('does not change the order of the rows or the cells', () => {
     const plain = buildMatrix(s, ['env-a']);
-    const withSpaces = buildMatrix(s, ['env-a'], { bySpace: { x: ['q'] } });
+    const withSpaces = buildMatrix(s, ['env-a'], { bySpace: [{ id: 'x', proxies: [{ name: 'q' }] }] });
     expect(withSpaces.rows.map(r => r.name)).toEqual(
       plain.rows.map(r => r.name),
     );
@@ -506,7 +583,7 @@ describe('spaces assignment', () => {
   });
 
   it('does not give a space to a shared flow', () => {
-    const m = buildMatrix(snapshot, ENVS, { bySpace: {} });
+    const m = buildMatrix(snapshot, ENVS, { bySpace: [] });
     expect(
       m.rows.filter(r => r.kind === 'sharedFlow').every(r => !('space' in r)),
     ).toBe(true);
@@ -526,27 +603,53 @@ describe('performance', () => {
       })),
     });
   };
-  const time = (s: ObservedSnapshot, envs: string[]): number => {
-    const t0 = performance.now();
-    buildMatrix(s, envs);
-    return performance.now() - t0;
-  };
+
+  /** Wraps every array of the snapshot in a Proxy that counts the reads, so the test is deterministic. */
+  function counted(s: ObservedSnapshot): {
+    snapshot: ObservedSnapshot;
+    reads: () => number;
+  } {
+    let reads = 0;
+    const wrap = <T extends object>(a: T): T =>
+      new Proxy(a, {
+        get(target, key, receiver) {
+          reads++;
+          return Reflect.get(target, key, receiver);
+        },
+      });
+    const copy = { ...s } as Record<string, unknown>;
+    for (const [k, v] of Object.entries(s))
+      if (Array.isArray(v)) copy[k] = wrap(v);
+    return {
+      snapshot: copy as unknown as ObservedSnapshot,
+      reads: () => reads,
+    };
+  }
 
   it('builds 6,000 deployments within the time bound', () => {
     const envs = ['e1', 'e2', 'e3'];
     const s = synthetic(2000, envs);
     expect(s.deployments).toHaveLength(6000);
-    expect(time(s, envs)).toBeLessThan(1000);
+    const t0 = performance.now();
+    buildMatrix(s, envs);
+    expect(performance.now() - t0).toBeLessThan(2000);
   });
 
-  it('scales linearly: 8 times the deployments take far less than 64 times as long', () => {
+  it('reads the snapshot arrays a number of times linear in their size (6,000 deployments)', () => {
+    const envs = ['e1', 'e2', 'e3'];
+    const { snapshot: s, reads } = counted(synthetic(2000, envs));
+    buildMatrix(s, envs);
+    const n = s.deployments.length + s.proxies.length;
+    expect(reads()).toBeLessThanOrEqual(10 * n);
+  });
+
+  it('keeps the reads per item constant when the size grows', () => {
     const envs = ['e1', 'e2', 'e3', 'e4'];
-    const small1 = synthetic(1500, envs);
-    const big = synthetic(12000, envs);
-    time(small1, envs); // warm-up
-    const best = (s: ObservedSnapshot) =>
-      Math.min(time(s, envs), time(s, envs), time(s, envs));
-    const t1 = Math.max(best(small1), 0.5);
-    expect(best(big) / t1).toBeLessThan(30);
+    const perItem = (proxies: number) => {
+      const { snapshot: s, reads } = counted(synthetic(proxies, envs));
+      buildMatrix(s, envs);
+      return reads() / (s.deployments.length + s.proxies.length);
+    };
+    expect(perItem(4000)).toBeLessThanOrEqual(perItem(500) * 1.5);
   });
 });

@@ -54,6 +54,7 @@ function groupDeployments(
 function rowNames(
   listed: ReadonlyArray<{ name: string }>,
   deployed: ReadonlyMap<string, unknown>,
+  unlisted: readonly string[] = [],
 ): Array<{ name: string; listed: boolean }> {
   const seen = new Set<string>();
   const out: Array<{ name: string; listed: boolean }> = [];
@@ -62,7 +63,7 @@ function rowNames(
     seen.add(name);
     out.push({ name, listed: true });
   }
-  for (const name of sorted(deployed.keys())) {
+  for (const name of sorted(new Set([...deployed.keys(), ...unlisted]))) {
     if (!seen.has(name)) out.push({ name, listed: false });
   }
   return out;
@@ -86,31 +87,22 @@ function resourceUnion(
 function spaceAssignments(
   spaces: MatrixSpacesInput,
 ): Map<string, MatrixSpaceAssignment> {
-  const claims = new Map<string, Set<string>>();
-  const claim = (proxy: string, space: string) => {
-    let set = claims.get(proxy);
-    if (!set) claims.set(proxy, (set = new Set()));
-    set.add(space);
-  };
-  for (const [space, proxies] of Object.entries(spaces.bySpace)) {
-    for (const proxy of proxies) claim(proxy, space);
-  }
-  // A proxy the resolver reported as conflicting, or one that appears under two Spaces here, is assigned to none.
-  const reported = new Set<string>();
-  for (const c of spaces.conflicts ?? []) {
-    reported.add(c.proxy);
-    for (const space of c.spaces) claim(c.proxy, space);
-  }
   const out = new Map<string, MatrixSpaceAssignment>();
-  for (const [proxy, set] of claims) {
-    out.set(
-      proxy,
-      reported.has(proxy) || set.size > 1
-        ? { status: 'conflict', spaces: sorted(set) }
-        : { status: 'assigned', space: [...set][0] },
-    );
+  for (const space of spaces.bySpace) {
+    for (const { name } of space.proxies) {
+      if (!out.has(name)) out.set(name, { status: 'assigned', space: space.id });
+    }
+  }
+  // The resolver's verdict wins: a conflicting proxy is assigned to none.
+  for (const c of spaces.conflicts ?? []) {
+    out.set(c.proxy, { status: 'conflict', spaces: sorted(c.spaces) });
   }
   return out;
+}
+
+function skew(distinctRevisions: number, unknownCell: boolean) {
+  if (distinctRevisions > 1) return 'yes' as const;
+  return unknownCell ? ('unknown' as const) : ('no' as const);
 }
 
 /**
@@ -141,7 +133,7 @@ export function buildMatrix(
       collected: true,
       resources: {
         targetServers: sorted(env.targetServers.map(t => t.name)),
-        flowHooks: env.flowHooks,
+        flowHooks: env.flowHooks.map(h => ({ ...h })),
         keyValueMaps: sorted(env.keyValueMaps),
       },
     };
@@ -170,9 +162,11 @@ export function buildMatrix(
   ): MatrixRow => {
     const deployed = grouped[kind].get(name);
     const distinct = new Set<string>();
+    let unknownCell = false;
     const cells: MatrixCell[] = names.map(environment => {
       const revisions = deployed?.get(environment);
       if (!revisions) {
+        if (!collected.has(environment) || partial) unknownCell = true;
         if (!collected.has(environment))
           return {
             environment,
@@ -213,7 +207,7 @@ export function buildMatrix(
       name,
       listed,
       cells,
-      revisionSkew: distinct.size > 1,
+      revisionSkew: skew(distinct.size, unknownCell),
     };
     if (kind === 'proxy') {
       row.proxyKeyValueMaps = sorted(proxyKvms.get(name) ?? []);
@@ -224,7 +218,7 @@ export function buildMatrix(
   };
 
   const rows: MatrixRow[] = [
-    ...rowNames(snapshot.proxies, grouped.proxy).map(r =>
+    ...rowNames(snapshot.proxies, grouped.proxy, snapshot.unlisted).map(r =>
       buildRow('proxy', r.name, r.listed),
     ),
     ...rowNames(snapshot.sharedFlows, grouped.sharedFlow).map(r =>
