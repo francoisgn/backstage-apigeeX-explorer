@@ -1,6 +1,6 @@
 # 0006 — Dependencies: `versions:bump` for Backstage, Dependabot for the rest, scheduled CVE audit
 
-**Status:** Proposed — 2026-11-28 (the operator accepts)
+**Status:** Accepted — 2026-11-30 (operator, accepted at the merge of PR #72)
 
 ## Context
 

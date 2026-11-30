@@ -1,6 +1,6 @@
 # 0004 — Drift and dormancy engines: pure functions over normalised snapshots
 
-**Status:** Proposed — 2026-11-28 (the operator accepts)
+**Status:** Accepted — 2026-11-30 (operator, accepted at the merge of PR #72)
 
 ## Context
 
@@ -32,8 +32,11 @@ into the engine" (`.harness/docs/ESSENTIALS.md`).
    (the evaluation instant `now` is an argument), no logging, deterministic output order. They import only the
    contract types.
 
-2. **Unit of analysis in 0.1.0: the API proxy per environment** `(organization, environment, proxy)`. Base path and
-   path-suffix granularity (`proxy_basepath`, `proxy_pathsuffix` dimensions) is deferred (Open questions).
+2. **Unit of analysis: the API proxy per environment** `(organization, environment, proxy)`. Decided 2026-11-30 on
+   measurement (M6): the unit stays the proxy per environment; **`proxy_pathsuffix` is never queried** (over 10,000
+   distinct suffixes on one proxy, built from resource ids in paths: the query truncates at the row limit and hides
+   whole proxies), and the `proxy_basepath` dimension adds nothing (one value per proxy everywhere). A finer
+   granularity would need a new decision and a superseding ADR.
 
 3. **Spaces resolver** `resolveSpaces(spaces, proxyNames, annotations) → { bySpace, unassigned, conflicts }`.
    Explicit proxy names win over `proxyPatterns`; a proxy matched by the patterns of two Spaces, or named in two
@@ -91,6 +94,15 @@ into the engine" (`.harness/docs/ESSENTIALS.md`).
      unused. There is no other way to silence a finding.
    - **An attribute the document does not declare for an item** (for example a deployment without `revision`)
      cannot be compared: the finding lists it under `notDeclared` and the UI shows it; it is never assumed equal.
+     **Not declared means "not managed", and it is not a deviation** (stated 2026-11-30): `notDeclared` entries do
+     not count in the deviation counts of the report and do not turn an `in-sync` item into `changed`; they are
+     information. Every attribute of the table above beyond an item's identity is optional in the desired-state
+     contract (ADR 0002 §8), including whole arrays (for example no `flowHooks[]`). Two things stay deviations,
+     under the standing decision `drift.policy` and whatever `coverage` says: an observed **item** the document
+     does not declare (`unmanaged`: a proxy, shared flow, target server or KVM absent from the document, or a flow
+     hook with a shared flow attached when the document declares no `flowHooks[]`), and a declared attribute whose
+     value differs (`changed`). A hook point with nothing attached is not an item: the four hook points are fixed
+     by the platform, so nothing is reported for one that has no shared flow and is not declared.
    - **Report-level deviations.** When comparison is impossible the pipeline gap is itself a deviation, shown as a
      red banner: `desired-state-stale` (older than `maxDesiredAgeHours`), `desired-state-invalid`,
      `desired-state-absent` (drift is configured and no document could be loaded), `inventory-incomplete`
@@ -117,6 +129,7 @@ into the engine" (`.harness/docs/ESSENTIALS.md`).
      apigeeExplorer:
        dormancy:
          windows: [7, 30, 90]            # days, each <= 90 (the only built-in default)
+                                         # one request spans <= 92 days, longer ranges are chunked (ADR 0003 §3)
          rules:
            - id: dead                    # status name shown in the UI
              windowDays: 90
@@ -197,7 +210,50 @@ into the engine" (`.harness/docs/ESSENTIALS.md`).
 
 ## Open questions
 
-- **Endpoint granularity** (operator): the brief says "per proxy/endpoint". 0.1.0 proposes the proxy per environment.
-  Going down to base path or path suffix needs a decision on cardinality (path parameters) and on the definition of
-  an endpoint (conditional flows live in the proxy bundle, which this plugin does not download).
-- The response shape and permission of `flowhooks.list` were not read (only the resource fields): LOT-005 / LOT-027.
+- *Closed 2026-11-30:* **endpoint granularity** (operator): the brief says "per proxy/endpoint". The unit is the
+  proxy per environment (§2); measured cardinality rules out the path suffix and the base path adds nothing. The
+  decision DEC-2 (#3) is answered by this.
+- *Closed 2026-11-30:* the response shape and permission of `flowhooks.list` → `GET …/flowhooks` returns an array of
+  hook-point names, permission `apigee.flowhooks.list`; `GET …/flowhooks/{flowhook}` returns
+  `{flowHookPoint, continueOnError, sharedFlow?}`, permission `apigee.flowhooks.getSharedFlow` (ADR 0003, M7).
+  LOT-005 records the fixtures, LOT-027 the permissions.
+
+## Measurements of the first use case (2026-11-30)
+
+Source: the measurements M5, M6 and M7 of [FIRST-USE-CASE.md](../FIRST-USE-CASE.md), taken on the first real use
+case (orders of magnitude only, ADR 0007).
+
+**M5, what the IaC can export (drift).** Exportable now: the proxy and shared-flow revision, the target server
+`host`, `port` and `tls.enabled`, the KVM names. With effort: the other target-server TLS attributes, all unused live
+today. Not exportable: flow hooks (not codified; live, the four hook points exist with nothing attached). What it
+changes:
+
+- **Amended (§5): every attribute beyond an item's identity is optional, and an attribute the adopter does not
+  declare is "not managed", not drift.** The text already reported it under `notDeclared` and never assumed it
+  equal; it now says in addition that it is not a deviation and not counted, and what stays a deviation (an
+  observed item that is not declared, a declared attribute that differs). `coverage` still never suppresses a
+  finding.
+- Consequence on the first use case: the TLS attributes beyond `tls.enabled` and the flow hooks are `notDeclared`
+  until the adopter's export grows; with the four hook points empty live, no `unmanaged` hook is raised.
+- The deviation counts of LOT-020 exclude `notDeclared`; the detail panel still lists them.
+- The drift table of §5 and the contract stay the same list (a test compares them, ADR 0002 §8); only the
+  required-ness changes.
+
+**M6, traffic (dormancy).**
+
+- `stats.get` refuses a range over 92 days (HTTP 400): a request spans at most 92 days and a longer range is
+  chunked (ADR 0003 §3). The configured windows stay at most 90 days (§6).
+- **The unit stays the proxy per environment** (§2 amended): `proxy_pathsuffix` explodes and truncates, `proxy_basepath`
+  has one value per proxy. Never query either.
+- A `stats/apiproxy` query over 90 days took 2 to 8 s per environment; the observed retention was about 14 months.
+- Zero-call proxies are a large share in non-production and a smaller one in production, so the feature has real
+  value on this use case.
+- The adopter wants, as its own configuration: dormant = no call in 30 days, dead = no call in 90 days, with
+  exceptions, and thresholds overridable **hierarchically**: global, then Space, then proxy, the most specific
+  winning. **§6 is unchanged: no rule is built in**, and the two classes above are the adopter's configuration (the
+  example of §6 already shows that shape, with placeholder values). The hierarchical override is an additive
+  extension of the configuration, not decided here: issue #67, extending LOT-022 (#33); until it ships, the
+  global rules and the per-proxy exceptions of §6 apply.
+
+**M7, shapes.** The `flowhooks` shapes and permissions are recorded in ADR 0003; the compared attribute of a hook
+point stays its attached shared flow (`sharedFlow`), read with one `GET` per hook point.

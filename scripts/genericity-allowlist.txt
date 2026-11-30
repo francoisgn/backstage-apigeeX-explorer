@@ -14,6 +14,8 @@ url-host  .coderabbit.yaml  docs.coderabbit.ai  # CodeRabbit configuration refer
 # GitHub: one entry per owner (the text is github.com/<owner>), so no adopter organisation slips in.
 url-host  *  github.com/francoisgn  # this project's upstream and its Belayline harness (issue forms, badges, links)
 url-host  docs/adr/0001-*  github.com/backstage  # Backstage source repository, cited in ADR 0001
+url-host  docs/adr/0005-*  raw.githubusercontent.com/hashicorp  # official Terraform google provider changelog at a release tag, cited in ADR 0005 (google_apigee_space)
+url-host  docs/adr/0005-*  github.com/apigee  # official apigeecli documentation, cited in ADR 0005 (--space on import and move)
 url-host  docs/adr/0006-*  github.com/changesets  # Changesets, the release tool cited in ADR 0006
 url-host  docs/adr/0006-*  github.com/backstage  # Backstage CLI generator templates at a release tag, cited in ADR 0006
 url-host  docs/adr/0006-*  www.npmjs.com  # npm registry page of a published package version, cited in ADR 0006

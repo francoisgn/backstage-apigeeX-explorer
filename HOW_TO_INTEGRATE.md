@@ -77,7 +77,15 @@ the source of truth lives (remote backend, bucket, plain files).
 **Stop and ask the operator if**: there are several tools or several sources of truth, a part of the platform is
 managed by hand, or reading the state needs a credential you do not have.
 
-> 🚧 Planned, see [docs/LOTS.md](docs/LOTS.md): the exporter per IaC tool and the exact desired-state contract.
+A setup that mixes tools (for example Terraform for the control plane and declarative manifests or a CLI for the
+proxies) is common. Declare in `desired-state.json` only what your IaC can back: an attribute you leave out is "not
+managed": it is not compared and is not a deviation, whereas a guessed value would show up as false drift. A whole
+kind can be left out (for example flow hooks, if they are not codified): none of its items' attributes are compared.
+But an item that exists in Apigee and is absent from the document is still reported as `unmanaged`, a deviation,
+unless you exclude it explicitly in the plugin configuration (`apigeeExplorer.drift.exclusions[]`, with a reason).
+
+> 🚧 Planned, see [docs/LOTS.md](docs/LOTS.md): the exporter per IaC tool, the exact desired-state contract and the
+> pattern to assemble one document from several tools (issue #69).
 
 ### 1.3 Existing Backstage version and backend system
 
@@ -101,7 +109,15 @@ this plugin supports. The plugin targets the New Backend System only.
 **Do**: find how teams, systems and APIs are modelled and named, and who owns what, so that Spaces (phase 2) can map
 to existing groups or systems.
 
-**Outputs**: the naming and ownership conventions to reuse in `spaces.json`.
+Also record how the proxies already appear in the catalog: the entity kind (`API`, `Component`, `Resource`), the
+namespace, the owner, and the **annotation key** that carries the proxy name, if any. If an entity per proxy already
+exists, do not enable the optional catalog module: the card attaches to those entities, and the annotation key it
+reads is a setting (default `apigee.googleapis.com/proxy-name`).
+
+**Outputs**: the naming and ownership conventions to reuse in `spaces.json`, and the annotation key in use.
+
+Native Apigee Spaces, if the organization uses them, are an access boundary and not the plugin's grouping: group
+the proxies in `spaces.json` as usual (reading native Spaces is an optional source planned for later, issue #71).
 
 **Stop and ask the operator if**: ownership is unclear for a large part of the proxies.
 
@@ -115,7 +131,8 @@ secrets live, and whether workload identity federation to Google Cloud is availa
 **Outputs**: CI platform, runner policy, authentication method to Google Cloud.
 
 **Stop and ask the operator if**: the platform is not GitHub Actions (the templates then need an adaptation: do not
-improvise one, report it in phase 7), or only long-lived keys are allowed.
+improvise one, report it in phase 7; templates for GitLab CI are planned, issue #68), or only long-lived keys are
+allowed.
 
 ## Phase 2. Produce `spaces.json`
 
@@ -157,6 +174,17 @@ apply IAM changes yourself.
 **Outputs**: the proposed grants, per identity, with the reason for each.
 
 **Stop and ask the operator if**: always, before anything is granted: IAM is a consequential action.
+
+Two rules already hold, whatever the final document says:
+
+- Grant the plugin's role at **organization or project level, never on individual Apigee Spaces**: a list made
+  without a Space filter returns the resources that sit in no Space and those in the Spaces the identity can access,
+  so a per-Space grant gives partial coverage
+  ([manage Space resources](https://docs.cloud.google.com/apigee/docs/api-platform/system-administration/spaces/manage-space-resources)).
+- Use a **custom role** limited to the read permissions the plugin calls. **Never `roles/apigee.readOnlyAdmin`**: it
+  covers them but also reads the values of key value maps (`apigee.keyvaluemapentries.get` and `.list`, listed under
+  that role in the
+  [predefined roles reference](https://docs.cloud.google.com/iam/docs/roles-permissions/apigee)).
 
 > 🚧 Planned, see [docs/LOTS.md](docs/LOTS.md): `docs/iam-permissions.md` does not exist yet.
 
