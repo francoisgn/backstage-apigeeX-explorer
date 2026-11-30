@@ -202,8 +202,8 @@ owner; a new lot after M1, LOT-040 (#71); 0.1.0 unchanged (§1 amended). Facts f
 
 - a Space holds proxies, shared flows and API products only, 20 Spaces at most per organisation
   ([Spaces overview](https://docs.cloud.google.com/apigee/docs/api-platform/system-administration/spaces/apigee-spaces-overview));
-- Space roles do not grant deploy, which needs environment-level admin; a list without a Space filter is limited
-  to the Spaces the principal can access
+- Space roles do not grant deploy, which needs environment-level admin; a list without a Space filter returns the
+  resources in no Space and those in the Spaces the principal can access
   ([manage Space resources](https://docs.cloud.google.com/apigee/docs/api-platform/system-administration/spaces/manage-space-resources));
 - resources can be moved between Spaces with a `:move` method
   ([move Space resources](https://docs.cloud.google.com/apigee/docs/api-platform/system-administration/spaces/move-space-resources));
