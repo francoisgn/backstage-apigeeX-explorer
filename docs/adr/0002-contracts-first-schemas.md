@@ -1,6 +1,6 @@
 # 0002 — Contracts first: Zod is the authoring source, the committed JSON Schema is the public contract
 
-**Status:** Accepted — 2026-11-30 (operator)
+**Status:** Accepted — 2026-11-30 (operator, accepted at the merge of PR #72)
 
 ## Context
 
@@ -83,9 +83,13 @@ Facts (read 2026-11-28, [Zod: JSON Schema](https://zod.dev/json-schema)):
    the document header, the organisation, the environment names and the identity of each resource (`name`, hook
    `point`). Every other attribute, `revision` and the core set included, is optional, and so is each of the
    arrays `proxies[]`, `sharedFlows[]`, `targetServers[]`, `flowHooks[]` and `keyValueMaps[]`. An attribute (or an
-   array) the document omits is **not managed**: it is reported as not declared, never assumed equal, and it is
-   never a deviation (ADR 0004 §5). There is no "ignore" or "tolerance" field in the contract: exclusions are
-   configuration (ADR 0007).
+   array) the document omits is **not managed**: it is not compared, it is reported as not declared, never assumed
+   equal, and an omitted attribute is never a deviation (ADR 0004 §5). An omitted array means that none of its
+   items' attributes are compared. It does **not** mean that the items are accepted: an item observed live and
+   absent from the document stays `unmanaged`, which is a deviation (standing decision `drift.policy`, ADR 0004 §5),
+   unless the adopter excludes it explicitly through `apigeeExplorer.drift.exclusions[]` (resource type, optional
+   environment, name or pattern, mandatory `reason`; ADR 0004 §5, ADR 0007). There is no "ignore" or "tolerance"
+   field in the contract: exclusions are configuration (ADR 0007).
 9. The Backstage configuration (`app-config.yaml`) is **not** one of these contracts: it follows Backstage's own
    mechanism, a `config.d.ts` referenced by `configSchema` in `package.json`, with `@visibility` annotations
    ([Defining configuration](https://backstage.io/docs/conf/defining)).
@@ -122,12 +126,14 @@ What it changes (§8 amended above):
 - No adopter is assumed to export every attribute of the compared list. **Required: identity fields only. Every
   attribute beyond them is optional, and an attribute the document does not declare is "not managed", not drift.**
   This was already the behaviour of ADR 0004 §5 for an attribute missing on a declared item (`notDeclared`); it is
-  now stated for the contract too and extended to a whole array (for example no `flowHooks[]`).
+  now stated for the contract too and extended to a whole array (for example no `flowHooks[]`): none of its items'
+  attributes are compared. Items observed live that the document does not declare stay `unmanaged` (a deviation)
+  unless excluded through `apigeeExplorer.drift.exclusions[]`; the policy of ADR 0004 is unchanged.
 - Backward compatible: no document that was valid becomes invalid, and nothing is published yet (LOT-004 has not
   started), so `schemaVersion` stays `"1.0"`.
 - LOT-004 (#10) adjusts its acceptance criteria: the generated schema lists as required only the identity fields;
-  `schemas/examples/valid/` holds a minimal document (the core set above only) and a full one; the invalid set has
-  one document per missing identity field. The list-equality test with ADR 0004 §5 compares the leaf properties,
+  `schemas/examples/valid/` holds one minimal valid example (the core set above only) and one full valid example;
+  the invalid set has one example per missing identity field. The list-equality test with ADR 0004 §5 compares the leaf properties,
   required or not.
 - The adopter documentation (`schemas/README.md`, `HOW_TO_INTEGRATE.md`) tells the adopter to declare what its IaC
   really holds, and nothing it cannot back: declaring a guess would turn a gap in the export into false drift.

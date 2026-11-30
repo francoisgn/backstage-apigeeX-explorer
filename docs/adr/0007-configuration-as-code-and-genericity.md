@@ -1,6 +1,6 @@
 # 0007 — Configuration as code and genericity: nothing company-specific in the repository
 
-**Status:** Accepted — 2026-11-30 (operator); implements the standing decision `repo.genericity` of
+**Status:** Accepted — 2026-11-30 (operator, accepted at the merge of PR #72); implements the standing decision `repo.genericity` of
 `docs/DECISIONS.md`
 
 ## Context

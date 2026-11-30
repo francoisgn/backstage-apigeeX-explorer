@@ -20,7 +20,7 @@ and dormancy rules) are isolated as pure, table-tested engines (LOT-018, LOT-022
 | **M1 Read-only explorer MVP** | Spaces and the cross-environment matrix in Backstage, on real data or in demo mode | LOT-007 … LOT-016, LOT-033 … LOT-034 (12) |
 | **M2 IaC drift** | Every deviation between the IaC and Apigee shown first, attribute by attribute; refresh on demand | LOT-017 … LOT-020, LOT-037 … LOT-038 (6) |
 | **M3 Dormancy** | Usage per proxy, dead/dormant verdicts by configurable rules, clean-up candidates | LOT-021 … LOT-024 (4) |
-| **M4 Agent-ready integration kit** | An agent can integrate the plugin in an unknown company from the repository alone | LOT-025 … LOT-028, LOT-035, LOT-039 (6) |
+| **M4 Agent-ready integration kit** | An agent can integrate the plugin in an unknown company from the repository alone | LOT-025 … LOT-028, LOT-035, LOT-039 (6); LOT-039 does not gate 0.1.0 |
 | **M5 Release 0.1.0** | Four packages published on npm with provenance, install verified in a fresh app | LOT-029 … LOT-032 (4) |
 | **M6 After 0.1.0** | Optional extensions that came out of the first use case (2026-11-30); none gates the release | LOT-040 (1) |
 
@@ -214,6 +214,8 @@ backend or UI lot; UI lots depend on the API lot that feeds them; documentation 
   - Given a document with `schemaVersion` `1.9` and an unknown optional property, when the reader parses it, then it succeeds with a warning; with `2.0` it fails with the supported-versions message.
   - Given each generated schema, then it has `$schema` (2020-12), `$id` containing `/v1/`, `title`, and a `description` on every property.
   - Given the generated `desired-state` schema, then it contains exactly the compared attributes enumerated in ADR 0004 §5 (a test lists the schema's leaf properties against the table shared with the drift engine), each with a description saying it is compared by exact match; `coverage` is described as informational.
+  - Given the generated `desired-state` schema, then `required` holds only the identity fields (header, organisation, environment names, resource identities); every other attribute and every array is optional (ADR 0002 §8, amended 2026-11-30).
+  - Given `schemas/examples/valid/`, then it holds one minimal valid example (core set only) and one full valid example; `schemas/examples/invalid/schema/` holds one invalid example per missing identity field.
   - `schemas/README.md` explains each field with the example.
   - `yarn schemas:check` registered as the root script `check:generated:schemas`, so that `yarn check:generated` (CI `node` job and `local-check.sh`, LOT-002) runs it; no second step in CI.
   - Zod version pinned and recorded in ADR 0002 (dated amendment).
@@ -715,7 +717,7 @@ backend or UI lot; UI lots depend on the API lot that feeds them; documentation 
 ### LOT-039: GitLab CI templates and refresh now from GitLab OIDC tokens
 
 - **Labels:** `type: feature` · `priority: high` · `difficulty: medium` (strong tier, reviewed by frontier) · `area: templates` · `area: backend`
-- **Depends on:** LOT-025, LOT-026, LOT-037  ·  **Unblocks:** none (not a dependency of LOT-032)
+- **Depends on:** LOT-025, LOT-026, LOT-037  ·  **Unblocks:** none. Milestone M4; **does not gate 0.1.0** (not a dependency of LOT-032): the first adopter needs it, but GitHub Actions stays the reference path
 - **ADR:** [0003](adr/0003-apigee-data-access.md), [0007](adr/0007-configuration-as-code-and-genericity.md)
 - **Scope:** Templates for GitLab CI under `templates/gitlab-ci/` that produce, validate and publish `spaces.json` and `desired-state.json` (images pinned by digest, keyless Workload Identity Federation from the job's OIDC ID token, no key), and the optional "refresh now" call authenticated by the GitLab ID token through a `jwks` external-access entry with the mandatory subject allow-list (ADR 0003 §11). Issuer, JWKS URL and audience are the adopter's configuration. Issue #68.
 - **Touches:** `templates/gitlab-ci/`, `docs/iam-permissions.md`, `templates/app-config.example.yaml`, `HOW_TO_INTEGRATE.md`

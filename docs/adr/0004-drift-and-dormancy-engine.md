@@ -1,6 +1,6 @@
 # 0004 — Drift and dormancy engines: pure functions over normalised snapshots
 
-**Status:** Accepted — 2026-11-30 (operator)
+**Status:** Accepted — 2026-11-30 (operator, accepted at the merge of PR #72)
 
 ## Context
 

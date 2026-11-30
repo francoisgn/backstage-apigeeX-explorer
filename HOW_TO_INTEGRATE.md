@@ -79,8 +79,10 @@ managed by hand, or reading the state needs a credential you do not have.
 
 A setup that mixes tools (for example Terraform for the control plane and declarative manifests or a CLI for the
 proxies) is common. Declare in `desired-state.json` only what your IaC can back: an attribute you leave out is "not
-managed", not a deviation, whereas a guessed value would show up as false drift. Whole kinds can be left out (for
-example flow hooks, if they are not codified).
+managed": it is not compared and is not a deviation, whereas a guessed value would show up as false drift. A whole
+kind can be left out (for example flow hooks, if they are not codified): none of its items' attributes are compared.
+But an item that exists in Apigee and is absent from the document is still reported as `unmanaged`, a deviation,
+unless you exclude it explicitly in the plugin configuration (`apigeeExplorer.drift.exclusions[]`, with a reason).
 
 > 🚧 Planned, see [docs/LOTS.md](docs/LOTS.md): the exporter per IaC tool, the exact desired-state contract and the
 > pattern to assemble one document from several tools (issue #69).

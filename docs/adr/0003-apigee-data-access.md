@@ -1,6 +1,6 @@
 # 0003 — Apigee data access: Management API v1 + `stats` API, ADC, read-only, scheduled snapshots in the Backstage database
 
-**Status:** Accepted — 2026-11-30 (operator)
+**Status:** Accepted — 2026-11-30 (operator, accepted at the merge of PR #72)
 
 ## Context
 
@@ -283,8 +283,9 @@ deployments; the per-environment `environments.deployments.list` returned no `ne
 100 to 600 ms per call, with no HTTP 429 over about 200 sequential `GET`s. What it changes:
 
 - The default is the **organisation-level** `deployments.list`: the collector reads it without and with
-  `sharedFlows=true` and tells the kinds apart with `proxyDeploymentType` (LOT-007 confirms the parameter semantics
-  on the method page). The per-environment call is the documented fallback. The collector still follows a
+  `sharedFlows=true` and tells proxies and shared flows apart by **which call returned the item**.
+  `proxyDeploymentType` is only an observed field of the items (it carries the proxy type, standard or extensible);
+  it does not tell a proxy from a shared flow (LOT-007 confirms the parameter semantics on the method page). The per-environment call is the documented fallback. The collector still follows a
   `nextPageToken` when one appears, since the reference documents none.
 - The default limiter (Management 600 per minute, Analytics 30 per minute, §4) is unchanged: about 200 sequential
   calls at these latencies were far below any limit. The collector schedule (§5) and its timeouts are unchanged.
@@ -321,6 +322,8 @@ these permissions:
 | `apigee.organizations.list`, `apigee.organizations.get` | organisation discovery and check |
 | `apigee.environments.list` | environments |
 | `apigee.proxies.list` | `apis.list` |
+| *to verify, LOT-027* | `organizations.apis.revisions.get` (revision metadata); the permission name is not established |
+| *to verify, LOT-027* | `organizations.apis.keyvaluemaps.list` and `organizations.environments.keyvaluemaps.list`, if their permission differs from the one listed below for `keyvaluemaps.list` (only the proxy-scope page states `apigee.keyvaluemaps.list`) |
 | `apigee.sharedflows.list` | `sharedflows.list` |
 | `apigee.deployments.list` | `deployments.list` (organisation and environment level) |
 | `apigee.spaces.list` | native Apigee Spaces, only if that optional source is enabled (ADR 0005) |

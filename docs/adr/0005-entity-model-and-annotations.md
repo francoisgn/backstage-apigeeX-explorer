@@ -1,6 +1,6 @@
 # 0005 — Entity model: a Space is a `System`, a proxy is a `Resource`; annotation prefix `apigee.googleapis.com/`
 
-**Status:** Accepted — 2026-11-30 (operator)
+**Status:** Accepted — 2026-11-30 (operator, accepted at the merge of PR #72)
 
 ## Context
 
@@ -202,11 +202,16 @@ owner; a new lot after M1, LOT-040 (#71); 0.1.0 unchanged (§1 amended). Facts f
 
 - a Space holds proxies, shared flows and API products only, 20 Spaces at most per organisation
   ([Spaces overview](https://docs.cloud.google.com/apigee/docs/api-platform/system-administration/spaces/apigee-spaces-overview));
-- Space roles do not grant deploy, which needs environment-level admin;
-- resources can be moved between Spaces with a `:move` method;
+- Space roles do not grant deploy, which needs environment-level admin; a list without a Space filter is limited
+  to the Spaces the principal can access
+  ([manage Space resources](https://docs.cloud.google.com/apigee/docs/api-platform/system-administration/spaces/manage-space-resources));
+- resources can be moved between Spaces with a `:move` method
+  ([move Space resources](https://docs.cloud.google.com/apigee/docs/api-platform/system-administration/spaces/move-space-resources));
 - Terraform `google_apigee_space` exists from google provider 7.28.0, but `google_apigee_api` has no `space`
-  argument;
-- `apigeecli` supports `--space` on import and move.
+  argument
+  ([provider changelog](https://raw.githubusercontent.com/hashicorp/terraform-provider-google/v8.0.0/CHANGELOG.md));
+- `apigeecli` supports `--space` on import and move
+  ([apigeecli docs](https://github.com/apigee/apigeecli/tree/main/docs)).
 
 None of these changes the entity model: a product Space stays a `System` (Decision, "What a Space maps to").
 
