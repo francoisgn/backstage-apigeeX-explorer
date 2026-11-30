@@ -5,11 +5,11 @@ import {
   schemaVersionField,
   text,
 } from './fields';
+import { reportDuplicates } from './duplicates';
 import {
   ContractParseResult,
   ContractReadOptions,
   readContractDocument,
-  toPointer,
 } from './read';
 
 const spaceProxySchema = z.strictObject({
@@ -26,11 +26,11 @@ const spaceSchema = z.strictObject({
     .string()
     .regex(ENTITY_NAME_PATTERN, {
       error:
-        'must be 1 to 63 characters, letters and digits separated by "-", "_" or "." (it becomes the name of a catalog entity)',
+        'must be 1 to 63 characters, starting and ending with a letter or digit, with "-", "_" and "." inside (it becomes the name of a catalog entity)',
     })
     .meta({
       description:
-        'Identifier of the Space, unique in the document and case sensitive. It is the name of the catalog `System` (1 to 63 characters, letters and digits separated by "-", "_" or ".") and the value of the annotation `apigee.googleapis.com/space`.',
+        'Identifier of the Space, unique in the document and compared case-insensitively, as catalog names are. It is the name of the catalog `System` (1 to 63 characters, starting and ending with a letter or digit, with "-", "_" and "." inside) and the value of the annotation `apigee.googleapis.com/space`.',
     }),
   title: text('Display name of the Space.'),
   description: text('Optional text shown with the Space.').optional(),
@@ -81,30 +81,16 @@ export const spacesSchema = z
       .optional(),
   })
   .superRefine((doc, ctx) => {
-    // Cross-field rule of ADR 0002 section 7: not expressible in JSON Schema.
-    if (!Array.isArray(doc.spaces)) return;
-    const first = new Map<string, number>();
-    doc.spaces.forEach((space, index) => {
-      const id = space?.id;
-      if (typeof id !== 'string') return;
-      const seen = first.get(id);
-      if (seen === undefined) {
-        first.set(id, index);
-        return;
-      }
-      const firstPath = toPointer(['spaces', seen, 'id']);
-      ctx.addIssue({
-        code: 'custom',
-        path: ['spaces', index, 'id'],
-        message: `duplicate Space id "${id}": also used at ${firstPath}`,
-        params: { related: [firstPath] },
-      });
-    });
+    // Cross-field rule of ADR 0002 section 7: not expressible in JSON Schema. Case-insensitive, as the names of
+    // catalog entities are: two ids that differ only in case would be the same System.
+    reportDuplicates(ctx, doc.spaces, ['spaces'], 'id', 'Space id', id =>
+      id.toLowerCase(),
+    );
   })
   .meta({
     title: 'Apigee Explorer spaces',
     description:
-      'The Spaces file of the Apigee Explorer plugin: which API proxies belong to which Space (domain or team), and who owns it. Unknown properties are rejected, so that a typo fails in your CI. Not expressible in JSON Schema, enforced by the reader and the validation CLI: Space ids are unique in the document. A proxy named in two Spaces is not an error here: the resolver reports a conflict.',
+      'The Spaces file of the Apigee Explorer plugin: which API proxies belong to which Space (domain or team), and who owns it. Unknown properties are rejected, so that a typo fails in your CI. Not expressible in JSON Schema, enforced by the reader and the validation CLI: Space ids are unique in the document, compared case-insensitively. A proxy named in two Spaces is not an error here: the resolver reports a conflict.',
   });
 
 /**

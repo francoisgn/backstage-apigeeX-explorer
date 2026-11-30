@@ -89,23 +89,49 @@ function messageOf(issue: z.core.$ZodIssue): string {
   return issue.message;
 }
 
+/** Where a tolerable unknown enum value sits and what to set aside: the path of the node to remove, if any. */
+export type TolerableValue = (
+  path: ReadonlyArray<PropertyKey>,
+) => ReadonlyArray<PropertyKey> | undefined;
+
+function nodeAt(tree: unknown, path: ReadonlyArray<PropertyKey>): unknown {
+  let node: unknown = tree;
+  for (const step of path) {
+    node =
+      isRecord(node) || Array.isArray(node) ? (node as any)[step] : undefined;
+  }
+  return node;
+}
+
 /** Deletes, from a plain JSON tree, the properties named by `unrecognized_keys` issues. */
 function removeKeys(tree: unknown, issues: z.core.$ZodIssue[]) {
   for (const issue of issues) {
     if (issue.code !== 'unrecognized_keys') continue;
-    let node: unknown = tree;
-    for (const step of issue.path) {
-      node =
-        isRecord(node) || Array.isArray(node) ? (node as any)[step] : undefined;
-    }
+    const node = nodeAt(tree, issue.path);
     if (isRecord(node)) for (const key of issue.keys) delete node[key];
+  }
+}
+
+/** Removes array items by path, the highest index of an array first so that the others keep their place. */
+function removeItems(
+  tree: unknown,
+  paths: ReadonlyArray<ReadonlyArray<PropertyKey>>,
+) {
+  const sorted = [...paths].sort(
+    (x, y) => Number(y[y.length - 1]) - Number(x[x.length - 1]),
+  );
+  for (const path of sorted) {
+    const parent = nodeAt(tree, path.slice(0, -1));
+    const index = Number(path[path.length - 1]);
+    if (Array.isArray(parent) && Number.isInteger(index))
+      parent.splice(index, 1);
   }
 }
 
 /**
  * Reads one contract document: size bound, JSON, `schemaVersion`, then the Zod schema (ADR 0002). Strict for what
  * the document says (an unknown property is an error), tolerant for a newer minor of the same major: its unknown
- * properties are ignored, each reported as a warning. Pure: no I/O, no clock, no logging.
+ * properties, and the unknown values of the enums `tolerable` names, are set aside, each reported as a warning. Pure: no I/O, no clock, no logging.
  *
  * @internal
  */
@@ -113,6 +139,7 @@ export function readContractDocument<T>(
   schema: z.ZodType<T>,
   input: unknown,
   options: ContractReadOptions = {},
+  tolerable?: TolerableValue,
 ): ContractParseResult<T> {
   let value: unknown = input;
   if (typeof input === 'string') {
@@ -155,22 +182,41 @@ export function readContractDocument<T>(
   const unknown = first.error.issues.filter(
     i => i.code === 'unrecognized_keys',
   );
-  const others = first.error.issues.filter(i => i.code !== 'unrecognized_keys');
-  if (!newerMinor)
+  // An unknown value of a closed enum, where the contract says a newer minor may add values (ADR 0002 section 6).
+  const unknownValues = first.error.issues.flatMap(issue => {
+    const target =
+      issue.code === 'invalid_value' &&
+      typeof nodeAt(value, issue.path) === 'string' // a number or an object is a wrong type, not a new value
+        ? tolerable?.(issue.path)
+        : undefined;
+    return target ? [{ issue, target }] : [];
+  });
+  if (!newerMinor || (unknown.length === 0 && unknownValues.length === 0)) {
     return { ok: false, errors: first.error.issues.flatMap(describeIssue) };
-  if (others.length > 0)
-    return { ok: false, errors: others.flatMap(describeIssue) };
+  }
 
-  // Newer minor, nothing wrong but properties this release does not know: set them aside, read the rest.
-  const warnings: ContractIssue[] = unknown.flatMap(issue =>
-    describeIssue(issue).map(w => ({
-      path: w.path,
-      message: `unknown property ignored: schemaVersion ${version} is newer than the ${SUPPORTED_SCHEMA_MAJOR}.${SUPPORTED_SCHEMA_MINOR} this release supports`,
+  // Newer minor: set aside what this release does not know, read the rest. What remains wrong is reported from the
+  // second read, which is the truth about the document without them.
+  const note = `schemaVersion ${version} is newer than the ${SUPPORTED_SCHEMA_MAJOR}.${SUPPORTED_SCHEMA_MINOR} this release supports`;
+  const warnings: ContractIssue[] = [
+    ...unknown.flatMap(issue =>
+      describeIssue(issue).map(w => ({
+        path: w.path,
+        message: `unknown property ignored: ${note}`,
+      })),
+    ),
+    ...unknownValues.map(({ issue }) => ({
+      path: toPointer(issue.path),
+      message: `unknown value ignored: ${note}`,
     })),
-  );
+  ];
   // A JSON round trip, not `structuredClone` (absent from some browser-like test environments): the document is JSON.
   const tree = JSON.parse(JSON.stringify(value));
   removeKeys(tree, unknown);
+  removeItems(
+    tree,
+    unknownValues.map(u => u.target),
+  );
   const second = schema.safeParse(tree);
   if (!second.success)
     return { ok: false, errors: second.error.issues.flatMap(describeIssue) };

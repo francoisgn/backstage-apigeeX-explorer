@@ -148,8 +148,11 @@ allowed.
 [`spaces.full.json`](schemas/examples/valid/spaces.full.json)). Each Space has an `id`, a `title` and an `owner` (a
 catalog entity reference, `group:default/<team>`); `proxies[]` and `proxyPatterns[]` say what it contains. Write
 `"schemaVersion": "1.0"`. Validate the file before committing it, with any JSON Schema validator that supports draft
-2020-12, against the schema file. Two rules cannot be expressed in JSON Schema and are checked by the plugin when it
-reads the file: Space ids are unique. A proxy named in two Spaces is not an error of the file (the plugin reports a
+2020-12, against the schema file. Some rules cannot be expressed in JSON Schema and are checked by the plugin's reader
+when it reads the file: Space ids are unique (compared case-insensitively, `Orders` and `orders` collide); in
+`desired-state.json`, an environment is listed once, and within one environment each proxy, shared flow, target server
+and flow hook point, and each key value map of a list, is listed once. A proxy named in two Spaces is not an error of
+the file (the plugin reports a
 conflict); decide with the operator which Space it belongs to.
 
 **Outputs**: `spaces.json` at the location the configuration of phase 5 will point to.
@@ -237,7 +240,8 @@ key is logged at backend start-up by its exact name and the plugin still starts;
 1. The Backstage app builds, type-checks and starts; the backend starts without error with the plugin registered.
 2. `spaces.json` validates against its schema; the sync job ran once and published it.
 3. The desired-state export ran once and its output validates against `schemas/desired-state.schema.json`, and no
-   environment is listed twice (a rule JSON Schema cannot express).
+   environment is listed twice and no resource name or flow hook point is repeated in one environment (rules JSON Schema
+   cannot express).
 4. The Spaces view lists the expected proxies; the cross-environment matrix matches what the Cloud console shows for
    one environment you check by hand.
 5. Drift and dormant-endpoint results are plausible for two or three proxies you know well.

@@ -1,11 +1,11 @@
 import { z } from 'zod';
 import { DESIRED_STATE_COMPARED_RESOURCES, FLOW_HOOK_POINTS } from './compared';
+import { reportDuplicates } from './duplicates';
 import { httpUrl, schemaVersionField, text } from './fields';
 import {
   ContractParseResult,
   ContractReadOptions,
   readContractDocument,
-  toPointer,
 } from './read';
 
 // Wording of the compared attributes (ADR 0004 section 5, operator decision `drift.policy`). One sentence, so that
@@ -186,7 +186,7 @@ const flowHookSchema = z.strictObject({
     .min(1)
     .meta({
       description: compared(
-        'Name of the shared flow attached to the hook point (`sharedFlow`). A hook point with nothing attached is not an item and is not declared.',
+        'Name of the shared flow attached to the hook point (`sharedFlow`). A hook declared without `sharedFlow` is declared with its attachment not managed (nothing is compared); a hook point with nothing attached in Apigee is never reported.',
       ),
     })
     .optional(),
@@ -337,30 +337,78 @@ export const desiredStateSchema = z
       .optional(),
   })
   .superRefine((doc, ctx) => {
-    // Cross-field rule of ADR 0002 section 7: not expressible in JSON Schema.
+    // Cross-field rules of ADR 0002 section 7: not expressible in JSON Schema. Names are compared exactly, as
+    // Apigee's are case sensitive; the same name in two environments is fine, in one array it is not.
+    reportDuplicates(
+      ctx,
+      doc.environments,
+      ['environments'],
+      'name',
+      'environment name',
+    );
+    reportDuplicates(
+      ctx,
+      doc.keyValueMaps,
+      ['keyValueMaps'],
+      'name',
+      'key value map name',
+    );
     if (!Array.isArray(doc.environments)) return;
-    const first = new Map<string, number>();
-    doc.environments.forEach((environment, index) => {
-      const name = environment?.name;
-      if (typeof name !== 'string') return;
-      const seen = first.get(name);
-      if (seen === undefined) {
-        first.set(name, index);
-        return;
+    doc.environments.forEach((env, e) => {
+      if (typeof env !== 'object' || env === null) return;
+      const at = ['environments', e];
+      reportDuplicates(
+        ctx,
+        env.proxies,
+        [...at, 'proxies'],
+        'name',
+        'proxy name',
+      );
+      if (Array.isArray(env.proxies)) {
+        env.proxies.forEach((proxy, p) =>
+          reportDuplicates(
+            ctx,
+            proxy?.keyValueMaps,
+            [...at, 'proxies', p, 'keyValueMaps'],
+            'name',
+            'key value map name',
+          ),
+        );
       }
-      const firstPath = toPointer(['environments', seen, 'name']);
-      ctx.addIssue({
-        code: 'custom',
-        path: ['environments', index, 'name'],
-        message: `environment "${name}" is listed twice: also at ${firstPath}`,
-        params: { related: [firstPath] },
-      });
+      reportDuplicates(
+        ctx,
+        env.sharedFlows,
+        [...at, 'sharedFlows'],
+        'name',
+        'shared flow name',
+      );
+      reportDuplicates(
+        ctx,
+        env.targetServers,
+        [...at, 'targetServers'],
+        'name',
+        'target server name',
+      );
+      reportDuplicates(
+        ctx,
+        env.flowHooks,
+        [...at, 'flowHooks'],
+        'point',
+        'flow hook point',
+      );
+      reportDuplicates(
+        ctx,
+        env.keyValueMaps,
+        [...at, 'keyValueMaps'],
+        'name',
+        'key value map name',
+      );
     });
   })
   .meta({
     title: 'Apigee Explorer desired state',
     description:
-      'The desired state of an Apigee X organization, as your IaC intends it, exported by your CI. The plugin compares it with what runs in Apigee, by exact match, and reports every gap as drift. Required: the document header, the organization, the environment names and the identity of each resource. Every other attribute and every array is optional, and an omitted attribute is not managed: it is not compared and is never a deviation. A resource observed in Apigee and absent from the document is still reported as unmanaged (a deviation) unless the plugin configuration excludes it. Unknown properties are rejected, so that a typo fails in your CI. Not expressible in JSON Schema, enforced by the reader and the validation CLI: an environment is listed once.',
+      'The desired state of an Apigee X organization, as your IaC intends it, exported by your CI. The plugin compares it with what runs in Apigee, by exact match, and reports every gap as drift. Required: the document header, the organization, the environment names and the identity of each resource. Every other attribute and every array is optional, and an omitted attribute is not managed: it is not compared and is never a deviation. A resource observed in Apigee and absent from the document is still reported as unmanaged (a deviation) unless the plugin configuration excludes it. Unknown properties are rejected, so that a typo fails in your CI. Not expressible in JSON Schema, enforced by the reader and the validation CLI: an environment is listed once, and within one environment each proxy name, shared flow name, target server name, key value map name (per scope) and flow hook point is listed once, compared exactly.',
   });
 
 /**
@@ -380,5 +428,22 @@ export function parseDesiredState(
   input: unknown,
   options?: ContractReadOptions,
 ): ContractParseResult<DesiredStateDocument> {
-  return readContractDocument(desiredStateSchema, input, options);
+  return readContractDocument(desiredStateSchema, input, options, path => {
+    // Closed enums a newer minor may extend (ADR 0002 section 6): a coverage resource type is dropped, a flow hook
+    // whose point is unknown is dropped with it, since a hook is identified by its point.
+    if (
+      path[0] === 'coverage' &&
+      path[1] === 'resourceTypes' &&
+      path.length === 3
+    )
+      return path;
+    if (
+      path[0] === 'environments' &&
+      path[2] === 'flowHooks' &&
+      path[4] === 'point' &&
+      path.length === 5
+    )
+      return path.slice(0, 4);
+    return undefined;
+  });
 }

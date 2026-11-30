@@ -103,6 +103,12 @@ describe('examples folder', () => {
   it('holds one invalid example per cross-field rule of ADR 0002 section 7', () => {
     expect(exampleNames('invalid', 'semantic')).toEqual([
       'desired-state.duplicate-environment.json',
+      'desired-state.duplicate-flow-hook-point.json',
+      'desired-state.duplicate-key-value-map-name.json',
+      'desired-state.duplicate-proxy-name.json',
+      'desired-state.duplicate-shared-flow-name.json',
+      'desired-state.duplicate-target-server-name.json',
+      'spaces.duplicate-space-id-case.json',
       'spaces.duplicate-space-id.json',
     ]);
   });
@@ -247,6 +253,16 @@ describe('schemas README', () => {
     );
     expect(readme).toContain('duplicate Space id');
     expect(readme).toContain('environment listed twice');
+    expect(readme).toContain('case-insensitive');
+    for (const rule of [
+      'proxy name',
+      'shared flow name',
+      'target server name',
+      'key value map name',
+      'flow hook point',
+    ]) {
+      expect(readme).toContain(`duplicate ${rule}`);
+    }
   });
 
   it('refers to every example file', () => {

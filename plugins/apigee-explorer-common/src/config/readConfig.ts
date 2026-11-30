@@ -125,12 +125,7 @@ class Reader {
     }
   }
 
-  int(
-    v: unknown,
-    path: string,
-    min: number,
-    max?: number,
-  ): number | undefined {
+  int(v: unknown, path: string, min: number, max?: number): number | undefined {
     if (typeof v === 'number' && Number.isInteger(v) && v >= min) {
       if (max === undefined || v <= max) return v;
     }
@@ -167,7 +162,10 @@ class Reader {
     if (typeof v === 'string' && (allowed as readonly string[]).includes(v)) {
       return v as T;
     }
-    this.add(path, `must be one of: ${allowed.join(', ')} (got ${describe(v)})`);
+    this.add(
+      path,
+      `must be one of: ${allowed.join(', ')} (got ${describe(v)})`,
+    );
     return undefined;
   }
 }
@@ -211,7 +209,9 @@ function readOrganizations(
       else {
         r.add(
           `${p}.environments`,
-          `must be a list of environment names, or "all" (got ${describe(o.environments)})`,
+          `must be a list of environment names, or "all" (got ${describe(
+            o.environments,
+          )})`,
         );
       }
     } else {
@@ -250,12 +250,20 @@ function readSource(r: Reader, raw: unknown, path: string) {
     r.add(path, `must set exactly one of url or path${EMPTY_HINT}`);
     return undefined;
   }
-  const value = r.string(hasUrl ? o.url : o.path, `${path}.${hasUrl ? 'url' : 'path'}`);
+  const value = r.string(
+    hasUrl ? o.url : o.path,
+    `${path}.${hasUrl ? 'url' : 'path'}`,
+  );
   if (value === undefined) return undefined;
   return (hasUrl ? { url: value } : { path: value }) as SourceConfig;
 }
 
-function readSchedule(r: Reader, raw: unknown, path: string, base: ScheduleConfig) {
+function readSchedule(
+  r: Reader,
+  raw: unknown,
+  path: string,
+  base: ScheduleConfig,
+) {
   const out = { ...base };
   const o = r.object(raw, path);
   if (!o) return out;
@@ -270,7 +278,11 @@ function isMatchAll(v: string | undefined) {
   return v !== undefined && /^\*+$/.test(v.trim());
 }
 
-function readExclusions(r: Reader, raw: unknown, path: string): DriftExclusion[] {
+function readExclusions(
+  r: Reader,
+  raw: unknown,
+  path: string,
+): DriftExclusion[] {
   const out: DriftExclusion[] = [];
   r.array(raw, path)?.forEach((item, i) => {
     const p = `${path}[${i}]`;
@@ -278,7 +290,14 @@ function readExclusions(r: Reader, raw: unknown, path: string): DriftExclusion[]
     if (!o) return;
     r.keys(
       o,
-      ['resourceType', 'environment', 'name', 'pattern', 'reason', 'acknowledgeAll'],
+      [
+        'resourceType',
+        'environment',
+        'name',
+        'pattern',
+        'reason',
+        'acknowledgeAll',
+      ],
       p,
     );
     const ex: Partial<DriftExclusion> = {};
@@ -288,13 +307,22 @@ function readExclusions(r: Reader, raw: unknown, path: string): DriftExclusion[]
         : r.string(o.resourceType, `${p}.resourceType`);
     ex.reason =
       o.reason === undefined
-        ? (r.add(`${p}.reason`, `${MISSING_HINT}; every exclusion states why (ADR 0004 §5)`),
+        ? (r.add(
+            `${p}.reason`,
+            `${MISSING_HINT}; every exclusion states why (ADR 0004 §5)`,
+          ),
           undefined)
         : r.string(o.reason, `${p}.reason`);
-    if (o.environment !== undefined) ex.environment = r.string(o.environment, `${p}.environment`);
+    if (o.environment !== undefined)
+      ex.environment = r.string(o.environment, `${p}.environment`);
     if (o.acknowledgeAll !== undefined) {
-      if (typeof o.acknowledgeAll === 'boolean') ex.acknowledgeAll = o.acknowledgeAll;
-      else r.add(`${p}.acknowledgeAll`, `must be a boolean (got ${describe(o.acknowledgeAll)})`);
+      if (typeof o.acknowledgeAll === 'boolean')
+        ex.acknowledgeAll = o.acknowledgeAll;
+      else
+        r.add(
+          `${p}.acknowledgeAll`,
+          `must be a boolean (got ${describe(o.acknowledgeAll)})`,
+        );
     }
     if ((o.name === undefined) === (o.pattern === undefined)) {
       r.add(p, `must set exactly one of name or pattern${EMPTY_HINT}`);
@@ -350,16 +378,30 @@ function readRules(
       }
     }
     if (o.windowDays === undefined) r.add(`${p}.windowDays`, MISSING_HINT);
-    else rule.windowDays = r.int(o.windowDays, `${p}.windowDays`, 1, MAX_WINDOW_DAYS);
+    else
+      rule.windowDays = r.int(
+        o.windowDays,
+        `${p}.windowDays`,
+        1,
+        MAX_WINDOW_DAYS,
+      );
     if (o.severity === undefined) r.add(`${p}.severity`, MISSING_HINT);
     else rule.severity = r.oneOf(o.severity, SEVERITIES, `${p}.severity`);
-    for (const k of ['maxRequests', 'minRequests', 'minDeployedDays'] as const) {
+    for (const k of [
+      'maxRequests',
+      'minRequests',
+      'minDeployedDays',
+    ] as const) {
       if (o[k] !== undefined) rule[k] = r.int(o[k], `${p}.${k}`, 0);
     }
     if (o.minErrorRate !== undefined) {
       const v = o.minErrorRate;
       if (typeof v === 'number' && v >= 0 && v <= 1) rule.minErrorRate = v;
-      else r.add(`${p}.minErrorRate`, `must be a number from 0 to 1 (got ${describe(v)})`);
+      else
+        r.add(
+          `${p}.minErrorRate`,
+          `must be a number from 0 to 1 (got ${describe(v)})`,
+        );
     }
     if (
       o.maxRequests === undefined &&
@@ -378,7 +420,10 @@ function readRules(
         const env = r.string(e, ep);
         if (env === undefined) return;
         if (environments.size > 0 && !environments.has(env)) {
-          r.add(ep, 'unknown environment: not in apigeeExplorer.organizations[i].environments');
+          r.add(
+            ep,
+            'unknown environment: not in apigeeExplorer.organizations[i].environments',
+          );
         }
         envs.push(env);
       });
@@ -423,7 +468,12 @@ function readExceptions(
       ex.skipRules = skip;
     }
     if (o.windowDaysOverride !== undefined) {
-      ex.windowDaysOverride = r.int(o.windowDaysOverride, `${p}.windowDaysOverride`, 1, MAX_WINDOW_DAYS);
+      ex.windowDaysOverride = r.int(
+        o.windowDaysOverride,
+        `${p}.windowDaysOverride`,
+        1,
+        MAX_WINDOW_DAYS,
+      );
     }
     setOwn(out, cls, ex as DormancyException);
   }
@@ -440,7 +490,11 @@ function hasHost(template: string): boolean {
   }
 }
 
-function readLinks(r: Reader, raw: unknown, path: string): Record<string, string> {
+function readLinks(
+  r: Reader,
+  raw: unknown,
+  path: string,
+): Record<string, string> {
   const out: Record<string, string> = {};
   const map = r.object(raw, path);
   if (!map) return out;
@@ -448,15 +502,21 @@ function readLinks(r: Reader, raw: unknown, path: string): Record<string, string
     const p = `${path}.${name}`;
     const t = r.string(v, p);
     if (t === undefined) continue;
-    const allowed = `an https:// URL template; placeholders only in the path and query: ${LINK_PLACEHOLDERS.join(', ')}`;
+    const allowed = `an https:// URL template; placeholders only in the path and query: ${LINK_PLACEHOLDERS.join(
+      ', ',
+    )}`;
     const m = /^https:\/\/([^/?#]*)(.*)$/s.exec(t);
     if (!m || m[1] === '' || /[{}]/.test(m[1]) || !hasHost(t)) {
       r.add(p, `must be ${allowed}`);
       continue;
     }
-    const bad = (t.match(/\{[^{}]*\}/g) ?? []).filter(x => !LINK_PLACEHOLDERS.includes(x));
-    if (bad.length > 0) r.add(p, `unknown placeholder; allowed: ${LINK_PLACEHOLDERS.join(', ')}`);
-    else if (/[{}]/.test(t.replace(/\{[^{}]*\}/g, ''))) r.add(p, `has an unbalanced brace; must be ${allowed}`);
+    const bad = (t.match(/\{[^{}]*\}/g) ?? []).filter(
+      x => !LINK_PLACEHOLDERS.includes(x),
+    );
+    if (bad.length > 0)
+      r.add(p, `unknown placeholder; allowed: ${LINK_PLACEHOLDERS.join(', ')}`);
+    else if (/[{}]/.test(t.replace(/\{[^{}]*\}/g, '')))
+      r.add(p, `has an unbalanced brace; must be ${allowed}`);
     else setOwn(out, name, t);
   }
   return out;
@@ -469,7 +529,9 @@ function readLinks(r: Reader, raw: unknown, path: string): Record<string, string
  *
  * @public
  */
-export function readApigeeExplorerConfig(raw: unknown): ApigeeExplorerConfigResult {
+export function readApigeeExplorerConfig(
+  raw: unknown,
+): ApigeeExplorerConfigResult {
   if (raw === undefined || raw === null) return { configured: false };
 
   const r = new Reader();
@@ -508,7 +570,11 @@ export function readApigeeExplorerConfig(raw: unknown): ApigeeExplorerConfigResu
       invalidSections: SECTIONS,
     };
   }
-  r.keys(root, SECTIONS.filter(s => s !== 'root'), ROOT);
+  r.keys(
+    root,
+    SECTIONS.filter(s => s !== 'root'),
+    ROOT,
+  );
 
   config.demo = r.run('demo', config.demo, () => {
     if (root.demo === undefined) return config.demo;
@@ -518,7 +584,10 @@ export function readApigeeExplorerConfig(raw: unknown): ApigeeExplorerConfigResu
   });
 
   config.apigee = r.run('apigee', config.apigee, () => {
-    const out = { baseUrl: config.apigee.baseUrl, rateLimits: { ...config.apigee.rateLimits } };
+    const out = {
+      baseUrl: config.apigee.baseUrl,
+      rateLimits: { ...config.apigee.rateLimits },
+    };
     if (root.apigee === undefined) return out;
     const p = `${ROOT}.apigee`;
     const o = r.object(root.apigee, p);
@@ -535,16 +604,25 @@ export function readApigeeExplorerConfig(raw: unknown): ApigeeExplorerConfigResu
           ok = false;
         }
         if (ok) out.baseUrl = s;
-        else r.add(`${p}.baseUrl`, `must be an http(s) URL (got ${describe(s)})`);
+        else
+          r.add(`${p}.baseUrl`, `must be an http(s) URL (got ${describe(s)})`);
       }
     }
     if (o.rateLimits !== undefined) {
       const rl = r.object(o.rateLimits, `${p}.rateLimits`);
       if (rl) {
-        r.keys(rl, ['managementPerMinute', 'analyticsPerMinute'], `${p}.rateLimits`);
-        for (const k of ['managementPerMinute', 'analyticsPerMinute'] as const) {
+        r.keys(
+          rl,
+          ['managementPerMinute', 'analyticsPerMinute'],
+          `${p}.rateLimits`,
+        );
+        for (const k of [
+          'managementPerMinute',
+          'analyticsPerMinute',
+        ] as const) {
           if (rl[k] !== undefined) {
-            out.rateLimits[k] = r.int(rl[k], `${p}.rateLimits.${k}`, 1) ?? out.rateLimits[k];
+            out.rateLimits[k] =
+              r.int(rl[k], `${p}.rateLimits.${k}`, 1) ?? out.rateLimits[k];
           }
         }
       }
@@ -569,7 +647,8 @@ export function readApigeeExplorerConfig(raw: unknown): ApigeeExplorerConfigResu
     const o = r.object(root.sources, p);
     if (!o) return out;
     r.keys(o, ['spaces', 'desiredState'], p);
-    if (o.spaces !== undefined) out.spaces = readSource(r, o.spaces, `${p}.spaces`);
+    if (o.spaces !== undefined)
+      out.spaces = readSource(r, o.spaces, `${p}.spaces`);
     if (o.desiredState !== undefined) {
       out.desiredState = readSource(r, o.desiredState, `${p}.desiredState`);
     }
@@ -603,7 +682,8 @@ export function readApigeeExplorerConfig(raw: unknown): ApigeeExplorerConfigResu
     const names = ['inventory', 'usage', 'desiredState', 'spaces'] as const;
     r.keys(o, names, p);
     for (const n of names) {
-      if (o[n] !== undefined) out[n] = readSchedule(r, o[n], `${p}.${n}`, out[n]);
+      if (o[n] !== undefined)
+        out[n] = readSchedule(r, o[n], `${p}.${n}`, out[n]);
     }
     return out;
   });
@@ -617,9 +697,11 @@ export function readApigeeExplorerConfig(raw: unknown): ApigeeExplorerConfigResu
     r.keys(o, ['maxDesiredAgeHours', 'exclusions'], p);
     if (o.maxDesiredAgeHours !== undefined) {
       out.maxDesiredAgeHours =
-        r.int(o.maxDesiredAgeHours, `${p}.maxDesiredAgeHours`, 1) ?? out.maxDesiredAgeHours;
+        r.int(o.maxDesiredAgeHours, `${p}.maxDesiredAgeHours`, 1) ??
+        out.maxDesiredAgeHours;
     }
-    if (o.exclusions !== undefined) out.exclusions = readExclusions(r, o.exclusions, `${p}.exclusions`);
+    if (o.exclusions !== undefined)
+      out.exclusions = readExclusions(r, o.exclusions, `${p}.exclusions`);
     return out;
   });
 
@@ -629,14 +711,20 @@ export function readApigeeExplorerConfig(raw: unknown): ApigeeExplorerConfigResu
     const p = `${ROOT}.refresh`;
     const o = r.object(root.refresh, p);
     if (!o) return out;
-    r.keys(o, ['enabled', 'minIntervalSeconds', 'allowedScopes', 'allowedSubjects'], p);
+    r.keys(
+      o,
+      ['enabled', 'minIntervalSeconds', 'allowedScopes', 'allowedSubjects'],
+      p,
+    );
     if (o.enabled !== undefined) {
       if (typeof o.enabled === 'boolean') out.enabled = o.enabled;
-      else r.add(`${p}.enabled`, `must be a boolean (got ${describe(o.enabled)})`);
+      else
+        r.add(`${p}.enabled`, `must be a boolean (got ${describe(o.enabled)})`);
     }
     if (o.minIntervalSeconds !== undefined) {
       out.minIntervalSeconds =
-        r.int(o.minIntervalSeconds, `${p}.minIntervalSeconds`, 1) ?? out.minIntervalSeconds;
+        r.int(o.minIntervalSeconds, `${p}.minIntervalSeconds`, 1) ??
+        out.minIntervalSeconds;
     }
     if (o.allowedScopes !== undefined) {
       const scopes: RefreshScope[] = [];
@@ -647,7 +735,10 @@ export function readApigeeExplorerConfig(raw: unknown): ApigeeExplorerConfigResu
       out.allowedScopes = scopes;
     }
     if (o.allowedSubjects !== undefined) {
-      out.allowedSubjects = r.stringList(o.allowedSubjects, `${p}.allowedSubjects`);
+      out.allowedSubjects = r.stringList(
+        o.allowedSubjects,
+        `${p}.allowedSubjects`,
+      );
     }
     return out;
   });
@@ -663,7 +754,10 @@ export function readApigeeExplorerConfig(raw: unknown): ApigeeExplorerConfigResu
       const windows: number[] = [];
       const list = r.array(o.windows, `${p}.windows`);
       if (list && list.length === 0) {
-        r.add(`${p}.windows`, `must hold at least one window, each an integer from 1 to ${MAX_WINDOW_DAYS}${EMPTY_HINT}`);
+        r.add(
+          `${p}.windows`,
+          `must hold at least one window, each an integer from 1 to ${MAX_WINDOW_DAYS}${EMPTY_HINT}`,
+        );
       }
       list?.forEach((w, i) => {
         const v = r.int(w, `${p}.windows[${i}]`, 1, MAX_WINDOW_DAYS);
@@ -671,7 +765,8 @@ export function readApigeeExplorerConfig(raw: unknown): ApigeeExplorerConfigResu
       });
       out.windows = windows;
     }
-    if (o.rules !== undefined) out.rules = readRules(r, o.rules, `${p}.rules`, envNames);
+    if (o.rules !== undefined)
+      out.rules = readRules(r, o.rules, `${p}.rules`, envNames);
     if (o.exceptions !== undefined) {
       out.exceptions = readExceptions(
         r,

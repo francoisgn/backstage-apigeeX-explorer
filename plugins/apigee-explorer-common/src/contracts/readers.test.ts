@@ -207,7 +207,8 @@ describe('parseSpaces', () => {
     expect(result.errors).toHaveLength(1);
     expect(result.errors[0].path).toBe('/spaces/1/id');
     expect(result.errors[0].related).toEqual(['/spaces/0/id']);
-    expect(result.errors[0].message).toContain('"space-a"');
+    // the message cites paths and never echoes a name from the document
+    expect(result.errors[0].message).not.toContain('space-a');
     expect(result.errors[0].message).toContain('/spaces/0/id');
   });
 
@@ -234,10 +235,14 @@ describe('parseSpaces', () => {
     expect(result.ok).toBe(true);
   });
 
-  it('accepts a duplicate Space id spelled with another case as a distinct id (ids are case sensitive)', () => {
+  it('refuses Space ids that differ only in case: catalog names are unique case-insensitively', () => {
     const doc = example('valid', 'spaces.minimal.json');
-    doc.spaces.push({ ...doc.spaces[0], id: 'Space-A' });
-    expect(parseSpaces(doc).ok).toBe(true);
+    doc.spaces.push({ ...doc.spaces[0], id: 'SPACE-a' });
+    const result = parseSpaces(doc);
+    expect(result.ok).toBe(false);
+    if (result.ok) return;
+    expect(result.errors.map(e => e.path)).toEqual(['/spaces/1/id']);
+    expect(result.errors[0].related).toEqual(['/spaces/0/id']);
   });
 
   it.each([
@@ -245,6 +250,13 @@ describe('parseSpaces', () => {
     ['group:default/team-a', true],
     ['default/team-a', true],
     ['user:my.team_1', true],
+    ['team--a', true],
+    ['team-_a', true],
+    ['group:my-ns/team-a', true],
+    ['group:my--ns/team-a', true],
+    ['group:my_ns/team-a', false],
+    ['group:my.ns/team-a', false],
+    ['group:-ns/team-a', false],
     ['', false],
     ['group:', false],
     [':team-a', false],
@@ -337,7 +349,7 @@ describe('parseDesiredState', () => {
     expect(result.errors).toHaveLength(1);
     expect(result.errors[0].path).toBe('/environments/1/name');
     expect(result.errors[0].related).toEqual(['/environments/0/name']);
-    expect(result.errors[0].message).toContain('"env-a"');
+    expect(result.errors[0].message).not.toContain('env-a');
     expect(result.errors[0].message).toContain('/environments/0/name');
   });
 
@@ -453,5 +465,157 @@ describe('parseDesiredState', () => {
     expect(result.ok).toBe(false);
     if (result.ok) return;
     expect(result.errors.map(e => e.path)).toEqual(['/environments/1/name']);
+  });
+});
+
+describe('parseDesiredState: duplicates inside one environment', () => {
+  const cases: Array<[string, (doc: any) => void, string]> = [
+    [
+      'proxy name',
+      d => d.environments[0].proxies.push({ name: 'proxy-a' }),
+      '/environments/0/proxies/1/name',
+    ],
+    [
+      'shared flow name',
+      d => d.environments[0].sharedFlows.push({ name: 'shared-flow-a' }),
+      '/environments/0/sharedFlows/1/name',
+    ],
+    [
+      'target server name',
+      d => d.environments[0].targetServers.push({ name: 'target-a' }),
+      '/environments/0/targetServers/1/name',
+    ],
+    [
+      'key value map name (environment)',
+      d => d.environments[0].keyValueMaps.push({ name: 'env-settings' }),
+      '/environments/0/keyValueMaps/1/name',
+    ],
+    [
+      'key value map name (organization)',
+      d => d.keyValueMaps.push({ name: 'org-settings' }),
+      '/keyValueMaps/1/name',
+    ],
+    [
+      'key value map name (proxy)',
+      d =>
+        d.environments[0].proxies[0].keyValueMaps.push({
+          name: 'proxy-a-settings',
+        }),
+      '/environments/0/proxies/0/keyValueMaps/1/name',
+    ],
+    [
+      'flow hook point',
+      d => d.environments[0].flowHooks.push({ point: 'PreProxyFlowHook' }),
+      '/environments/0/flowHooks/2/point',
+    ],
+  ];
+
+  it.each(cases)(
+    'refuses a duplicate %s and names both paths',
+    (_n, mutate, second) => {
+      const doc = example('valid', 'desired-state.full.json');
+      mutate(doc);
+      const result = parseDesiredState(doc);
+      expect(result.ok).toBe(false);
+      if (result.ok) return;
+      expect(result.errors.map(e => e.path)).toEqual([second]);
+      expect(result.errors[0].related).toHaveLength(1);
+      expect(result.errors[0].message).toContain(result.errors[0].related![0]);
+    },
+  );
+
+  it('compares names exactly: a different case is another resource (Apigee names are case sensitive)', () => {
+    const doc = example('valid', 'desired-state.full.json');
+    doc.environments[0].proxies.push({ name: 'PROXY-A' });
+    expect(parseDesiredState(doc).ok).toBe(true);
+  });
+
+  it('never echoes a name from the document, however long', () => {
+    const doc = example('valid', 'desired-state.full.json');
+    const long = 'n'.repeat(5000);
+    doc.environments[0].proxies = [{ name: long }, { name: long }];
+    doc.environments[1].name = doc.environments[0].name;
+    const result = parseDesiredState(doc);
+    expect(result.ok).toBe(false);
+    if (result.ok) return;
+    expect(result.errors.length).toBe(2);
+    for (const e of result.errors) {
+      expect(e.message.length).toBeLessThan(300);
+      expect(e.message).not.toContain('nnnnn');
+    }
+  });
+
+  it('defines a flow hook declared without sharedFlow: its attachment is not managed', () => {
+    const doc = example('valid', 'desired-state.minimal.json');
+    doc.environments[0].flowHooks = [{ point: 'PreProxyFlowHook' }];
+    expect(parseDesiredState(doc).ok).toBe(true);
+  });
+});
+
+describe('parseDesiredState: unknown enum values of a newer minor', () => {
+  it('sets aside an unknown coverage resource type with a warning', () => {
+    const doc = example('valid', 'desired-state.full.json');
+    doc.schemaVersion = '1.3';
+    doc.coverage.resourceTypes = ['proxy', 'futureKind', 'flowHook'];
+    const result = parseDesiredState(doc);
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.data.coverage?.resourceTypes).toEqual(['proxy', 'flowHook']);
+    expect(result.warnings.map(w => w.path)).toEqual([
+      '/coverage/resourceTypes/1',
+    ]);
+    expect(result.warnings[0].message).toContain('unknown value ignored');
+    expect(result.warnings[0].message).not.toContain('futureKind');
+  });
+
+  it('sets aside a flow hook whose point is unknown, and keeps the others', () => {
+    const doc = example('valid', 'desired-state.full.json');
+    doc.schemaVersion = '1.3';
+    doc.environments[0].flowHooks.push(
+      { point: 'FutureHook' },
+      { point: 'FutureHook' },
+    );
+    const result = parseDesiredState(doc);
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.data.environments[0].flowHooks).toHaveLength(2);
+    expect(result.warnings.map(w => w.path).sort()).toEqual([
+      '/environments/0/flowHooks/2/point',
+      '/environments/0/flowHooks/3/point',
+    ]);
+  });
+
+  it('still refuses the same values at the current minor', () => {
+    const a = example('valid', 'desired-state.full.json');
+    a.coverage.resourceTypes = ['futureKind'];
+    const b = example('valid', 'desired-state.full.json');
+    b.environments[0].flowHooks[0].point = 'FutureHook';
+    expect(parseDesiredState(a).ok).toBe(false);
+    expect(parseDesiredState(b).ok).toBe(false);
+  });
+
+  it('does not tolerate a wrong type, only an unknown value', () => {
+    const doc = example('valid', 'desired-state.full.json');
+    doc.schemaVersion = '1.3';
+    doc.coverage.resourceTypes = [1];
+    const result = parseDesiredState(doc);
+    expect(result.ok).toBe(false);
+    if (result.ok) return;
+    expect(result.errors.map(e => e.path)).toEqual([
+      '/coverage/resourceTypes/0',
+    ]);
+  });
+
+  it('reports the real errors after the unknown values were set aside', () => {
+    const doc = example('valid', 'desired-state.full.json');
+    doc.schemaVersion = '1.3';
+    doc.coverage.resourceTypes = ['futureKind'];
+    doc.environments[0].targetServers[0].port = 0;
+    const result = parseDesiredState(doc);
+    expect(result.ok).toBe(false);
+    if (result.ok) return;
+    expect(result.errors.map(e => e.path)).toEqual([
+      '/environments/0/targetServers/0/port',
+    ]);
   });
 });

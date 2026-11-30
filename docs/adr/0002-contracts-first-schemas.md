@@ -143,10 +143,11 @@ Open questions of this ADR: none closed by the measurements (the two Zod questio
 
 ## Amendment, LOT-004 (2026-11-30): Zod version and what the generator does
 
-- **Zod is pinned to `4.6.7`, exact** (no range), in the `dependencies` of `plugins/apigee-explorer-common`
-  (published 2026-10-12, the `latest` dist-tag on 2026-11-30, older than the 7 days of `npmMinimalAgeGate`). ADR 0006 §7
-  pins the major; the exact pin also keeps the committed schemas from changing under a patch release: an upgrade is a
-  reviewed diff of `schemas/` (§3). The conformance tests use Ajv `8.20.0` with `ajv-formats` `3.0.1` as an
+- **Zod is `^4.6.7`** in the `dependencies` of `plugins/apigee-explorer-common`; `yarn.lock` resolves it to exactly
+  `4.6.7` (published 2026-10-12, the `latest` dist-tag on 2026-11-30, older than the 7 days of `npmMinimalAgeGate`).
+  ADR 0006 §7 pins the major. A range, not an exact pin, so that an adopter's Backstage does not get a second copy of
+  Zod; the committed schemas still cannot change silently: the lockfile fixes the version CI generates with, and an
+  upgrade is a reviewed diff of `schemas/` (§3). The conformance tests use Ajv `8.20.0` with `ajv-formats` `3.0.1` as an
   independent validator, pinned exactly, in `devDependencies` only.
 - **Observed on 4.6.7** (`yarn schemas:generate`, the committed files are what counts):
   - `z.strictObject` is emitted as `"additionalProperties": false`; this closes the second open question.
@@ -169,3 +170,25 @@ Open questions of this ADR: none closed by the measurements (the two Zod questio
 - The compared attributes of ADR 0004 §5 are one table, `DESIRED_STATE_COMPARED_RESOURCES` of `-common`, shared with
   the drift engine (LOT-018); a test lists the leaf properties of the generated schema against a hand-copied list of
   the ADR table.
+- **§7 amended (round 1 of PR #76): more cross-field rules.** Besides the two of §7, the reader refuses, with the path
+  of both occurrences: Space ids that differ only in case (**case-insensitive**, since catalog names are, and a later
+  tightening would be a major); within one environment, a proxy name, shared-flow name, target-server name, flow-hook
+  `point` or key value map name listed twice (also in the organization-scope list and in each proxy's list), compared
+  exactly. Without them the expected value of a duplicated item is undefined for drift (ADR 0004 §5). The same name in
+  two environments stays valid. Error messages cite paths only and never echo a name from the document (no length
+  bound, and findings reach logs). Pre-release, so nothing that was valid is broken.
+- **§6 amended: closed enums and a newer minor.** In a document of a newer minor of major 1, an unknown value of
+  `coverage.resourceTypes`, or an unknown `point` of a flow hook, is set aside with a warning, like an unknown
+  property (for a hook, the whole hook, since its point is its identity); at the same or an older minor it is an error.
+  The published schema keeps the closed enums: it describes the version it was generated for.
+- **Flow hook without `sharedFlow`.** ADR 0004 §5 says "Every attribute of the table above beyond an item's identity is
+  optional in the desired-state contract (ADR 0002 §8)" and the identity of a hook is its point; the compared attribute
+  is the "attached shared flow (or none)". So `sharedFlow` stays optional and a hook declared without it has its
+  attachment **not managed** (nothing is compared). "Declared detached" is not supported by the text (an omitted
+  attribute is "not managed", never a value), and requiring `sharedFlow` would contradict "identity fields only are
+  required" (§8, issue #10). The platform's four points exist whether or not something is attached, so there is nothing
+  to assert for an empty one (ADR 0004 §5: "nothing is reported for one that has no shared flow and is not declared").
+- **Entity-name and namespace patterns** follow `@backstage/catalog-model` 1.10.3 (`isValidObjectName`,
+  `isValidNamespace` = `isValidDnsLabel`): a name is 1 to 63 characters, starts and ends with an alphanumeric, with
+  `-`, `_` and `.` inside; a namespace is alphanumerics separated by one or more `-`, accepted in either case since
+  Backstage lower-cases a reference.

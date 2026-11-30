@@ -248,6 +248,10 @@ describe('generated JSON Schemas', () => {
   it('both documents list the cross-field rules enforced only by the reader', () => {
     expect(spaces.description).toContain('Not expressible in JSON Schema');
     expect(spaces.description).toContain('unique');
+    expect(spaces.description).toContain('case-insensitive');
+    expect(desired.description).toContain('proxy');
+    expect(desired.description).toContain('flow hook');
+    expect(desired.description).toContain('listed once');
     expect(desired.description).toContain('Not expressible in JSON Schema');
     expect(desired.description).toContain('environment');
   });

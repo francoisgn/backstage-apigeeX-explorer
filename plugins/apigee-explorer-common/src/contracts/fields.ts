@@ -8,12 +8,16 @@ import {
 // Building blocks shared by the two documents. Only JSON-representable Zod types are used (ADR 0002 section 1): the
 // JSON Schema is generated from these, so every pattern is a regular expression without flags.
 
-// A Backstage entity name segment: 1 to 63 characters, alphanumerics separated by "-", "_" or "." (ADR 0005, from
-// https://backstage.io/docs/features/software-catalog/descriptor-format). Alternation-free, so it is linear.
-const SEGMENT = '[A-Za-z0-9]+(?:[-_.][A-Za-z0-9]+)*';
+// Entity name: 1 to 63 characters, starts and ends with an alphanumeric, `-`, `_` and `.` inside. Namespace: a DNS
+// label, alphanumerics separated by one or more `-`, 1 to 63 characters. Both from @backstage/catalog-model 1.10.3
+// (KubernetesValidatorFunctions.isValidObjectName and isValidNamespace, which calls
+// CommonValidatorFunctions.isValidDnsLabel, `dist/validation/`), the release in use. The namespace is accepted in
+// either case: Backstage lower-cases a reference when it stores it. Both are backtracking-bounded by the 63 limit.
+const NAME = '[A-Za-z0-9](?:[-A-Za-z0-9_.]*[A-Za-z0-9])?';
+const NAMESPACE = '[A-Za-z0-9]+(?:-+[A-Za-z0-9]+)*';
 
 /** Pattern of an entity name: the `id` of a Space becomes the `metadata.name` of its `System` (ADR 0005). */
-export const ENTITY_NAME_PATTERN = new RegExp(`^(?=[^/]{1,63}$)${SEGMENT}$`);
+export const ENTITY_NAME_PATTERN = new RegExp(`^(?=[^/]{1,63}$)${NAME}$`);
 
 /**
  * Pattern of an entity reference, `[<kind>:][<namespace>/]<name>`, with the name and the namespace of at most 63
@@ -21,7 +25,7 @@ export const ENTITY_NAME_PATTERN = new RegExp(`^(?=[^/]{1,63}$)${SEGMENT}$`);
  * provider completes it with the kind of the field and the namespace `default` (ADR 0005 section 3).
  */
 export const ENTITY_REF_PATTERN = new RegExp(
-  `^(?:[A-Za-z][A-Za-z0-9]*:)?(?:(?=[^/]{1,63}/)${SEGMENT}/)?(?=[^/]{1,63}$)${SEGMENT}$`,
+  `^(?:[A-Za-z][A-Za-z0-9]*:)?(?:(?=[^/]{1,63}/)${NAMESPACE}/)?(?=[^/]{1,63}$)${NAME}$`,
 );
 
 /** Pattern of a link to the IaC declaration: http or https only, since the UI renders it as a link. */
@@ -51,7 +55,7 @@ export function entityRef(description: string) {
     .string()
     .regex(ENTITY_REF_PATTERN, {
       error:
-        'must be an entity reference "[<kind>:][<namespace>/]<name>", the name and the namespace of at most 63 characters (letters and digits, separated by "-", "_" or ".")',
+        'must be an entity reference "[<kind>:][<namespace>/]<name>", the name of at most 63 characters (letters and digits, "-", "_" and "." inside) and the namespace of at most 63 characters (letters and digits, separated by "-")',
     })
     .meta({ description });
 }

@@ -27,7 +27,7 @@ Backward compatible by construction: the schemas start at `schemaVersion` `"1.0"
 (`additionalProperties: false`), so that a typo fails in your CI. The one place for your own data is the optional
 `extensions` object, which the plugin never reads. The plugin accepts a document whose `schemaVersion` has a higher
 *minor* of the same *major* than it knows (for example `1.9`): it ignores the properties it does not know and reports
-a warning for each. A different major (`2.0`), a missing or malformed `schemaVersion`, a document larger than 10 MB, or
+a warning for each. In that case an unknown value of `coverage.resourceTypes` or of a flow hook `point` is set aside the same way (for a hook, the whole hook, with a warning). A different major (`2.0`), a missing or malformed `schemaVersion`, a document larger than 10 MB, or
 text that is not JSON is refused with an error that names the supported versions.
 
 ## `spaces.json`
@@ -38,7 +38,7 @@ text that is not JSON is refused with an error that names the supported versions
 |---|---|---|
 | `schemaVersion` | yes | `"1.0"`; major 1, any minor |
 | `spaces[]` | yes | the Spaces |
-| `spaces[].id` | yes | unique, case sensitive; becomes the name of the catalog `System` (1 to 63 characters, letters and digits separated by `-`, `_` or `.`) |
+| `spaces[].id` | yes | unique, compared case-insensitively (`Orders` and `orders` collide, as catalog names do); becomes the name of the catalog `System` (1 to 63 characters, starting and ending with a letter or digit, `-`, `_` and `.` inside) |
 | `spaces[].title` | yes | display name |
 | `spaces[].owner` | yes | catalog entity reference of the owning team, `group:default/team-a`; a bare `team-a` is read as `group:default/team-a` |
 | `spaces[].description` | no | text shown with the Space |
@@ -80,7 +80,7 @@ included.
 | `environments[].proxies[]`: `name` (yes), `revision`, `sourceUrl`, `keyValueMaps[].name` | no | proxy deployments; `sourceUrl` (http or https) feeds the "IaC source" link and is not compared |
 | `environments[].sharedFlows[]`: `name` (yes), `revision` | no | shared-flow deployments |
 | `environments[].targetServers[]`: `name` (yes) and the attributes in the table below | no | target servers |
-| `environments[].flowHooks[]`: `point` (yes), `sharedFlow` | no | flow hooks; `point` is one of `PreProxyFlowHook`, `PostProxyFlowHook`, `PreTargetFlowHook`, `PostTargetFlowHook`; a hook point with nothing attached is not declared |
+| `environments[].flowHooks[]`: `point` (yes), `sharedFlow` | no | flow hooks; `point` is one of `PreProxyFlowHook`, `PostProxyFlowHook`, `PreTargetFlowHook`, `PostTargetFlowHook`; a hook declared without `sharedFlow` has its attachment not managed (nothing is compared); a hook point with nothing attached in Apigee is never reported |
 | `environments[].keyValueMaps[].name` | no | environment-scope key value map names (presence) |
 | `extensions` | no | your own data; never read |
 
@@ -119,15 +119,24 @@ table identical.
 
 ## Rules that are not expressible in JSON Schema, enforced by the CLI
 
-JSON Schema validates each value on its own. Two rules compare values with each other, so a JSON Schema validator
-**accepts** such a file; the plugin's reader refuses it, with the pointer of both occurrences. The validation CLI
-(planned, LOT-025) will give your CI the same verdict; until it ships, the reader (`parseSpaces`,
-`parseDesiredState` of `backstage-plugin-apigee-explorer-common`) is the reference:
+JSON Schema validates each value on its own. These rules compare values with each other, so a JSON Schema validator
+**accepts** such a file; the plugin's reader refuses it, with the pointer of both occurrences (the message cites paths,
+never the names from your file). The validation CLI (planned, LOT-025) will give your CI the same verdict; until it
+ships, the reader (`parseSpaces`, `parseDesiredState` of `backstage-plugin-apigee-explorer-common`) is the reference.
+Names are compared exactly, except Space ids:
 
 | Rule | File | Example (accepted by the schema, refused by the reader) |
 |---|---|---|
-| duplicate Space id: every `spaces[].id` is unique | `spaces.json` | [`spaces.duplicate-space-id.json`](examples/invalid/semantic/spaces.duplicate-space-id.json) |
+| duplicate Space id: every `spaces[].id` is unique, **case-insensitive** | `spaces.json` | [`spaces.duplicate-space-id.json`](examples/invalid/semantic/spaces.duplicate-space-id.json), [`spaces.duplicate-space-id-case.json`](examples/invalid/semantic/spaces.duplicate-space-id-case.json) |
 | environment listed twice: every `environments[].name` is unique | `desired-state.json` | [`desired-state.duplicate-environment.json`](examples/invalid/semantic/desired-state.duplicate-environment.json) |
+| duplicate proxy name in one environment | `desired-state.json` | [`desired-state.duplicate-proxy-name.json`](examples/invalid/semantic/desired-state.duplicate-proxy-name.json) |
+| duplicate shared flow name in one environment | `desired-state.json` | [`desired-state.duplicate-shared-flow-name.json`](examples/invalid/semantic/desired-state.duplicate-shared-flow-name.json) |
+| duplicate target server name in one environment | `desired-state.json` | [`desired-state.duplicate-target-server-name.json`](examples/invalid/semantic/desired-state.duplicate-target-server-name.json) |
+| duplicate key value map name in one list (organization, environment or proxy scope) | `desired-state.json` | [`desired-state.duplicate-key-value-map-name.json`](examples/invalid/semantic/desired-state.duplicate-key-value-map-name.json) |
+| duplicate flow hook point in one environment | `desired-state.json` | [`desired-state.duplicate-flow-hook-point.json`](examples/invalid/semantic/desired-state.duplicate-flow-hook-point.json) |
+
+The same proxy name in two environments is normal. Without these rules the expected value of a duplicated item would be
+undefined for drift.
 
 ## Examples
 
