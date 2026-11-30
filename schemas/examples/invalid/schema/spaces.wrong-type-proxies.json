@@ -1,0 +1,31 @@
+{
+  "schemaVersion": "1.0",
+  "spaces": [
+    {
+      "id": "space-a",
+      "title": "Space A",
+      "description": "APIs of team A.",
+      "owner": "group:default/team-a",
+      "domain": "domain:default/domain-a",
+      "proxies": "proxy-a",
+      "proxyPatterns": [
+        "team-a-*"
+      ]
+    },
+    {
+      "id": "space-b",
+      "title": "Space B",
+      "owner": "team-b",
+      "proxies": [
+        {
+          "name": "proxy-b"
+        }
+      ]
+    }
+  ],
+  "extensions": {
+    "my-company": {
+      "costCenter": "cc-0000"
+    }
+  }
+}

@@ -1,0 +1,33 @@
+{
+  "schemaVersion": "1.0",
+  "generatedAt": "2026-01-15T03:00:00+00:00",
+  "generator": "example-exporter",
+  "organization": "my-org",
+  "source": {
+    "repository": "https://scm.example.com/my-org/platform-iac",
+    "revision": "0123456789abcdef0123456789abcdef01234567"
+  },
+  "coverage": {
+    "environments": [
+      "env-a",
+      "env-b"
+    ],
+    "resourceTypes": [
+      "proxy",
+      "sharedFlow",
+      "targetServer",
+      "flowHook",
+      "keyValueMap"
+    ]
+  },
+  "keyValueMaps": [
+    {
+      "name": "org-settings"
+    }
+  ],
+  "extensions": {
+    "my-company": {
+      "pipeline": "pipeline-0000"
+    }
+  }
+}

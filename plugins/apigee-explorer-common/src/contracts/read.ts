@@ -1,0 +1,197 @@
+import { z } from 'zod';
+import {
+  ANY_SCHEMA_VERSION,
+  MAX_DOCUMENT_BYTES,
+  SUPPORTED_SCHEMA_MAJOR,
+  SUPPORTED_SCHEMA_MINOR,
+} from './version';
+
+/**
+ * One finding of a reader: where, and what. Messages name the kind of a bad value, never the value (a document may
+ * hold anything, and the findings reach logs).
+ *
+ * @public
+ */
+export interface ContractIssue {
+  /** JSON pointer (RFC 6901) of the offending value in the document; `''` is the document itself. */
+  path: string;
+  message: string;
+  /** Pointers of the other occurrences, for a rule that spans several values (a duplicate id). */
+  related?: string[];
+}
+
+/**
+ * Result of reading a contract document: typed data and warnings, or a list of located errors, never both.
+ *
+ * @public
+ */
+export type ContractParseResult<T> =
+  | { ok: true; data: T; warnings: ContractIssue[] }
+  | { ok: false; errors: ContractIssue[] };
+
+/**
+ * Options of the readers.
+ *
+ * @public
+ */
+export interface ContractReadOptions {
+  /** Bound on a document given as text, in UTF-8 bytes. Defaults to {@link MAX_DOCUMENT_BYTES}. */
+  maxBytes?: number;
+}
+
+/** JSON pointer of a path, with the `~` and `/` escapes of RFC 6901. */
+export function toPointer(path: ReadonlyArray<PropertyKey>): string {
+  return path
+    .map(p => `/${String(p).replace(/~/g, '~0').replace(/\//g, '~1')}`)
+    .join('');
+}
+
+const SUPPORTED_TEXT = `supported versions: ${SUPPORTED_SCHEMA_MAJOR}.0 to ${SUPPORTED_SCHEMA_MAJOR}.x (this reader implements ${SUPPORTED_SCHEMA_MAJOR}.${SUPPORTED_SCHEMA_MINOR}; a later minor is read with its unknown properties ignored)`;
+
+/** Length of a string once encoded in UTF-8, without encoding it (a document may be large). */
+function utf8Length(text: string): number {
+  let bytes = 0;
+  for (let i = 0; i < text.length; i++) {
+    const code = text.charCodeAt(i);
+    if (code < 0x80) bytes += 1;
+    else if (code < 0x800) bytes += 2;
+    else if (code >= 0xd800 && code <= 0xdbff && i + 1 < text.length) {
+      bytes += 4; // a surrogate pair is one 4-byte character
+      i += 1;
+    } else bytes += 3;
+  }
+  return bytes;
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function fail<T>(path: string, message: string): ContractParseResult<T> {
+  return { ok: false, errors: [{ path, message }] };
+}
+
+/** "at line L column C" from the engine's message, without the content it may quote. */
+function jsonErrorPlace(error: unknown): string {
+  const message = error instanceof Error ? error.message : '';
+  const place = /line (\d+) column (\d+)/.exec(message);
+  return place ? ` (at line ${place[1]}, column ${place[2]})` : '';
+}
+
+/** Plain readable message of a Zod issue; a missing property says so. */
+function messageOf(issue: z.core.$ZodIssue): string {
+  if (
+    issue.code === 'invalid_type' &&
+    /received undefined$/.test(issue.message)
+  ) {
+    return 'is required';
+  }
+  return issue.message;
+}
+
+/** Deletes, from a plain JSON tree, the properties named by `unrecognized_keys` issues. */
+function removeKeys(tree: unknown, issues: z.core.$ZodIssue[]) {
+  for (const issue of issues) {
+    if (issue.code !== 'unrecognized_keys') continue;
+    let node: unknown = tree;
+    for (const step of issue.path) {
+      node =
+        isRecord(node) || Array.isArray(node) ? (node as any)[step] : undefined;
+    }
+    if (isRecord(node)) for (const key of issue.keys) delete node[key];
+  }
+}
+
+/**
+ * Reads one contract document: size bound, JSON, `schemaVersion`, then the Zod schema (ADR 0002). Strict for what
+ * the document says (an unknown property is an error), tolerant for a newer minor of the same major: its unknown
+ * properties are ignored, each reported as a warning. Pure: no I/O, no clock, no logging.
+ *
+ * @internal
+ */
+export function readContractDocument<T>(
+  schema: z.ZodType<T>,
+  input: unknown,
+  options: ContractReadOptions = {},
+): ContractParseResult<T> {
+  let value: unknown = input;
+  if (typeof input === 'string') {
+    const maxBytes = options.maxBytes ?? MAX_DOCUMENT_BYTES;
+    // UTF-16 units are never more than bytes: a text longer than the bound in units is already over it.
+    if (input.length > maxBytes || utf8Length(input) > maxBytes) {
+      return fail(
+        '',
+        `document is larger than the ${maxBytes} byte limit; nothing was read`,
+      );
+    }
+    try {
+      value = JSON.parse(input);
+    } catch (error) {
+      return fail('', `document is not valid JSON${jsonErrorPlace(error)}`);
+    }
+  }
+  if (!isRecord(value)) return fail('', 'document must be a JSON object');
+
+  const version = value.schemaVersion;
+  const parts =
+    typeof version === 'string' ? ANY_SCHEMA_VERSION.exec(version) : null;
+  if (!parts) {
+    return fail(
+      '/schemaVersion',
+      `schemaVersion is required and must be "<major>.<minor>" (${SUPPORTED_TEXT})`,
+    );
+  }
+  if (Number(parts[1]) !== SUPPORTED_SCHEMA_MAJOR) {
+    return fail(
+      '/schemaVersion',
+      `unsupported schemaVersion "${version}" (${SUPPORTED_TEXT}); nothing was loaded`,
+    );
+  }
+  const newerMinor = Number(parts[2]) > SUPPORTED_SCHEMA_MINOR;
+
+  const first = schema.safeParse(value);
+  if (first.success) return { ok: true, data: first.data, warnings: [] };
+
+  const unknown = first.error.issues.filter(
+    i => i.code === 'unrecognized_keys',
+  );
+  const others = first.error.issues.filter(i => i.code !== 'unrecognized_keys');
+  if (!newerMinor)
+    return { ok: false, errors: first.error.issues.flatMap(describeIssue) };
+  if (others.length > 0)
+    return { ok: false, errors: others.flatMap(describeIssue) };
+
+  // Newer minor, nothing wrong but properties this release does not know: set them aside, read the rest.
+  const warnings: ContractIssue[] = unknown.flatMap(issue =>
+    describeIssue(issue).map(w => ({
+      path: w.path,
+      message: `unknown property ignored: schemaVersion ${version} is newer than the ${SUPPORTED_SCHEMA_MAJOR}.${SUPPORTED_SCHEMA_MINOR} this release supports`,
+    })),
+  );
+  // A JSON round trip, not `structuredClone` (absent from some browser-like test environments): the document is JSON.
+  const tree = JSON.parse(JSON.stringify(value));
+  removeKeys(tree, unknown);
+  const second = schema.safeParse(tree);
+  if (!second.success)
+    return { ok: false, errors: second.error.issues.flatMap(describeIssue) };
+  return { ok: true, data: second.data, warnings };
+}
+
+function describeIssue(issue: z.core.$ZodIssue): ContractIssue[] {
+  if (issue.code === 'unrecognized_keys') {
+    return issue.keys.map(key => ({
+      path: toPointer([...issue.path, key]),
+      message:
+        'unknown property: the schema rejects properties it does not define',
+    }));
+  }
+  const related = (issue as { params?: { related?: string[] } }).params
+    ?.related;
+  return [
+    {
+      path: toPointer(issue.path),
+      message: messageOf(issue),
+      ...(related ? { related } : {}),
+    },
+  ];
+}

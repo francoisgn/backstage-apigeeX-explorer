@@ -1,0 +1,108 @@
+{
+  "schemaVersion": "1.0",
+  "generatedAt": "2026-01-15T03:00:00+00:00",
+  "generator": "example-exporter",
+  "organization": "my-org",
+  "source": {
+    "repository": "https://scm.example.com/my-org/platform-iac",
+    "revision": "0123456789abcdef0123456789abcdef01234567"
+  },
+  "coverage": {
+    "environments": [
+      "env-a",
+      "env-b"
+    ],
+    "resourceTypes": [
+      "proxy",
+      "sharedFlow",
+      "targetServer",
+      "flowHook",
+      "keyValueMap"
+    ]
+  },
+  "keyValueMaps": [
+    {
+      "name": "org-settings"
+    }
+  ],
+  "environments": [
+    {
+      "name": "env-a",
+      "proxies": [
+        {
+          "name": "proxy-a",
+          "revision": "3",
+          "sourceUrl": "javascript:alert(1)",
+          "keyValueMaps": [
+            {
+              "name": "proxy-a-settings"
+            }
+          ]
+        }
+      ],
+      "sharedFlows": [
+        {
+          "name": "shared-flow-a",
+          "revision": "2"
+        }
+      ],
+      "targetServers": [
+        {
+          "name": "target-a",
+          "host": "backend.example.com",
+          "port": 443,
+          "enabled": true,
+          "protocol": "HTTP",
+          "tls": {
+            "enabled": true,
+            "clientAuthEnabled": true,
+            "ignoreValidationErrors": false,
+            "enforce": true,
+            "protocols": [
+              "TLSv1.2",
+              "TLSv1.3"
+            ],
+            "ciphers": [
+              "TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256"
+            ],
+            "keyStore": "keystore-a",
+            "keyAlias": "alias-a",
+            "trustStore": "truststore-a",
+            "commonName": {
+              "value": "backend.example.com",
+              "wildcardMatch": false
+            }
+          }
+        }
+      ],
+      "flowHooks": [
+        {
+          "point": "PreProxyFlowHook",
+          "sharedFlow": "shared-flow-a"
+        },
+        {
+          "point": "PostProxyFlowHook"
+        }
+      ],
+      "keyValueMaps": [
+        {
+          "name": "env-settings"
+        }
+      ]
+    },
+    {
+      "name": "env-b",
+      "proxies": [
+        {
+          "name": "proxy-a",
+          "revision": "4"
+        }
+      ]
+    }
+  ],
+  "extensions": {
+    "my-company": {
+      "pipeline": "pipeline-0000"
+    }
+  }
+}

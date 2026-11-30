@@ -1,0 +1,384 @@
+import { z } from 'zod';
+import { DESIRED_STATE_COMPARED_RESOURCES, FLOW_HOOK_POINTS } from './compared';
+import { httpUrl, schemaVersionField, text } from './fields';
+import {
+  ContractParseResult,
+  ContractReadOptions,
+  readContractDocument,
+  toPointer,
+} from './read';
+
+// Wording of the compared attributes (ADR 0004 section 5, operator decision `drift.policy`). One sentence, so that
+// every attribute of the published schema says how it is compared and what an omission means.
+const EXACT =
+  'Compared by exact match with the value observed in Apigee (case-sensitive, no trimming, no default-value equivalence).';
+const OPTIONAL =
+  'Optional: when omitted it is not managed (not compared, never a deviation).';
+const compared = (what: string) => `${what} ${EXACT} ${OPTIONAL}`;
+const comparedList = (what: string) =>
+  `${what} Compared element by element, order included, by exact match with the value observed in Apigee. ${OPTIONAL}`;
+
+function keyValueMaps(scope: string) {
+  return z
+    .array(
+      z.strictObject({
+        name: text(
+          `Name of the key value map. Compared by presence only: entries and values are never read.`,
+        ),
+      }),
+    )
+    .meta({
+      description: `Key value maps of ${scope}, by name. Optional: when the array is omitted none of its items is compared, but a map observed in Apigee and absent from the document is still reported as unmanaged unless excluded in the plugin configuration.`,
+    });
+}
+
+const tlsSchema = z
+  .strictObject({
+    enabled: z
+      .boolean()
+      .meta({
+        description: compared('Whether TLS is enabled (`sSLInfo.enabled`).'),
+      })
+      .optional(),
+    clientAuthEnabled: z
+      .boolean()
+      .meta({
+        description: compared(
+          'Whether two-way TLS is enabled (`sSLInfo.clientAuthEnabled`).',
+        ),
+      })
+      .optional(),
+    ignoreValidationErrors: z
+      .boolean()
+      .meta({
+        description: compared(
+          'Whether TLS certificate errors are ignored (`sSLInfo.ignoreValidationErrors`).',
+        ),
+      })
+      .optional(),
+    enforce: z
+      .boolean()
+      .meta({
+        description: compared(
+          'Whether TLS is strictly enforced (`sSLInfo.enforce`).',
+        ),
+      })
+      .optional(),
+    protocols: z
+      .array(z.string().min(1))
+      .meta({
+        description: comparedList('TLS versions to use (`sSLInfo.protocols`).'),
+      })
+      .optional(),
+    ciphers: z
+      .array(z.string().min(1))
+      .meta({
+        description: comparedList('Cipher suites to use (`sSLInfo.ciphers`).'),
+      })
+      .optional(),
+    keyStore: z
+      .string()
+      .min(1)
+      .meta({
+        description: compared(
+          'Resource id of the keystore the target server refers to (`sSLInfo.keyStore`). An identifier, never key material.',
+        ),
+      })
+      .optional(),
+    keyAlias: z
+      .string()
+      .min(1)
+      .meta({
+        description: compared(
+          'Resource id of the alias holding the private key and certificate (`sSLInfo.keyAlias`). An identifier, never key material.',
+        ),
+      })
+      .optional(),
+    trustStore: z
+      .string()
+      .min(1)
+      .meta({
+        description: compared(
+          'Resource id of the truststore the target server refers to (`sSLInfo.trustStore`). An identifier, never key material.',
+        ),
+      })
+      .optional(),
+    commonName: z
+      .strictObject({
+        value: z
+          .string()
+          .min(1)
+          .meta({
+            description: compared(
+              'Expected common name of the certificate (`sSLInfo.commonName.value`).',
+            ),
+          })
+          .optional(),
+        wildcardMatch: z
+          .boolean()
+          .meta({
+            description: compared(
+              'Whether the certificate is matched as a wildcard certificate (`sSLInfo.commonName.wildcardMatch`).',
+            ),
+          })
+          .optional(),
+      })
+      .meta({
+        description:
+          'Expected common name of the certificate (`sSLInfo.commonName`).',
+      })
+      .optional(),
+  })
+  .meta({
+    description:
+      'TLS configuration of the target server (`sSLInfo`). Optional: every attribute below is declared only if your IaC manages it.',
+  });
+
+const targetServerSchema = z.strictObject({
+  name: text('Name (resource id) of the target server. Compared by presence.'),
+  host: z
+    .string()
+    .min(1)
+    .meta({
+      description: compared(
+        'Host name the target server connects to (`host`).',
+      ),
+    })
+    .optional(),
+  port: z
+    .number()
+    .int()
+    .min(1)
+    .max(65535)
+    .meta({
+      description: compared(
+        'Port the target server connects to (`port`), 1 to 65535.',
+      ),
+    })
+    .optional(),
+  enabled: z
+    .boolean()
+    .meta({
+      description: compared(
+        'Whether the target server is enabled (`isEnabled`).',
+      ),
+    })
+    .optional(),
+  protocol: z
+    .string()
+    .min(1)
+    .meta({
+      description: compared(
+        'Protocol of the target server (`protocol`), as Apigee spells it, for example `HTTP`, `HTTP2` or `GRPC`.',
+      ),
+    })
+    .optional(),
+  tls: tlsSchema.optional(),
+});
+
+const flowHookSchema = z.strictObject({
+  point: z.enum(FLOW_HOOK_POINTS).meta({
+    description:
+      'Flow hook point (`flowHookPoint`), one of the four points of the platform. Compared by presence of a shared flow attached to it.',
+  }),
+  sharedFlow: z
+    .string()
+    .min(1)
+    .meta({
+      description: compared(
+        'Name of the shared flow attached to the hook point (`sharedFlow`). A hook point with nothing attached is not an item and is not declared.',
+      ),
+    })
+    .optional(),
+});
+
+const proxySchema = z.strictObject({
+  name: text(
+    'Name of the API proxy. Compared by presence of a deployment in the environment.',
+  ),
+  revision: z
+    .string()
+    .min(1)
+    .meta({
+      description: compared('Deployed revision of the proxy, for example `3`.'),
+    })
+    .optional(),
+  sourceUrl: httpUrl(
+    'Link to the declaration of this proxy in your IaC repository (http or https), shown as the "IaC source" action link. Informational: never compared.',
+  ).optional(),
+  keyValueMaps: keyValueMaps('this API proxy').optional(),
+});
+
+const sharedFlowSchema = z.strictObject({
+  name: text(
+    'Name of the shared flow. Compared by presence of a deployment in the environment.',
+  ),
+  revision: z
+    .string()
+    .min(1)
+    .meta({
+      description: compared(
+        'Deployed revision of the shared flow, for example `2`.',
+      ),
+    })
+    .optional(),
+});
+
+const environmentSchema = z.strictObject({
+  name: text(
+    'Name of the Apigee environment, as in Apigee. Listed once in the document.',
+  ),
+  proxies: z
+    .array(proxySchema)
+    .meta({
+      description:
+        'API proxy deployments of this environment. Optional: when the array is omitted no attribute of any proxy is compared, but a proxy deployed in Apigee and absent from the document is still reported as unmanaged unless excluded in the plugin configuration.',
+    })
+    .optional(),
+  sharedFlows: z
+    .array(sharedFlowSchema)
+    .meta({
+      description:
+        'Shared flow deployments of this environment. Optional: when the array is omitted no attribute is compared, but an observed shared flow absent from the document is still reported as unmanaged unless excluded.',
+    })
+    .optional(),
+  targetServers: z
+    .array(targetServerSchema)
+    .meta({
+      description:
+        'Target servers of this environment. Optional: when the array is omitted no attribute is compared, but an observed target server absent from the document is still reported as unmanaged unless excluded.',
+    })
+    .optional(),
+  flowHooks: z
+    .array(flowHookSchema)
+    .meta({
+      description:
+        'Flow hooks of this environment. Optional: when the array is omitted no hook is compared, and a hook point with a shared flow attached in Apigee is reported as unmanaged unless excluded. A hook point with nothing attached is never reported.',
+    })
+    .optional(),
+  keyValueMaps: keyValueMaps('this environment').optional(),
+});
+
+/**
+ * Zod contract of `desired-state.json` (ADR 0002 section 8, ADR 0004 section 5): the source of the committed
+ * `desired-state.schema.json`.
+ *
+ * @public
+ */
+export const desiredStateSchema = z
+  .strictObject({
+    schemaVersion: schemaVersionField,
+    generatedAt: z.iso
+      .datetime({
+        offset: true,
+        error: 'must be an RFC 3339 timestamp such as "2026-01-15T03:00:00Z"',
+      })
+      .meta({
+        description:
+          'When your export produced this document, an RFC 3339 timestamp. The plugin reports the document as stale when it is older than the configured maximum age.',
+      }),
+    generator: text(
+      'Name of the tool or job that produced this document, for traceability. Free text.',
+    ),
+    organization: text(
+      'Name of the Apigee organization this document describes.',
+    ),
+    source: z
+      .strictObject({
+        repository: text(
+          'Repository the desired state comes from, as a URL or an identifier.',
+        ).optional(),
+        revision: text(
+          'Revision of the repository the export was made from.',
+        ).optional(),
+      })
+      .meta({
+        description:
+          'Where the desired state comes from. Informational: never compared.',
+      })
+      .optional(),
+    coverage: z
+      .strictObject({
+        environments: z
+          .array(text('Environment name.'))
+          .meta({ description: 'Environments your export says it covers.' })
+          .optional(),
+        resourceTypes: z
+          .array(
+            z.enum(
+              Object.keys(DESIRED_STATE_COMPARED_RESOURCES) as [
+                string,
+                ...string[],
+              ],
+            ),
+          )
+          .meta({
+            description:
+              'Kinds of resources your export says it covers: proxy, sharedFlow, targetServer, flowHook, keyValueMap.',
+          })
+          .optional(),
+      })
+      .meta({
+        description:
+          'What your export job says it covers. It is informational only: it is displayed, and it never suppresses a drift finding.',
+      })
+      .optional(),
+    keyValueMaps: keyValueMaps('the organization').optional(),
+    environments: z.array(environmentSchema).meta({
+      description:
+        'The environments the document describes, each listed once. Declare what your IaC manages and nothing it cannot back.',
+    }),
+    extensions: z
+      .record(z.string(), z.unknown())
+      .meta({
+        description:
+          'Free-form object for data specific to your organisation. The plugin never reads it. It is the only place where unknown properties are accepted.',
+      })
+      .optional(),
+  })
+  .superRefine((doc, ctx) => {
+    // Cross-field rule of ADR 0002 section 7: not expressible in JSON Schema.
+    if (!Array.isArray(doc.environments)) return;
+    const first = new Map<string, number>();
+    doc.environments.forEach((environment, index) => {
+      const name = environment?.name;
+      if (typeof name !== 'string') return;
+      const seen = first.get(name);
+      if (seen === undefined) {
+        first.set(name, index);
+        return;
+      }
+      const firstPath = toPointer(['environments', seen, 'name']);
+      ctx.addIssue({
+        code: 'custom',
+        path: ['environments', index, 'name'],
+        message: `environment "${name}" is listed twice: also at ${firstPath}`,
+        params: { related: [firstPath] },
+      });
+    });
+  })
+  .meta({
+    title: 'Apigee Explorer desired state',
+    description:
+      'The desired state of an Apigee X organization, as your IaC intends it, exported by your CI. The plugin compares it with what runs in Apigee, by exact match, and reports every gap as drift. Required: the document header, the organization, the environment names and the identity of each resource. Every other attribute and every array is optional, and an omitted attribute is not managed: it is not compared and is never a deviation. A resource observed in Apigee and absent from the document is still reported as unmanaged (a deviation) unless the plugin configuration excludes it. Unknown properties are rejected, so that a typo fails in your CI. Not expressible in JSON Schema, enforced by the reader and the validation CLI: an environment is listed once.',
+  });
+
+/**
+ * A `desired-state.json` document, as read.
+ *
+ * @public
+ */
+export type DesiredStateDocument = z.infer<typeof desiredStateSchema>;
+
+/**
+ * Reads `desired-state.json` from its text or from an already parsed value: typed data with warnings, or located
+ * errors. Same envelope as {@link parseSpaces}.
+ *
+ * @public
+ */
+export function parseDesiredState(
+  input: unknown,
+  options?: ContractReadOptions,
+): ContractParseResult<DesiredStateDocument> {
+  return readContractDocument(desiredStateSchema, input, options);
+}

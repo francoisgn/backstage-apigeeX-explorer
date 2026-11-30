@@ -1,0 +1,139 @@
+# Schemas: the two files your CI produces
+
+The plugin reads two JSON documents that **your** CI writes, in any language and from any IaC tool. These schemas are
+the contract. You never need the plugin's code to produce a valid file.
+
+| File | What it says | Schema |
+|---|---|---|
+| `spaces.json` | which API proxies belong to which Space (a team or domain), and who owns it | [`spaces.schema.json`](spaces.schema.json) |
+| `desired-state.json` | what your IaC intends to run in Apigee X, so the plugin can report every gap | [`desired-state.schema.json`](desired-state.schema.json) |
+
+Both are JSON Schema **draft 2020-12**, generated from the Zod contracts of
+`plugins/apigee-explorer-common/src/contracts/` (decision: [ADR 0002](../docs/adr/0002-contracts-first-schemas.md))
+and committed here. A change to a contract without regenerating the files fails CI (`yarn schemas:check`).
+**Do not edit the schema files by hand**: run `yarn schemas:generate`.
+
+Backward compatible by construction: the schemas start at `schemaVersion` `"1.0"`, nothing was published before.
+
+## How to use them
+
+1. Write the document, with `"schemaVersion": "1.0"`.
+2. Validate it in your CI with any JSON Schema validator that supports draft 2020-12, against the schema file (for
+   example `check-jsonschema --schemafile schemas/spaces.schema.json spaces.json`, or Ajv with its 2020 build).
+3. The plugin reads it with the same rules and shows what it finds. A bad document is refused with the JSON pointer
+   of each problem; nothing is half loaded.
+
+**Strict for you, tolerant for the plugin.** The schemas reject any property they do not define
+(`additionalProperties: false`), so that a typo fails in your CI. The one place for your own data is the optional
+`extensions` object, which the plugin never reads. The plugin accepts a document whose `schemaVersion` has a higher
+*minor* of the same *major* than it knows (for example `1.9`): it ignores the properties it does not know and reports
+a warning for each. A different major (`2.0`), a missing or malformed `schemaVersion`, a document larger than 10 MB, or
+text that is not JSON is refused with an error that names the supported versions.
+
+## `spaces.json`
+
+[Valid minimal example](examples/valid/spaces.minimal.json), [full example](examples/valid/spaces.full.json).
+
+| Field | Required | Meaning |
+|---|---|---|
+| `schemaVersion` | yes | `"1.0"`; major 1, any minor |
+| `spaces[]` | yes | the Spaces |
+| `spaces[].id` | yes | unique, case sensitive; becomes the name of the catalog `System` (1 to 63 characters, letters and digits separated by `-`, `_` or `.`) |
+| `spaces[].title` | yes | display name |
+| `spaces[].owner` | yes | catalog entity reference of the owning team, `group:default/team-a`; a bare `team-a` is read as `group:default/team-a` |
+| `spaces[].description` | no | text shown with the Space |
+| `spaces[].domain` | no | catalog entity reference of a domain |
+| `spaces[].proxies[]` | no | proxies of the Space, by `name`; an explicit name wins over a pattern |
+| `spaces[].proxies[].lifecycleException` | no | class of dormancy exception, an opaque name you define in the plugin configuration |
+| `spaces[].proxyPatterns[]` | no | patterns that add proxies to the Space; the matching syntax is fixed by the Spaces resolver |
+| `extensions` | no | your own data; never read |
+
+A Space is **your** logical group, independent of the native Spaces of Apigee. A proxy named in two Spaces (or matched
+by the patterns of two) is **not** an error of the file: the plugin reports a conflict and assigns it to neither.
+
+## `desired-state.json`
+
+[Valid minimal example](examples/valid/desired-state.minimal.json) (the core set: proxy and shared-flow revision,
+target server host, port and `tls.enabled`, key value map names), [full example](examples/valid/desired-state.full.json)
+(every compared attribute).
+
+**Declare what your IaC really holds, and nothing it cannot back.** Only identity fields are required: the document
+header (`schemaVersion`, `generatedAt`, `generator`, `organization`), the environments with their `name`, and the
+identity of each resource (`name`, or `point` for a flow hook). Every other attribute and every array is optional,
+and **an omitted attribute is not managed**: it is not compared and is never a deviation. An omitted array means that
+none of its items' attributes are compared. Declaring a guess would turn a gap in your export into false drift.
+
+What stays a deviation, whatever the file says: a resource observed in Apigee that the file does not declare is
+reported as `unmanaged`, unless you exclude it explicitly in the plugin configuration
+(`apigeeExplorer.drift.exclusions[]`, with a reason); and a declared attribute whose value differs is `changed`.
+`coverage` is informational: it never suppresses a finding. All comparisons are exact (case sensitive, no trimming, no
+default-value equivalence); the two lists `tls.protocols` and `tls.ciphers` are compared element by element, order
+included.
+
+| Field | Required | Meaning |
+|---|---|---|
+| `schemaVersion`, `generatedAt` (RFC 3339), `generator`, `organization` | yes | header |
+| `source.repository`, `source.revision` | no | where the state comes from; informational |
+| `coverage.environments[]`, `coverage.resourceTypes[]` | no | what your export says it covers; informational only |
+| `keyValueMaps[].name` | no | organization-scope key value map names (presence) |
+| `environments[].name` | yes | environment name, listed once |
+| `environments[].proxies[]`: `name` (yes), `revision`, `sourceUrl`, `keyValueMaps[].name` | no | proxy deployments; `sourceUrl` (http or https) feeds the "IaC source" link and is not compared |
+| `environments[].sharedFlows[]`: `name` (yes), `revision` | no | shared-flow deployments |
+| `environments[].targetServers[]`: `name` (yes) and the attributes in the table below | no | target servers |
+| `environments[].flowHooks[]`: `point` (yes), `sharedFlow` | no | flow hooks; `point` is one of `PreProxyFlowHook`, `PostProxyFlowHook`, `PreTargetFlowHook`, `PostTargetFlowHook`; a hook point with nothing attached is not declared |
+| `environments[].keyValueMaps[].name` | no | environment-scope key value map names (presence) |
+| `extensions` | no | your own data; never read |
+
+`coverage.resourceTypes` takes `proxy`, `sharedFlow`, `targetServer`, `flowHook`, `keyValueMap`.
+
+Key value map **entries** and the **content** of keystores and truststores (keys, certificates) are never read and
+never compared; `keyStore`, `keyAlias` and `trustStore` are resource identifiers (strings).
+
+### Compared attributes and the Apigee API field each one is compared with
+
+| Contract attribute (per environment) | Apigee API field | Reference |
+|---|---|---|
+| `targetServers[].host` | `TargetServer.host` | [targetservers](https://docs.cloud.google.com/apigee/docs/reference/apis/apigee/rest/v1/organizations.environments.targetservers) |
+| `targetServers[].port` | `TargetServer.port` (1 to 65535) | same |
+| `targetServers[].enabled` | `TargetServer.isEnabled` | same |
+| `targetServers[].protocol` | `TargetServer.protocol` | same |
+| `targetServers[].tls.enabled` | `sSLInfo.enabled` | same (`TlsInfo`) |
+| `targetServers[].tls.clientAuthEnabled` | `sSLInfo.clientAuthEnabled` | same |
+| `targetServers[].tls.ignoreValidationErrors` | `sSLInfo.ignoreValidationErrors` | same |
+| `targetServers[].tls.enforce` | `sSLInfo.enforce` | same |
+| `targetServers[].tls.protocols` | `sSLInfo.protocols` | same |
+| `targetServers[].tls.ciphers` | `sSLInfo.ciphers` | same |
+| `targetServers[].tls.keyStore` | `sSLInfo.keyStore` | same |
+| `targetServers[].tls.keyAlias` | `sSLInfo.keyAlias` | same |
+| `targetServers[].tls.trustStore` | `sSLInfo.trustStore` | same |
+| `targetServers[].tls.commonName.value` | `sSLInfo.commonName.value` | same (`CommonName`) |
+| `targetServers[].tls.commonName.wildcardMatch` | `sSLInfo.commonName.wildcardMatch` | same |
+| `flowHooks[].point` | `FlowHook.flowHookPoint` | [flowhooks](https://docs.cloud.google.com/apigee/docs/reference/apis/apigee/rest/v1/organizations.environments.flowhooks) |
+| `flowHooks[].sharedFlow` | `FlowHook.sharedFlow` | same |
+| `proxies[].revision`, `sharedFlows[].revision` | `revision` of a deployment | [deployments.list](https://docs.cloud.google.com/apigee/docs/reference/apis/apigee/rest/v1/organizations.environments.deployments/list) |
+| `keyValueMaps[].name` (organization, environment, proxy scope) | names from `keyvaluemaps.list` (never the entries) | [apis.keyvaluemaps.list](https://docs.cloud.google.com/apigee/docs/reference/apis/apigee/rest/v1/organizations.apis.keyvaluemaps/list) |
+
+Presence (an item's `name`, or a hook's `point`) is compared for every resource. The list of compared attributes is
+the table of [ADR 0004](../docs/adr/0004-drift-and-dormancy-engine.md) section 5; a test keeps the schema and that
+table identical.
+
+## Rules that are not expressible in JSON Schema, enforced by the CLI
+
+JSON Schema validates each value on its own. Two rules compare values with each other, so a JSON Schema validator
+**accepts** such a file; the plugin's reader refuses it, with the pointer of both occurrences. The validation CLI
+(planned, LOT-025) will give your CI the same verdict; until it ships, the reader (`parseSpaces`,
+`parseDesiredState` of `backstage-plugin-apigee-explorer-common`) is the reference:
+
+| Rule | File | Example (accepted by the schema, refused by the reader) |
+|---|---|---|
+| duplicate Space id: every `spaces[].id` is unique | `spaces.json` | [`spaces.duplicate-space-id.json`](examples/invalid/semantic/spaces.duplicate-space-id.json) |
+| environment listed twice: every `environments[].name` is unique | `desired-state.json` | [`desired-state.duplicate-environment.json`](examples/invalid/semantic/desired-state.duplicate-environment.json) |
+
+## Examples
+
+- `examples/valid/`: one minimal and one full valid example per document. Both validators accept them.
+- `examples/invalid/schema/`: one example per structural rule, including one per missing identity field. Both the
+  schema and the reader refuse them.
+- `examples/invalid/semantic/`: one example per rule of the table above.
+
+Every example is tested against both the Zod contract and the committed schema, and the verdicts must agree.
