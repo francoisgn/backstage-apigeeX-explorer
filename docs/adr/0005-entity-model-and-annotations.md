@@ -1,6 +1,6 @@
 # 0005 — Entity model: a Space is a `System`, a proxy is a `Resource`; annotation prefix `apigee.googleapis.com/`
 
-**Status:** Proposed — 2026-11-28; annotation prefix `apigee.googleapis.com/` accepted by the operator (#6 DEC-5), the emitted kind awaits #5 (DEC-4)
+**Status:** Accepted — 2026-11-30 (operator)
 
 ## Context
 
@@ -69,20 +69,32 @@ Facts (read 2026-11-28):
    merged in this order (later wins per proxy, conflicts reported by the resolver of ADR 0004):
    1. catalog annotations on existing entities;
    2. `spaces.json` (ADR 0002).
+
+   **Amended 2026-11-30:** native Apigee Spaces become an **optional third source**, **off by default** and ranked
+   **below `spaces.json`** (a proxy named by both is placed by `spaces.json`, without a conflict). It can also supply
+   the default owner, through an adopter-configured mapping. It is a new lot after M1 (LOT-040, issue #71); 0.1.0
+   is unchanged. Its rank against the catalog annotations is fixed by LOT-040 (proposed: the lowest of the three).
+   Reading it needs the plugin's role at organisation or project level, never per Space (ADR 0003 §9).
 2. **Annotations** (the only ones the plugin reads):
 
    | Annotation | On | Value |
    |---|---|---|
    | `apigee.googleapis.com/organization` | any | Apigee organisation; optional when one organisation is configured |
    | `apigee.googleapis.com/space` | `System` | Space id: the Space tab shows on this entity, and only on `System` entities that carry it |
-   | `apigee.googleapis.com/proxy-name` | `API`, `Component`, `Resource`, `System` | one proxy name, or several separated by commas: on `API`, `Component` and `Resource` the card shows on this entity; on a `System` that carries `…/space`, the proxies are members of that Space (no card) |
+   | `apigee.googleapis.com/proxy-name` (**the key is configurable**, amended 2026-11-30; this is the default) | `API`, `Component`, `Resource`, `System` | one proxy name, or several separated by commas: on `API`, `Component` and `Resource` the card shows on this entity; on a `System` that carries `…/space`, the proxies are members of that Space (no card) |
    | `apigee.googleapis.com/lifecycle-exception` | `API`, `Component`, `Resource` | exception class (ADR 0004) |
+
+   **The proxy-name key is a setting** (amended 2026-11-30, DEC-4): the card and the annotation source read the key
+   the adopter configures, default `apigee.googleapis.com/proxy-name`, so that the card attaches to entities the
+   adopter already has under in-house keys, without rewriting them (issue #70, extending LOT-015). The value format
+   is unchanged; the key follows the Backstage rule for annotation keys; no company key is shipped (ADR 0007).
 
    **Annotation-only adoption** (no `spaces.json`): the `System` carries `…/space`; its proxies are those named by
    `…/proxy-name` on the System itself and on the entities whose `spec.system` is that System. The backend reads
    these from the catalog on a schedule (LOT-034) and ignores the entities emitted by its own provider, so the two
    never feed each other.
-3. **Optional EntityProvider** (catalog module, ADR 0001), off unless installed and enabled. For each Space of
+3. **Optional EntityProvider** (catalog module, ADR 0001), off unless installed and enabled, and **to be left off
+   when the adopter already has an entity per proxy** (DEC-4, 2026-11-30). For each Space of
    `spaces.json` it emits a `System` (`metadata.name` = Space id, `title`, `description`, `spec.owner` = the Space
    `owner`, `spec.domain` when given, `metadata.links`), and for each proxy a `Resource` (`spec.type:
    apigee-api-proxy`, `spec.owner` = the Space owner, `spec.system` = the Space) with the annotations above. It
@@ -144,13 +156,62 @@ Facts (read 2026-11-28):
 
 ## Open questions
 
-- **Native Apigee Spaces as a third source** (operator): reading `ApiProxy.space` would give Spaces with no file to
-  maintain, for organisations that use the feature (20 Spaces at most, IAM-oriented). It adds a naming collision in
-  the UI and a third precedence rule. Proposed: not in 0.1.0; a lot is added if the operator wants it.
-- **`Resource` versus `API`** for provider-emitted proxies (operator): the brief speaks of a card on API/Component;
-  the card is delivered on those kinds through the annotation, and the provider emits `Resource`. Confirm.
+- *Closed 2026-11-30:* **native Apigee Spaces as a third source** (operator, DEC-3 #4): reading `ApiProxy.space`
+  gives Spaces with no file to maintain. Decided: an optional source, off by default, below `spaces.json`, also able
+  to supply the default owner; not in 0.1.0; new lot LOT-040 (#71). The naming collision is handled by the UI rule
+  of §6 ("Space" and "Apigee Space").
+- *Closed 2026-11-30:* **`Resource` versus `API`** for provider-emitted proxies (operator, DEC-4 #5): the provider
+  emits `Resource` of type `apigee-api-proxy`; the card attaches to existing `API` and `Component` entities through
+  the configurable annotation key.
 - Console deep-link patterns for a proxy, an environment and a deployment: not documented on the pages read. They
   are adopter configuration (ADR 0007); if a maintainer verifies a pattern on a real console (LOT-015), it is shown
   as a commented example in `templates/app-config.example.yaml`, never as a default in code.
-- **Annotation prefix** `apigee.googleapis.com/` instead of the brief's `apigee.cloud.google.com/…` (operator,
-  DEC-5).
+- *Closed 2026-11-28:* **annotation prefix** `apigee.googleapis.com/` instead of the brief's
+  `apigee.cloud.google.com/…` (operator, DEC-5, #6).
+- **Systems for an adopter that already has one entity per proxy** (new, 2026-11-30): the Space tab needs a `System`
+  that carries `…/space`; the first use case has a single platform `System`, not one per Space. Whether such an
+  adopter writes those Systems by hand or the provider may emit Systems only (no `Resource`) is for LOT-016 and the
+  integration guide to settle, with the operator.
+
+## Measurements of the first use case (2026-11-30)
+
+Source: the measurements M2, M3 and M4 of [FIRST-USE-CASE.md](../FIRST-USE-CASE.md), taken on the first real use
+case (orders of magnitude only, ADR 0007).
+
+**M4, the catalog.** The first adopter's catalog already holds one `kind: API` entity per proxy, emitted by its own
+CI, in the `default` namespace, and one `System` entity for the platform. The owners are a few groups. The
+annotation keys are in-house, under the company's own domain prefix; there is no `apigee.googleapis.com/*`
+annotation yet. **DEC-4 decided 2026-11-30:**
+
+- the optional provider emits `Resource` (type `apigee-api-proxy`), as §3 says, and is **off when the adopter already
+  has entities**;
+- the card attaches to existing `API` and `Component` entities;
+- the annotation key the card reads is **configurable**, default `apigee.googleapis.com/proxy-name` (§2 amended):
+  issue #70, extending LOT-015 (#24); the annotation source of LOT-034 reads the same setting.
+
+What it changes: the entity-identity risk that froze LOT-016 (namespace = organisation, `Resource` versus `API`) is
+settled for the emitted kind. For this adopter the provider is not enabled, so no entity is orphaned by a later
+rename. The prefix `apigee.googleapis.com/` stays the default and is not imposed on existing entities. The open
+question "Systems for an adopter that already has one entity per proxy" is new.
+
+**M3, native Spaces.** Native Apigee Spaces are used for a minority of proxies (about 1 in 8) and for some shared
+flows; the rest are grouped logically in a Git-managed `spaces.json`; the operator is moving to one native Space per
+team as the IAM boundary. **Decision 2026-11-30** (`docs/DECISIONS.md`, `spaces.native-source`): native Spaces become
+an optional grouping source, off by default and below `spaces.json` in precedence; they can supply the default
+owner; a new lot after M1, LOT-040 (#71); 0.1.0 unchanged (§1 amended). Facts from the official documentation:
+
+- a Space holds proxies, shared flows and API products only, 20 Spaces at most per organisation
+  ([Spaces overview](https://docs.cloud.google.com/apigee/docs/api-platform/system-administration/spaces/apigee-spaces-overview));
+- Space roles do not grant deploy, which needs environment-level admin;
+- resources can be moved between Spaces with a `:move` method;
+- Terraform `google_apigee_space` exists from google provider 7.28.0, but `google_apigee_api` has no `space`
+  argument;
+- `apigeecli` supports `--space` on import and move.
+
+None of these changes the entity model: a product Space stays a `System` (Decision, "What a Space maps to").
+
+**M2, the identity caveat.** With an organisation-level read identity every deployed proxy appears in `apis.list`;
+a list without a Space filter returns only the Spaces the principal can access
+([manage Space resources](https://docs.cloud.google.com/apigee/docs/api-platform/system-administration/spaces/manage-space-resources)).
+So the native-Spaces source works only when the role is granted at organisation or project level, never per Space;
+otherwise coverage becomes partial (ADR 0003 §9). The UI says "Apigee Space" for a native one (§6).

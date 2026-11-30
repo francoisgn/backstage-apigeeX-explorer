@@ -1,6 +1,6 @@
 # 0002 — Contracts first: Zod is the authoring source, the committed JSON Schema is the public contract
 
-**Status:** Proposed — 2026-11-28 (the operator accepts)
+**Status:** Accepted — 2026-11-30 (operator)
 
 ## Context
 
@@ -79,8 +79,12 @@ Facts (read 2026-11-28, [Zod: JSON Schema](https://zod.dev/json-schema)):
    [`TlsInfo` and `CommonName`](https://docs.cloud.google.com/apigee/docs/reference/apis/apigee/rest/v1/organizations.environments.targetservers) define them; none is key material), `flowHooks[]`
    (`point`, `sharedFlow`), `keyValueMaps[]` (`name`). Every property is compared by exact match and its schema
    `description` says so; the list in the schema and the list in ADR 0004 §5 are kept identical by a test
-   (LOT-004). Identity fields are required; an attribute the IaC cannot export may be omitted and is then reported
-   as not declared, never assumed equal. There is no "ignore" or "tolerance" field in the contract: exclusions are
+   (LOT-004). **Only identity fields are required** (amended 2026-11-30, see "Measurements of the first use case"):
+   the document header, the organisation, the environment names and the identity of each resource (`name`, hook
+   `point`). Every other attribute, `revision` and the core set included, is optional, and so is each of the
+   arrays `proxies[]`, `sharedFlows[]`, `targetServers[]`, `flowHooks[]` and `keyValueMaps[]`. An attribute (or an
+   array) the document omits is **not managed**: it is reported as not declared, never assumed equal, and it is
+   never a deviation (ADR 0004 §5). There is no "ignore" or "tolerance" field in the contract: exclusions are
    configuration (ADR 0007).
 9. The Backstage configuration (`app-config.yaml`) is **not** one of these contracts: it follows Backstage's own
    mechanism, a `config.d.ts` referenced by `configSchema` in `package.json`, with `@visibility` annotations
@@ -100,3 +104,34 @@ Facts (read 2026-11-28, [Zod: JSON Schema](https://zod.dev/json-schema)):
   it. If Backstage's own packages constrain the Zod major, `-common` still depends on its own Zod version.
 - Whether `z.toJSONSchema()` emits `additionalProperties: false` for strict objects without an `override`: to
   observe in LOT-004; the committed file is what counts.
+
+## Measurements of the first use case (2026-11-30)
+
+Source: the measurements M1 to M8 of [FIRST-USE-CASE.md](../FIRST-USE-CASE.md), taken on the first real use case
+(orders of magnitude only, ADR 0007). One fact bears on this ADR.
+
+- **M5, what the IaC can export.** The first use case is a hybrid setup (Terraform for the control plane, target
+  servers and KVM shells; declarative Git manifests and a custom CLI for the per-environment proxy and shared-flow
+  revisions, products and Spaces). It can export now: the proxy revision, the shared-flow revision, the target server
+  `host`, `port` and `tls.enabled`, and the KVM names. With effort: the other target-server TLS attributes
+  (`tls.enforce`, key store, trust store, ciphers, protocols), which are all unused live today. It cannot export
+  flow hooks: they are not codified (live, the four hook points exist with nothing attached).
+
+What it changes (§8 amended above):
+
+- No adopter is assumed to export every attribute of the compared list. **Required: identity fields only. Every
+  attribute beyond them is optional, and an attribute the document does not declare is "not managed", not drift.**
+  This was already the behaviour of ADR 0004 §5 for an attribute missing on a declared item (`notDeclared`); it is
+  now stated for the contract too and extended to a whole array (for example no `flowHooks[]`).
+- Backward compatible: no document that was valid becomes invalid, and nothing is published yet (LOT-004 has not
+  started), so `schemaVersion` stays `"1.0"`.
+- LOT-004 (#10) adjusts its acceptance criteria: the generated schema lists as required only the identity fields;
+  `schemas/examples/valid/` holds a minimal document (the core set above only) and a full one; the invalid set has
+  one document per missing identity field. The list-equality test with ADR 0004 §5 compares the leaf properties,
+  required or not.
+- The adopter documentation (`schemas/README.md`, `HOW_TO_INTEGRATE.md`) tells the adopter to declare what its IaC
+  really holds, and nothing it cannot back: declaring a guess would turn a gap in the export into false drift.
+- Several sources can feed one document (hybrid IaC): a merge pattern is a worked example (issue #69, extending
+  LOT-035), not a change of the contract.
+
+Open questions of this ADR: none closed by the measurements (the two Zod questions are tested in LOT-004).

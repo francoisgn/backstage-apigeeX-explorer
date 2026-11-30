@@ -117,6 +117,8 @@ backstage-apigeeX-explorer/
 | LOT-036 | Genericity guard in CI: no company-specific value in the repository | ⚪ to do | #13 |
 | LOT-037 | Refresh now: trigger endpoint authenticated by short-lived federated tokens (backend) | 🔴 blocked | #30 |
 | LOT-038 | Refresh now: button in the Space tab (frontend) | 🔴 blocked | #31 |
+| LOT-039 | GitLab CI templates and refresh now from GitLab OIDC tokens | 🔴 blocked | #68 |
+| LOT-040 | Native Apigee Spaces as an optional grouping source and default owner | 🔴 blocked | #71 |
 <!-- harness:end progress -->
 
 States: ⚪ to do · 🔵 in progress · 🟠 in review · 🔴 blocked · 🟢 shipped.

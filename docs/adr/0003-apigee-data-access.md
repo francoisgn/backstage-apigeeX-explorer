@@ -1,6 +1,6 @@
 # 0003 — Apigee data access: Management API v1 + `stats` API, ADC, read-only, scheduled snapshots in the Backstage database
 
-**Status:** Proposed — 2026-11-28 (the operator accepts)
+**Status:** Accepted — 2026-11-30 (operator)
 
 ## Context
 
@@ -24,7 +24,7 @@ Methods the plugin uses, all `GET`:
 | Deployments, one environment | `organizations.environments.deployments.list` (`sharedFlows`) | `/v1/{parent=organizations/*/environments/*}/deployments` |
 | Shared flows | `organizations.sharedflows.list` | `/v1/{parent=organizations/*}/sharedflows` |
 | Target servers (`host`, `port`, `isEnabled`, `protocol`, `sSLInfo`) | `organizations.environments.targetservers.list` / `.get` | `/v1/{parent=organizations/*/environments/*}/targetservers` |
-| Flow hooks (`flowHookPoint`, `sharedFlow`) | `organizations.environments.flowhooks.list` | path not shown on the page read (Open questions) |
+| Flow hooks (`flowHookPoint`, `sharedFlow`) | `organizations.environments.flowhooks.list`, then `.get` per hook point | `/v1/{parent=organizations/*/environments/*}/flowhooks` (names only), `/v1/{name=organizations/*/environments/*/flowhooks/*}` (amended 2026-11-30, observed) |
 | KVM **names** (organisation, environment and proxy scope) | `organizations.keyvaluemaps.list`, `organizations.environments.keyvaluemaps.list`, `organizations.apis.keyvaluemaps.list` | `/v1/{parent=organizations/*}/keyvaluemaps`, `/v1/{parent=organizations/*/environments/*}/keyvaluemaps`, `/v1/{parent=organizations/*/apis/*}/keyvaluemaps` |
 | Native Apigee Spaces (optional, ADR 0005) | `organizations.spaces.list` | `/v1/{parent=organizations/*}/spaces` |
 
@@ -145,6 +145,9 @@ The database service gives each plugin a Knex client, "scoped per plugin", with 
    the plugin configuration.
 3. **Traffic**: `stats` API, dimension `apiproxy`, `select=sum(message_count),sum(is_error)`, `timeUnit=day`, range
    = the largest configured window, capped at 90 days; paginated with `limit` / `offset` and an explicit `sortby`.
+   **A request never spans more than 92 days** (amended 2026-11-30: the API refuses a longer range with HTTP 400):
+   a longer range, such as a first-run backfill of `last_seen`, is split into consecutive ranges of at most 92 days
+   and the daily buckets are merged. Never the dimensions `proxy_pathsuffix` or `proxy_basepath` (ADR 0004 §2).
    Behind an interface `UsageSource` so another source can be added without touching the engine.
 4. **Quotas**: a client-side rate limiter per API family, defaults well under the documented limits (Management
    600 per minute, Analytics 30 per minute, both configurable), retries with exponential backoff and jitter on 429
@@ -160,9 +163,11 @@ The database service gives each plugin a Knex client, "scoped per plugin", with 
 7. **Staleness is visible**: every API response carries `collectedAt` and the status of the last run; the UI shows
    "data from <time>" and a warning when the last run failed.
 8. **IAM guidance** (`docs/iam-permissions.md`, LOT-027): a **custom role** limited to the permissions the client
-   uses is the recommendation; `roles/apigee.readOnlyAdmin` is documented as the simple alternative with the
-   explicit warning that it can read KVM entries. The exact permission list is derived from the methods actually
-   called, each with its reference page.
+   uses is the only recommendation (amended 2026-11-30): **never `roles/apigee.readOnlyAdmin` for the plugin**,
+   because it also grants `apigee.keyvaluemapentries.get` and `.list`, which read KVM values. The document lists
+   `readOnlyAdmin` only to say what it over-grants. The permission list is derived from the methods actually
+   called, each with its reference page; the list measured on the first use case is under "Measurements of the
+   first use case (2026-11-30)" below.
 9. **An incomplete inventory is said, not hidden.** Because `apis.list` may omit proxies that belong to a native
    Apigee Space when the identity is not granted at organisation level, the identity **must** be granted at
    project/organisation level (documented in `docs/iam-permissions.md`), and the collector cross-checks: a proxy
@@ -229,14 +234,23 @@ The database service gives each plugin a Knex client, "scoped per plugin", with 
 
 ## Open questions
 
-- Fields of the `Deployment` object (`environment`, `apiProxy`, `revision`, `deployStartTime`, `state`): the schema
-  page was not reached. LOT-005 records them from the reference when building the fixtures.
+- *Closed 2026-11-30:* fields of the `Deployment` object (`environment`, `apiProxy`, `revision`, `deployStartTime`,
+  `state`) → observed on `organizations.deployments.list`: `environment`, `apiProxy`, `revision`, `deployStartTime`
+  (an epoch-milliseconds string) and `proxyDeploymentType`; `state` was not among them. LOT-005 builds the fixtures
+  on this shape, with synthetic names, and checks it against the reference page.
 - Per-method permission for the methods not listed as verified above, and whether every one of those permissions is
-  supported in a custom role: LOT-027.
+  supported in a custom role: LOT-027. *Partly closed 2026-11-30:* the per-method permissions are listed under
+  "Measurements of the first use case" below; that every one of them is accepted in a custom role is still to be
+  tested live (LOT-027).
 - Whether `organizations.deployments.list` is subject to the same Spaces caveat as `apis.list` (its page does not
-  say): LOT-007 treats it as possibly partial too and LOT-027 documents what was observed.
-- HTTP path, response shape and permission of `organizations.environments.flowhooks.list`: the resource page read
-  lists the method without its path. LOT-005 / LOT-007 record them from the method page.
+  say): LOT-007 treats it as possibly partial too and LOT-027 documents what was observed. *Closed 2026-11-30 for an
+  organisation-level identity:* no deployed proxy was missing from `apis.list` (gap 0); the caveat stays for an
+  identity granted per Space, hence the rule of §9.
+- *Closed 2026-11-30:* HTTP path, response shape and permission of `organizations.environments.flowhooks.list` →
+  `GET /v1/organizations/{org}/environments/{env}/flowhooks` returns a JSON array of hook-point names (strings),
+  permission `apigee.flowhooks.list`; the attachment is read with `GET …/flowhooks/{flowhook}`, which returns
+  `{flowHookPoint, continueOnError, sharedFlow?}`, permission `apigee.flowhooks.getSharedFlow` (note the name).
+  LOT-005 builds the fixtures on these shapes; LOT-007 confirms them against the method pages.
 - Whether Backstage rejects an expired token on a `jwks` entry, and the exact subject string the plugin receives:
   not stated on the page read. LOT-037 proves both with tests before the design ships; if expiry is not enforced,
   the lot stops and the alternative (Google ID token) or an in-plugin verification is decided in a superseding ADR.
@@ -247,8 +261,75 @@ The database service gives each plugin a Knex client, "scoped per plugin", with 
 - Whether a plugin can start one of its own scheduled tasks immediately through the scheduler service (the page
   shows `triggerTask` only on the test mock) or must call the documented trigger endpoint: LOT-037.
 - Whether `organizations.deployments.list` alone is reliable at 6,000 deployments (no pagination documented) or the
-  per-environment variant is safer: LOT-007 decides with a recorded response.
+  per-environment variant is safer: LOT-007 decides with a recorded response. *Answered 2026-11-30 for the size
+  measured only* (about 600 deployments: one response, no `nextPageToken`, with the per-environment call too): the
+  organisation-level call is the default, the per-environment call the fallback if a later adopter shows a
+  `nextPageToken` or a truncated list. 6,000 deployments stays unmeasured.
 - Cloud Monitoring metrics for Apigee X (stage, labels, retention) if a second `UsageSource` is wanted.
 - Deep-link URL patterns of the Apigee pages in the Google Cloud console: no documented pattern was found (the
   [UI overview](https://docs.cloud.google.com/apigee/docs/api-platform/fundamentals/ui-overview) describes menus,
   not URLs); see ADR 0005.
+
+## Measurements of the first use case (2026-11-30)
+
+Source: the measurements M1, M2, M7 and M8 of [FIRST-USE-CASE.md](../FIRST-USE-CASE.md), taken on the first real use
+case with an operator identity (orders of magnitude only, ADR 0007).
+
+**M1, size and paging.** One active organisation (a second one exists, empty), 4 environments, about 300 API
+proxies, about 70 shared flows, about 460 proxy deployments and about 130 shared-flow deployments, about 140 target
+servers and about 170 KVMs across the environments. `organizations.deployments.list` returned every deployment in
+**one response with no `nextPageToken`**, also with `sharedFlows=true`, which is needed to include shared-flow
+deployments; the per-environment `environments.deployments.list` returned no `nextPageToken` either. Latency was
+100 to 600 ms per call, with no HTTP 429 over about 200 sequential `GET`s. What it changes:
+
+- The default is the **organisation-level** `deployments.list`: the collector reads it without and with
+  `sharedFlows=true` and tells the kinds apart with `proxyDeploymentType` (LOT-007 confirms the parameter semantics
+  on the method page). The per-environment call is the documented fallback. The collector still follows a
+  `nextPageToken` when one appears, since the reference documents none.
+- The default limiter (Management 600 per minute, Analytics 30 per minute, §4) is unchanged: about 200 sequential
+  calls at these latencies were far below any limit. The collector schedule (§5) and its timeouts are unchanged.
+- 6,000 deployments is unmeasured; the question stays open for that size (above).
+
+**M2, visibility.** With an organisation-level read identity every deployed proxy appears in `apis.list` (gap 0),
+and some proxies exist that are deployed nowhere (the matrix shows them with every cell `absent`). The official
+[manage Space resources](https://docs.cloud.google.com/apigee/docs/api-platform/system-administration/spaces/manage-space-resources)
+page says a list without a Space filter returns only the Spaces the principal can access. **Rule, confirmed: grant
+the plugin's role at organisation or project level, never per Space**, or coverage becomes partial (§9). §9 stands
+as written.
+
+**M7, shapes.** `GET /v1/organizations/{org}/deployments` items carry `environment`, `apiProxy`, `revision`,
+`deployStartTime` (an epoch-milliseconds string) and `proxyDeploymentType`; permission `apigee.deployments.list`.
+`GET /v1/organizations/{org}/environments/{env}/flowhooks` returns a JSON array of hook-point names (strings);
+permission `apigee.flowhooks.list`. `GET …/flowhooks/{flowhook}` returns `{flowHookPoint, continueOnError,
+sharedFlow?}`; permission `apigee.flowhooks.getSharedFlow`. The attachment of a hook is therefore one extra `GET`
+per hook point (four per environment). `continueOnError` is not a compared attribute (ADR 0004 §5). The table of
+the Context is amended accordingly.
+
+**M6, Analytics (the part that bears on access).** `stats.get` refuses a range longer than 92 days (HTTP 400 "time
+range exceeds maximum 92 days"): §3 amended, a longer range is chunked. A `stats/apiproxy` query over 90 days took
+2 to 8 s per environment, so one run per environment fits well inside the 30 per minute default and the collector
+timeout can stay generous. The observed Analytics retention was about 14 months. The dimensions are the subject of
+ADR 0004 §2.
+
+**M8, least privilege.** No HTTP 403 under the operator identity. `roles/apigee.readOnlyAdmin` covers every
+permission needed, **but** also grants `apigee.keyvaluemapentries.get` and `apigee.keyvaluemapentries.list`, which
+read KVM values. The plugin shows KVM names only (§1). Recommendation (§8 amended): a **custom role** with only
+these permissions:
+
+| Permission | Used by |
+|---|---|
+| `apigee.organizations.list`, `apigee.organizations.get` | organisation discovery and check |
+| `apigee.environments.list` | environments |
+| `apigee.proxies.list` | `apis.list` |
+| `apigee.sharedflows.list` | `sharedflows.list` |
+| `apigee.deployments.list` | `deployments.list` (organisation and environment level) |
+| `apigee.spaces.list` | native Apigee Spaces, only if that optional source is enabled (ADR 0005) |
+| `apigee.targetservers.list`, `apigee.targetservers.get` | target servers |
+| `apigee.flowhooks.list`, `apigee.flowhooks.getSharedFlow` | flow hooks |
+| `apigee.keyvaluemaps.list` | KVM names (never entries) |
+| `apigee.environments.getStats` | Analytics `stats` |
+| `serviceusage.services.use` (`roles/serviceusage.serviceUsageConsumer`) | only when a quota project header is sent |
+
+The measurement ran under an operator identity, not under this custom role: that every permission above is accepted
+in a custom role, and that nothing else is needed, is **still to be tested live** (LOT-027). Until then the list is
+the recommendation, not a proof.
