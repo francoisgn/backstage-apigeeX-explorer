@@ -119,7 +119,7 @@
                 "sourceUrl": {
                   "type": "string",
                   "maxLength": 2048,
-                  "pattern": "^https?:\\/\\/[^\\s/?#@]+(?:[/?#]\\S*)?$",
+                  "pattern": "^https?:\\/\\/[^\\s/?#@:][^\\s/?#@]*(?:[/?#]\\S*)?$",
                   "description": "Link to the declaration of this proxy in your IaC repository (http or https), shown as the \"IaC source\" action link. Informational: never compared."
                 },
                 "keyValueMaps": {

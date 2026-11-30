@@ -405,6 +405,8 @@ describe('parseDesiredState', () => {
       'example.com/x',
       '',
       'https://#',
+      'https://:443',
+      'https://:443/path',
       'https://?x=1',
       'https:///path',
       'https://@host/x',

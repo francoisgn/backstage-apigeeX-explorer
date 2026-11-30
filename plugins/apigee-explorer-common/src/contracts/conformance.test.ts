@@ -82,6 +82,8 @@ const expectedPath: Record<string, string> = {
   'desired-state.bad-source-url.json': '/environments/0/proxies/0/sourceUrl',
   'desired-state.source-url-without-host.json':
     '/environments/0/proxies/0/sourceUrl',
+  'desired-state.source-url-port-only.json':
+    '/environments/0/proxies/0/sourceUrl',
   'desired-state.bad-generated-at.json': '/generatedAt',
   'desired-state.unsupported-major.json': '/schemaVersion',
 };

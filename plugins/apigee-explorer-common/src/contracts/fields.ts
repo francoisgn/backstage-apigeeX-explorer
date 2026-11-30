@@ -30,10 +30,11 @@ export const ENTITY_REF_PATTERN = new RegExp(
 
 /**
  * Pattern of a link to the IaC declaration: http or https only, since the UI renders it as a link, with a host (at
- * least one character before the first `/`, `?` or `#`) and no credentials (`@`) or whitespace in it. A pattern, so
+ * least one character before the first `/`, `?` or `#`, and not starting with `:`, so a port alone is refused) and no
+ * credentials (`@`) or whitespace in it. A pattern, so
  * that the generated JSON Schema says the same.
  */
-export const HTTP_URL_PATTERN = /^https?:\/\/[^\s/?#@]+(?:[/?#]\S*)?$/;
+export const HTTP_URL_PATTERN = /^https?:\/\/[^\s/?#@:][^\s/?#@]*(?:[/?#]\S*)?$/;
 
 /** The `schemaVersion` property, shared by both documents. */
 export const schemaVersionField = z
