@@ -1,0 +1,1734 @@
+{
+  "organization": "my-org",
+  "collectedAt": "2026-11-30T12:00:00.000Z",
+  "coverage": "complete",
+  "unlisted": [],
+  "environments": [
+    {
+      "name": "env-dev",
+      "collected": true,
+      "resources": {
+        "targetServers": ["orders-backend", "payments-backend", "tmp-backend"],
+        "flowHooks": [
+          {
+            "hookPoint": "PreProxyFlowHook",
+            "sharedFlow": "dev-debug"
+          },
+          {
+            "hookPoint": "PostProxyFlowHook"
+          },
+          {
+            "hookPoint": "PreTargetFlowHook"
+          },
+          {
+            "hookPoint": "PostTargetFlowHook"
+          }
+        ],
+        "keyValueMaps": ["feature-flags", "tmp-scratch"]
+      }
+    },
+    {
+      "name": "env-test",
+      "collected": true,
+      "resources": {
+        "targetServers": ["orders-backend", "payments-backend"],
+        "flowHooks": [
+          {
+            "hookPoint": "PreProxyFlowHook"
+          },
+          {
+            "hookPoint": "PostProxyFlowHook",
+            "sharedFlow": "audit-log"
+          },
+          {
+            "hookPoint": "PreTargetFlowHook"
+          },
+          {
+            "hookPoint": "PostTargetFlowHook"
+          }
+        ],
+        "keyValueMaps": ["feature-flags"]
+      }
+    },
+    {
+      "name": "env-prod",
+      "collected": true,
+      "resources": {
+        "targetServers": [
+          "events-backend",
+          "inventory-backend",
+          "ledger-backend",
+          "legacy-backend",
+          "orders-backend",
+          "payments-backend",
+          "search-backend",
+          "shipping-backend"
+        ],
+        "flowHooks": [
+          {
+            "hookPoint": "PreProxyFlowHook",
+            "sharedFlow": "common-auth"
+          },
+          {
+            "hookPoint": "PostProxyFlowHook"
+          },
+          {
+            "hookPoint": "PreTargetFlowHook"
+          },
+          {
+            "hookPoint": "PostTargetFlowHook"
+          }
+        ],
+        "keyValueMaps": ["feature-flags", "partner-routes"]
+      }
+    }
+  ],
+  "organizationKeyValueMaps": ["org-config", "org-legacy-map"],
+  "rows": [
+    {
+      "kind": "proxy",
+      "name": "orders-api",
+      "listed": true,
+      "cells": [
+        {
+          "environment": "env-dev",
+          "status": "deployed",
+          "revisions": [
+            {
+              "revision": "7",
+              "deployStartTime": "2026-11-10T12:00:00.000Z"
+            }
+          ],
+          "sharedFlows": ["common-auth"],
+          "targetServers": ["orders-backend"]
+        },
+        {
+          "environment": "env-test",
+          "status": "deployed",
+          "revisions": [
+            {
+              "revision": "7",
+              "deployStartTime": "2026-10-21T12:00:00.000Z"
+            }
+          ],
+          "sharedFlows": ["common-auth"],
+          "targetServers": ["orders-backend"]
+        },
+        {
+          "environment": "env-prod",
+          "status": "deployed",
+          "revisions": [
+            {
+              "revision": "6",
+              "deployStartTime": "2026-08-02T12:00:00.000Z"
+            }
+          ],
+          "sharedFlows": ["common-auth"],
+          "targetServers": ["orders-backend"]
+        }
+      ],
+      "revisionSkew": true,
+      "proxyKeyValueMaps": ["orders-cache-config"]
+    },
+    {
+      "kind": "proxy",
+      "name": "payments-api",
+      "listed": true,
+      "cells": [
+        {
+          "environment": "env-dev",
+          "status": "deployed",
+          "revisions": [
+            {
+              "revision": "4",
+              "deployStartTime": "2026-10-31T12:00:00.000Z"
+            }
+          ],
+          "targetServers": ["payments-backend"]
+        },
+        {
+          "environment": "env-test",
+          "status": "deployed",
+          "revisions": [
+            {
+              "revision": "4",
+              "deployStartTime": "2026-10-31T12:00:00.000Z"
+            }
+          ],
+          "targetServers": ["payments-backend"]
+        },
+        {
+          "environment": "env-prod",
+          "status": "deployed",
+          "revisions": [
+            {
+              "revision": "4",
+              "deployStartTime": "2026-08-22T12:00:00.000Z"
+            }
+          ],
+          "targetServers": ["payments-backend"]
+        }
+      ],
+      "revisionSkew": false,
+      "proxyKeyValueMaps": ["payments-limits"]
+    },
+    {
+      "kind": "proxy",
+      "name": "inventory-api",
+      "listed": true,
+      "cells": [
+        {
+          "environment": "env-dev",
+          "status": "deployed",
+          "revisions": [
+            {
+              "revision": "2",
+              "deployStartTime": "2026-10-01T12:00:00.000Z"
+            }
+          ]
+        },
+        {
+          "environment": "env-test",
+          "status": "deployed",
+          "revisions": [
+            {
+              "revision": "2",
+              "deployStartTime": "2026-10-01T12:00:00.000Z"
+            }
+          ]
+        },
+        {
+          "environment": "env-prod",
+          "status": "absent"
+        }
+      ],
+      "revisionSkew": false,
+      "proxyKeyValueMaps": []
+    },
+    {
+      "kind": "proxy",
+      "name": "shipping-api",
+      "listed": true,
+      "cells": [
+        {
+          "environment": "env-dev",
+          "status": "absent"
+        },
+        {
+          "environment": "env-test",
+          "status": "absent"
+        },
+        {
+          "environment": "env-prod",
+          "status": "deployed",
+          "revisions": [
+            {
+              "revision": "1",
+              "deployStartTime": "2026-05-14T12:00:00.000Z"
+            }
+          ]
+        }
+      ],
+      "revisionSkew": false,
+      "proxyKeyValueMaps": []
+    },
+    {
+      "kind": "proxy",
+      "name": "legacy-orders-api",
+      "listed": true,
+      "cells": [
+        {
+          "environment": "env-dev",
+          "status": "absent"
+        },
+        {
+          "environment": "env-test",
+          "status": "absent"
+        },
+        {
+          "environment": "env-prod",
+          "status": "deployed",
+          "revisions": [
+            {
+              "revision": "12",
+              "deployStartTime": "2025-10-26T12:00:00.000Z"
+            }
+          ]
+        }
+      ],
+      "revisionSkew": false,
+      "proxyKeyValueMaps": []
+    },
+    {
+      "kind": "proxy",
+      "name": "quarterly-reports-api",
+      "listed": true,
+      "cells": [
+        {
+          "environment": "env-dev",
+          "status": "absent"
+        },
+        {
+          "environment": "env-test",
+          "status": "absent"
+        },
+        {
+          "environment": "env-prod",
+          "status": "deployed",
+          "revisions": [
+            {
+              "revision": "3",
+              "deployStartTime": "2026-02-03T12:00:00.000Z"
+            }
+          ]
+        }
+      ],
+      "revisionSkew": false,
+      "proxyKeyValueMaps": []
+    },
+    {
+      "kind": "proxy",
+      "name": "retired-reports-api",
+      "listed": true,
+      "cells": [
+        {
+          "environment": "env-dev",
+          "status": "absent"
+        },
+        {
+          "environment": "env-test",
+          "status": "absent"
+        },
+        {
+          "environment": "env-prod",
+          "status": "deployed",
+          "revisions": [
+            {
+              "revision": "2",
+              "deployStartTime": "2026-03-25T12:00:00.000Z"
+            }
+          ]
+        }
+      ],
+      "revisionSkew": false,
+      "proxyKeyValueMaps": []
+    },
+    {
+      "kind": "proxy",
+      "name": "partner-sync-api",
+      "listed": true,
+      "cells": [
+        {
+          "environment": "env-dev",
+          "status": "absent"
+        },
+        {
+          "environment": "env-test",
+          "status": "absent"
+        },
+        {
+          "environment": "env-prod",
+          "status": "deployed",
+          "revisions": [
+            {
+              "revision": "5",
+              "deployStartTime": "2026-05-14T12:00:00.000Z"
+            }
+          ]
+        }
+      ],
+      "revisionSkew": false,
+      "proxyKeyValueMaps": []
+    },
+    {
+      "kind": "proxy",
+      "name": "flaky-api",
+      "listed": true,
+      "cells": [
+        {
+          "environment": "env-dev",
+          "status": "absent"
+        },
+        {
+          "environment": "env-test",
+          "status": "absent"
+        },
+        {
+          "environment": "env-prod",
+          "status": "deployed",
+          "revisions": [
+            {
+              "revision": "9",
+              "deployStartTime": "2026-07-03T12:00:00.000Z"
+            }
+          ]
+        }
+      ],
+      "revisionSkew": false,
+      "proxyKeyValueMaps": []
+    },
+    {
+      "kind": "proxy",
+      "name": "new-api",
+      "listed": true,
+      "cells": [
+        {
+          "environment": "env-dev",
+          "status": "absent"
+        },
+        {
+          "environment": "env-test",
+          "status": "absent"
+        },
+        {
+          "environment": "env-prod",
+          "status": "deployed",
+          "revisions": [
+            {
+              "revision": "1",
+              "deployStartTime": "2026-11-20T12:00:00.000Z"
+            }
+          ]
+        }
+      ],
+      "revisionSkew": false,
+      "proxyKeyValueMaps": []
+    },
+    {
+      "kind": "proxy",
+      "name": "undeployed-api",
+      "listed": true,
+      "cells": [
+        {
+          "environment": "env-dev",
+          "status": "absent"
+        },
+        {
+          "environment": "env-test",
+          "status": "absent"
+        },
+        {
+          "environment": "env-prod",
+          "status": "absent"
+        }
+      ],
+      "revisionSkew": false,
+      "proxyKeyValueMaps": []
+    },
+    {
+      "kind": "proxy",
+      "name": "sandbox-api",
+      "listed": true,
+      "cells": [
+        {
+          "environment": "env-dev",
+          "status": "deployed",
+          "revisions": [
+            {
+              "revision": "1",
+              "deployStartTime": "2026-11-15T12:00:00.000Z"
+            }
+          ]
+        },
+        {
+          "environment": "env-test",
+          "status": "absent"
+        },
+        {
+          "environment": "env-prod",
+          "status": "absent"
+        }
+      ],
+      "revisionSkew": false,
+      "proxyKeyValueMaps": []
+    },
+    {
+      "kind": "proxy",
+      "name": "internal-tools-api",
+      "listed": true,
+      "cells": [
+        {
+          "environment": "env-dev",
+          "status": "deployed",
+          "revisions": [
+            {
+              "revision": "3",
+              "deployStartTime": "2026-09-01T12:00:00.000Z"
+            }
+          ]
+        },
+        {
+          "environment": "env-test",
+          "status": "deployed",
+          "revisions": [
+            {
+              "revision": "3",
+              "deployStartTime": "2026-09-01T12:00:00.000Z"
+            }
+          ]
+        },
+        {
+          "environment": "env-prod",
+          "status": "absent"
+        }
+      ],
+      "revisionSkew": false,
+      "proxyKeyValueMaps": []
+    },
+    {
+      "kind": "proxy",
+      "name": "tracking-api",
+      "listed": true,
+      "cells": [
+        {
+          "environment": "env-dev",
+          "status": "deployed",
+          "revisions": [
+            {
+              "revision": "2",
+              "deployStartTime": "2026-11-05T12:00:00.000Z"
+            }
+          ]
+        },
+        {
+          "environment": "env-test",
+          "status": "deployed",
+          "revisions": [
+            {
+              "revision": "2",
+              "deployStartTime": "2026-11-05T12:00:00.000Z"
+            }
+          ]
+        },
+        {
+          "environment": "env-prod",
+          "status": "deployed",
+          "revisions": [
+            {
+              "revision": "2",
+              "deployStartTime": "2026-09-11T12:00:00.000Z"
+            }
+          ]
+        }
+      ],
+      "revisionSkew": false,
+      "proxyKeyValueMaps": []
+    },
+    {
+      "kind": "proxy",
+      "name": "customers-api",
+      "listed": true,
+      "cells": [
+        {
+          "environment": "env-dev",
+          "status": "deployed",
+          "revisions": [
+            {
+              "revision": "2",
+              "deployStartTime": "2026-11-10T12:00:00.000Z"
+            }
+          ]
+        },
+        {
+          "environment": "env-test",
+          "status": "deployed",
+          "revisions": [
+            {
+              "revision": "2",
+              "deployStartTime": "2026-10-31T12:00:00.000Z"
+            }
+          ]
+        },
+        {
+          "environment": "env-prod",
+          "status": "deployed",
+          "revisions": [
+            {
+              "revision": "2",
+              "deployStartTime": "2026-09-01T12:00:00.000Z"
+            }
+          ]
+        }
+      ],
+      "revisionSkew": false,
+      "proxyKeyValueMaps": []
+    },
+    {
+      "kind": "proxy",
+      "name": "accounts-api",
+      "listed": true,
+      "cells": [
+        {
+          "environment": "env-dev",
+          "status": "deployed",
+          "revisions": [
+            {
+              "revision": "3",
+              "deployStartTime": "2026-11-09T12:00:00.000Z"
+            }
+          ]
+        },
+        {
+          "environment": "env-test",
+          "status": "deployed",
+          "revisions": [
+            {
+              "revision": "3",
+              "deployStartTime": "2026-10-30T12:00:00.000Z"
+            }
+          ]
+        },
+        {
+          "environment": "env-prod",
+          "status": "deployed",
+          "revisions": [
+            {
+              "revision": "3",
+              "deployStartTime": "2026-08-29T12:00:00.000Z"
+            }
+          ]
+        }
+      ],
+      "revisionSkew": false,
+      "proxyKeyValueMaps": []
+    },
+    {
+      "kind": "proxy",
+      "name": "billing-api",
+      "listed": true,
+      "cells": [
+        {
+          "environment": "env-dev",
+          "status": "deployed",
+          "revisions": [
+            {
+              "revision": "4",
+              "deployStartTime": "2026-11-08T12:00:00.000Z"
+            }
+          ]
+        },
+        {
+          "environment": "env-test",
+          "status": "deployed",
+          "revisions": [
+            {
+              "revision": "4",
+              "deployStartTime": "2026-10-29T12:00:00.000Z"
+            }
+          ]
+        },
+        {
+          "environment": "env-prod",
+          "status": "deployed",
+          "revisions": [
+            {
+              "revision": "4",
+              "deployStartTime": "2026-08-26T12:00:00.000Z"
+            }
+          ]
+        }
+      ],
+      "revisionSkew": false,
+      "proxyKeyValueMaps": []
+    },
+    {
+      "kind": "proxy",
+      "name": "invoices-api",
+      "listed": true,
+      "cells": [
+        {
+          "environment": "env-dev",
+          "status": "deployed",
+          "revisions": [
+            {
+              "revision": "5",
+              "deployStartTime": "2026-11-07T12:00:00.000Z"
+            }
+          ]
+        },
+        {
+          "environment": "env-test",
+          "status": "deployed",
+          "revisions": [
+            {
+              "revision": "5",
+              "deployStartTime": "2026-10-28T12:00:00.000Z"
+            }
+          ]
+        },
+        {
+          "environment": "env-prod",
+          "status": "deployed",
+          "revisions": [
+            {
+              "revision": "5",
+              "deployStartTime": "2026-08-23T12:00:00.000Z"
+            }
+          ]
+        }
+      ],
+      "revisionSkew": false,
+      "proxyKeyValueMaps": []
+    },
+    {
+      "kind": "proxy",
+      "name": "refunds-api",
+      "listed": true,
+      "cells": [
+        {
+          "environment": "env-dev",
+          "status": "deployed",
+          "revisions": [
+            {
+              "revision": "6",
+              "deployStartTime": "2026-11-06T12:00:00.000Z"
+            }
+          ]
+        },
+        {
+          "environment": "env-test",
+          "status": "deployed",
+          "revisions": [
+            {
+              "revision": "6",
+              "deployStartTime": "2026-10-27T12:00:00.000Z"
+            }
+          ]
+        },
+        {
+          "environment": "env-prod",
+          "status": "absent"
+        }
+      ],
+      "revisionSkew": false,
+      "proxyKeyValueMaps": []
+    },
+    {
+      "kind": "proxy",
+      "name": "returns-api",
+      "listed": true,
+      "cells": [
+        {
+          "environment": "env-dev",
+          "status": "deployed",
+          "revisions": [
+            {
+              "revision": "2",
+              "deployStartTime": "2026-11-05T12:00:00.000Z"
+            }
+          ]
+        },
+        {
+          "environment": "env-test",
+          "status": "deployed",
+          "revisions": [
+            {
+              "revision": "2",
+              "deployStartTime": "2026-10-26T12:00:00.000Z"
+            }
+          ]
+        },
+        {
+          "environment": "env-prod",
+          "status": "deployed",
+          "revisions": [
+            {
+              "revision": "2",
+              "deployStartTime": "2026-08-17T12:00:00.000Z"
+            }
+          ]
+        }
+      ],
+      "revisionSkew": false,
+      "proxyKeyValueMaps": []
+    },
+    {
+      "kind": "proxy",
+      "name": "pricing-api",
+      "listed": true,
+      "cells": [
+        {
+          "environment": "env-dev",
+          "status": "deployed",
+          "revisions": [
+            {
+              "revision": "3",
+              "deployStartTime": "2026-11-04T12:00:00.000Z"
+            }
+          ]
+        },
+        {
+          "environment": "env-test",
+          "status": "deployed",
+          "revisions": [
+            {
+              "revision": "3",
+              "deployStartTime": "2026-10-25T12:00:00.000Z"
+            }
+          ]
+        },
+        {
+          "environment": "env-prod",
+          "status": "deployed",
+          "revisions": [
+            {
+              "revision": "3",
+              "deployStartTime": "2026-08-14T12:00:00.000Z"
+            }
+          ]
+        }
+      ],
+      "revisionSkew": false,
+      "proxyKeyValueMaps": []
+    },
+    {
+      "kind": "proxy",
+      "name": "promotions-api",
+      "listed": true,
+      "cells": [
+        {
+          "environment": "env-dev",
+          "status": "deployed",
+          "revisions": [
+            {
+              "revision": "4",
+              "deployStartTime": "2026-11-03T12:00:00.000Z"
+            }
+          ]
+        },
+        {
+          "environment": "env-test",
+          "status": "deployed",
+          "revisions": [
+            {
+              "revision": "4",
+              "deployStartTime": "2026-10-24T12:00:00.000Z"
+            }
+          ]
+        },
+        {
+          "environment": "env-prod",
+          "status": "deployed",
+          "revisions": [
+            {
+              "revision": "4",
+              "deployStartTime": "2026-08-11T12:00:00.000Z"
+            }
+          ]
+        }
+      ],
+      "revisionSkew": false,
+      "proxyKeyValueMaps": []
+    },
+    {
+      "kind": "proxy",
+      "name": "search-api",
+      "listed": true,
+      "cells": [
+        {
+          "environment": "env-dev",
+          "status": "deployed",
+          "revisions": [
+            {
+              "revision": "5",
+              "deployStartTime": "2026-11-02T12:00:00.000Z"
+            }
+          ]
+        },
+        {
+          "environment": "env-test",
+          "status": "deployed",
+          "revisions": [
+            {
+              "revision": "5",
+              "deployStartTime": "2026-10-23T12:00:00.000Z"
+            }
+          ]
+        },
+        {
+          "environment": "env-prod",
+          "status": "deployed",
+          "revisions": [
+            {
+              "revision": "5",
+              "deployStartTime": "2026-08-08T12:00:00.000Z"
+            }
+          ]
+        }
+      ],
+      "revisionSkew": false,
+      "proxyKeyValueMaps": []
+    },
+    {
+      "kind": "proxy",
+      "name": "reviews-api",
+      "listed": true,
+      "cells": [
+        {
+          "environment": "env-dev",
+          "status": "deployed",
+          "revisions": [
+            {
+              "revision": "6",
+              "deployStartTime": "2026-11-01T12:00:00.000Z"
+            }
+          ]
+        },
+        {
+          "environment": "env-test",
+          "status": "deployed",
+          "revisions": [
+            {
+              "revision": "6",
+              "deployStartTime": "2026-10-22T12:00:00.000Z"
+            }
+          ]
+        },
+        {
+          "environment": "env-prod",
+          "status": "deployed",
+          "revisions": [
+            {
+              "revision": "6",
+              "deployStartTime": "2026-08-05T12:00:00.000Z"
+            }
+          ]
+        }
+      ],
+      "revisionSkew": false,
+      "proxyKeyValueMaps": []
+    },
+    {
+      "kind": "proxy",
+      "name": "notifications-api",
+      "listed": true,
+      "cells": [
+        {
+          "environment": "env-dev",
+          "status": "deployed",
+          "revisions": [
+            {
+              "revision": "2",
+              "deployStartTime": "2026-10-31T12:00:00.000Z"
+            }
+          ]
+        },
+        {
+          "environment": "env-test",
+          "status": "deployed",
+          "revisions": [
+            {
+              "revision": "2",
+              "deployStartTime": "2026-10-21T12:00:00.000Z"
+            }
+          ]
+        },
+        {
+          "environment": "env-prod",
+          "status": "deployed",
+          "revisions": [
+            {
+              "revision": "2",
+              "deployStartTime": "2026-08-02T12:00:00.000Z"
+            }
+          ]
+        }
+      ],
+      "revisionSkew": false,
+      "proxyKeyValueMaps": []
+    },
+    {
+      "kind": "proxy",
+      "name": "identity-api",
+      "listed": true,
+      "cells": [
+        {
+          "environment": "env-dev",
+          "status": "deployed",
+          "revisions": [
+            {
+              "revision": "3",
+              "deployStartTime": "2026-10-30T12:00:00.000Z"
+            }
+          ]
+        },
+        {
+          "environment": "env-test",
+          "status": "deployed",
+          "revisions": [
+            {
+              "revision": "3",
+              "deployStartTime": "2026-10-20T12:00:00.000Z"
+            }
+          ]
+        },
+        {
+          "environment": "env-prod",
+          "status": "deployed",
+          "revisions": [
+            {
+              "revision": "3",
+              "deployStartTime": "2026-07-30T12:00:00.000Z"
+            }
+          ]
+        }
+      ],
+      "revisionSkew": false,
+      "proxyKeyValueMaps": []
+    },
+    {
+      "kind": "proxy",
+      "name": "catalog-api",
+      "listed": true,
+      "cells": [
+        {
+          "environment": "env-dev",
+          "status": "deployed",
+          "revisions": [
+            {
+              "revision": "4",
+              "deployStartTime": "2026-10-29T12:00:00.000Z"
+            }
+          ]
+        },
+        {
+          "environment": "env-test",
+          "status": "deployed",
+          "revisions": [
+            {
+              "revision": "4",
+              "deployStartTime": "2026-10-19T12:00:00.000Z"
+            }
+          ]
+        },
+        {
+          "environment": "env-prod",
+          "status": "deployed",
+          "revisions": [
+            {
+              "revision": "4",
+              "deployStartTime": "2026-07-27T12:00:00.000Z"
+            }
+          ]
+        }
+      ],
+      "revisionSkew": false,
+      "proxyKeyValueMaps": []
+    },
+    {
+      "kind": "proxy",
+      "name": "carts-api",
+      "listed": true,
+      "cells": [
+        {
+          "environment": "env-dev",
+          "status": "deployed",
+          "revisions": [
+            {
+              "revision": "5",
+              "deployStartTime": "2026-10-28T12:00:00.000Z"
+            }
+          ]
+        },
+        {
+          "environment": "env-test",
+          "status": "deployed",
+          "revisions": [
+            {
+              "revision": "5",
+              "deployStartTime": "2026-10-18T12:00:00.000Z"
+            }
+          ]
+        },
+        {
+          "environment": "env-prod",
+          "status": "absent"
+        }
+      ],
+      "revisionSkew": false,
+      "proxyKeyValueMaps": []
+    },
+    {
+      "kind": "proxy",
+      "name": "checkout-api",
+      "listed": true,
+      "cells": [
+        {
+          "environment": "env-dev",
+          "status": "deployed",
+          "revisions": [
+            {
+              "revision": "6",
+              "deployStartTime": "2026-10-27T12:00:00.000Z"
+            }
+          ]
+        },
+        {
+          "environment": "env-test",
+          "status": "deployed",
+          "revisions": [
+            {
+              "revision": "6",
+              "deployStartTime": "2026-10-17T12:00:00.000Z"
+            }
+          ]
+        },
+        {
+          "environment": "env-prod",
+          "status": "deployed",
+          "revisions": [
+            {
+              "revision": "6",
+              "deployStartTime": "2026-07-21T12:00:00.000Z"
+            }
+          ]
+        }
+      ],
+      "revisionSkew": false,
+      "proxyKeyValueMaps": []
+    },
+    {
+      "kind": "proxy",
+      "name": "coupons-api",
+      "listed": true,
+      "cells": [
+        {
+          "environment": "env-dev",
+          "status": "deployed",
+          "revisions": [
+            {
+              "revision": "2",
+              "deployStartTime": "2026-10-26T12:00:00.000Z"
+            }
+          ]
+        },
+        {
+          "environment": "env-test",
+          "status": "deployed",
+          "revisions": [
+            {
+              "revision": "2",
+              "deployStartTime": "2026-10-16T12:00:00.000Z"
+            }
+          ]
+        },
+        {
+          "environment": "env-prod",
+          "status": "deployed",
+          "revisions": [
+            {
+              "revision": "2",
+              "deployStartTime": "2026-07-18T12:00:00.000Z"
+            }
+          ]
+        }
+      ],
+      "revisionSkew": false,
+      "proxyKeyValueMaps": []
+    },
+    {
+      "kind": "proxy",
+      "name": "loyalty-api",
+      "listed": true,
+      "cells": [
+        {
+          "environment": "env-dev",
+          "status": "deployed",
+          "revisions": [
+            {
+              "revision": "3",
+              "deployStartTime": "2026-10-25T12:00:00.000Z"
+            }
+          ]
+        },
+        {
+          "environment": "env-test",
+          "status": "deployed",
+          "revisions": [
+            {
+              "revision": "3",
+              "deployStartTime": "2026-10-15T12:00:00.000Z"
+            }
+          ]
+        },
+        {
+          "environment": "env-prod",
+          "status": "deployed",
+          "revisions": [
+            {
+              "revision": "3",
+              "deployStartTime": "2026-07-15T12:00:00.000Z"
+            }
+          ]
+        }
+      ],
+      "revisionSkew": false,
+      "proxyKeyValueMaps": []
+    },
+    {
+      "kind": "proxy",
+      "name": "warehouse-api",
+      "listed": true,
+      "cells": [
+        {
+          "environment": "env-dev",
+          "status": "deployed",
+          "revisions": [
+            {
+              "revision": "4",
+              "deployStartTime": "2026-10-24T12:00:00.000Z"
+            }
+          ]
+        },
+        {
+          "environment": "env-test",
+          "status": "deployed",
+          "revisions": [
+            {
+              "revision": "4",
+              "deployStartTime": "2026-10-14T12:00:00.000Z"
+            }
+          ]
+        },
+        {
+          "environment": "env-prod",
+          "status": "deployed",
+          "revisions": [
+            {
+              "revision": "4",
+              "deployStartTime": "2026-07-12T12:00:00.000Z"
+            }
+          ]
+        }
+      ],
+      "revisionSkew": false,
+      "proxyKeyValueMaps": []
+    },
+    {
+      "kind": "proxy",
+      "name": "suppliers-api",
+      "listed": true,
+      "cells": [
+        {
+          "environment": "env-dev",
+          "status": "deployed",
+          "revisions": [
+            {
+              "revision": "5",
+              "deployStartTime": "2026-10-23T12:00:00.000Z"
+            }
+          ]
+        },
+        {
+          "environment": "env-test",
+          "status": "deployed",
+          "revisions": [
+            {
+              "revision": "5",
+              "deployStartTime": "2026-10-13T12:00:00.000Z"
+            }
+          ]
+        },
+        {
+          "environment": "env-prod",
+          "status": "deployed",
+          "revisions": [
+            {
+              "revision": "5",
+              "deployStartTime": "2026-07-09T12:00:00.000Z"
+            }
+          ]
+        }
+      ],
+      "revisionSkew": false,
+      "proxyKeyValueMaps": []
+    },
+    {
+      "kind": "proxy",
+      "name": "fulfilment-api",
+      "listed": true,
+      "cells": [
+        {
+          "environment": "env-dev",
+          "status": "deployed",
+          "revisions": [
+            {
+              "revision": "6",
+              "deployStartTime": "2026-10-22T12:00:00.000Z"
+            }
+          ]
+        },
+        {
+          "environment": "env-test",
+          "status": "deployed",
+          "revisions": [
+            {
+              "revision": "6",
+              "deployStartTime": "2026-10-12T12:00:00.000Z"
+            }
+          ]
+        },
+        {
+          "environment": "env-prod",
+          "status": "deployed",
+          "revisions": [
+            {
+              "revision": "6",
+              "deployStartTime": "2026-07-06T12:00:00.000Z"
+            }
+          ]
+        }
+      ],
+      "revisionSkew": false,
+      "proxyKeyValueMaps": []
+    },
+    {
+      "kind": "proxy",
+      "name": "addresses-api",
+      "listed": true,
+      "cells": [
+        {
+          "environment": "env-dev",
+          "status": "deployed",
+          "revisions": [
+            {
+              "revision": "2",
+              "deployStartTime": "2026-10-21T12:00:00.000Z"
+            }
+          ]
+        },
+        {
+          "environment": "env-test",
+          "status": "deployed",
+          "revisions": [
+            {
+              "revision": "2",
+              "deployStartTime": "2026-10-11T12:00:00.000Z"
+            }
+          ]
+        },
+        {
+          "environment": "env-prod",
+          "status": "deployed",
+          "revisions": [
+            {
+              "revision": "2",
+              "deployStartTime": "2026-07-03T12:00:00.000Z"
+            }
+          ]
+        }
+      ],
+      "revisionSkew": false,
+      "proxyKeyValueMaps": []
+    },
+    {
+      "kind": "proxy",
+      "name": "taxes-api",
+      "listed": true,
+      "cells": [
+        {
+          "environment": "env-dev",
+          "status": "deployed",
+          "revisions": [
+            {
+              "revision": "3",
+              "deployStartTime": "2026-10-20T12:00:00.000Z"
+            }
+          ]
+        },
+        {
+          "environment": "env-test",
+          "status": "deployed",
+          "revisions": [
+            {
+              "revision": "3",
+              "deployStartTime": "2026-10-10T12:00:00.000Z"
+            }
+          ]
+        },
+        {
+          "environment": "env-prod",
+          "status": "deployed",
+          "revisions": [
+            {
+              "revision": "3",
+              "deployStartTime": "2026-06-30T12:00:00.000Z"
+            }
+          ]
+        }
+      ],
+      "revisionSkew": false,
+      "proxyKeyValueMaps": []
+    },
+    {
+      "kind": "proxy",
+      "name": "currencies-api",
+      "listed": true,
+      "cells": [
+        {
+          "environment": "env-dev",
+          "status": "deployed",
+          "revisions": [
+            {
+              "revision": "4",
+              "deployStartTime": "2026-10-19T12:00:00.000Z"
+            }
+          ]
+        },
+        {
+          "environment": "env-test",
+          "status": "deployed",
+          "revisions": [
+            {
+              "revision": "4",
+              "deployStartTime": "2026-10-09T12:00:00.000Z"
+            }
+          ]
+        },
+        {
+          "environment": "env-prod",
+          "status": "absent"
+        }
+      ],
+      "revisionSkew": false,
+      "proxyKeyValueMaps": []
+    },
+    {
+      "kind": "proxy",
+      "name": "ratings-api",
+      "listed": true,
+      "cells": [
+        {
+          "environment": "env-dev",
+          "status": "deployed",
+          "revisions": [
+            {
+              "revision": "5",
+              "deployStartTime": "2026-10-18T12:00:00.000Z"
+            }
+          ]
+        },
+        {
+          "environment": "env-test",
+          "status": "deployed",
+          "revisions": [
+            {
+              "revision": "5",
+              "deployStartTime": "2026-10-08T12:00:00.000Z"
+            }
+          ]
+        },
+        {
+          "environment": "env-prod",
+          "status": "deployed",
+          "revisions": [
+            {
+              "revision": "5",
+              "deployStartTime": "2026-06-24T12:00:00.000Z"
+            }
+          ]
+        }
+      ],
+      "revisionSkew": false,
+      "proxyKeyValueMaps": []
+    },
+    {
+      "kind": "proxy",
+      "name": "wishlists-api",
+      "listed": true,
+      "cells": [
+        {
+          "environment": "env-dev",
+          "status": "deployed",
+          "revisions": [
+            {
+              "revision": "6",
+              "deployStartTime": "2026-10-17T12:00:00.000Z"
+            }
+          ]
+        },
+        {
+          "environment": "env-test",
+          "status": "deployed",
+          "revisions": [
+            {
+              "revision": "6",
+              "deployStartTime": "2026-10-07T12:00:00.000Z"
+            }
+          ]
+        },
+        {
+          "environment": "env-prod",
+          "status": "deployed",
+          "revisions": [
+            {
+              "revision": "6",
+              "deployStartTime": "2026-06-21T12:00:00.000Z"
+            }
+          ]
+        }
+      ],
+      "revisionSkew": false,
+      "proxyKeyValueMaps": []
+    },
+    {
+      "kind": "proxy",
+      "name": "recommendations-api",
+      "listed": true,
+      "cells": [
+        {
+          "environment": "env-dev",
+          "status": "deployed",
+          "revisions": [
+            {
+              "revision": "2",
+              "deployStartTime": "2026-10-16T12:00:00.000Z"
+            }
+          ]
+        },
+        {
+          "environment": "env-test",
+          "status": "deployed",
+          "revisions": [
+            {
+              "revision": "2",
+              "deployStartTime": "2026-10-06T12:00:00.000Z"
+            }
+          ]
+        },
+        {
+          "environment": "env-prod",
+          "status": "deployed",
+          "revisions": [
+            {
+              "revision": "2",
+              "deployStartTime": "2026-06-18T12:00:00.000Z"
+            }
+          ]
+        }
+      ],
+      "revisionSkew": false,
+      "proxyKeyValueMaps": []
+    },
+    {
+      "kind": "sharedFlow",
+      "name": "common-auth",
+      "listed": true,
+      "cells": [
+        {
+          "environment": "env-dev",
+          "status": "deployed",
+          "revisions": [
+            {
+              "revision": "3",
+              "deployStartTime": "2026-10-11T12:00:00.000Z"
+            }
+          ]
+        },
+        {
+          "environment": "env-test",
+          "status": "deployed",
+          "revisions": [
+            {
+              "revision": "3",
+              "deployStartTime": "2026-10-11T12:00:00.000Z"
+            }
+          ]
+        },
+        {
+          "environment": "env-prod",
+          "status": "deployed",
+          "revisions": [
+            {
+              "revision": "3",
+              "deployStartTime": "2026-10-11T12:00:00.000Z"
+            }
+          ]
+        }
+      ],
+      "revisionSkew": false
+    },
+    {
+      "kind": "sharedFlow",
+      "name": "audit-log",
+      "listed": true,
+      "cells": [
+        {
+          "environment": "env-dev",
+          "status": "absent"
+        },
+        {
+          "environment": "env-test",
+          "status": "deployed",
+          "revisions": [
+            {
+              "revision": "2",
+              "deployStartTime": "2026-10-21T12:00:00.000Z"
+            }
+          ]
+        },
+        {
+          "environment": "env-prod",
+          "status": "absent"
+        }
+      ],
+      "revisionSkew": false
+    },
+    {
+      "kind": "sharedFlow",
+      "name": "rate-guard",
+      "listed": true,
+      "cells": [
+        {
+          "environment": "env-dev",
+          "status": "deployed",
+          "revisions": [
+            {
+              "revision": "1",
+              "deployStartTime": "2026-10-31T12:00:00.000Z"
+            }
+          ]
+        },
+        {
+          "environment": "env-test",
+          "status": "absent"
+        },
+        {
+          "environment": "env-prod",
+          "status": "absent"
+        }
+      ],
+      "revisionSkew": false
+    },
+    {
+      "kind": "sharedFlow",
+      "name": "dev-debug",
+      "listed": true,
+      "cells": [
+        {
+          "environment": "env-dev",
+          "status": "deployed",
+          "revisions": [
+            {
+              "revision": "1",
+              "deployStartTime": "2026-11-18T12:00:00.000Z"
+            }
+          ]
+        },
+        {
+          "environment": "env-test",
+          "status": "absent"
+        },
+        {
+          "environment": "env-prod",
+          "status": "absent"
+        }
+      ],
+      "revisionSkew": false
+    },
+    {
+      "kind": "sharedFlow",
+      "name": "trace-tail",
+      "listed": true,
+      "cells": [
+        {
+          "environment": "env-dev",
+          "status": "absent"
+        },
+        {
+          "environment": "env-test",
+          "status": "absent"
+        },
+        {
+          "environment": "env-prod",
+          "status": "deployed",
+          "revisions": [
+            {
+              "revision": "1",
+              "deployStartTime": "2026-10-01T12:00:00.000Z"
+            }
+          ]
+        }
+      ],
+      "revisionSkew": false
+    },
+    {
+      "kind": "sharedFlow",
+      "name": "unused-flow",
+      "listed": true,
+      "cells": [
+        {
+          "environment": "env-dev",
+          "status": "absent"
+        },
+        {
+          "environment": "env-test",
+          "status": "absent"
+        },
+        {
+          "environment": "env-prod",
+          "status": "absent"
+        }
+      ],
+      "revisionSkew": false
+    },
+    {
+      "kind": "sharedFlow",
+      "name": "error-handler",
+      "listed": true,
+      "cells": [
+        {
+          "environment": "env-dev",
+          "status": "absent"
+        },
+        {
+          "environment": "env-test",
+          "status": "deployed",
+          "revisions": [
+            {
+              "revision": "5",
+              "deployStartTime": "2026-09-21T12:00:00.000Z"
+            }
+          ]
+        },
+        {
+          "environment": "env-prod",
+          "status": "deployed",
+          "revisions": [
+            {
+              "revision": "5",
+              "deployStartTime": "2026-09-21T12:00:00.000Z"
+            }
+          ]
+        }
+      ],
+      "revisionSkew": false
+    },
+    {
+      "kind": "sharedFlow",
+      "name": "cors-policy",
+      "listed": true,
+      "cells": [
+        {
+          "environment": "env-dev",
+          "status": "absent"
+        },
+        {
+          "environment": "env-test",
+          "status": "absent"
+        },
+        {
+          "environment": "env-prod",
+          "status": "deployed",
+          "revisions": [
+            {
+              "revision": "2",
+              "deployStartTime": "2026-09-01T12:00:00.000Z"
+            }
+          ]
+        }
+      ],
+      "revisionSkew": false
+    }
+  ]
+}
