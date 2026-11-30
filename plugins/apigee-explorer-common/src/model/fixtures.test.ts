@@ -802,6 +802,7 @@ describe('fixtures/apigee', () => {
       expect(doc.data.environments.map(e => e.name)).toEqual(
         dataset.environments,
       );
+      expect(doc.data.coverage?.environments).toEqual(dataset.environments);
     });
 
     it('the invalid variant is rejected by both, for the identity fields only', () => {
@@ -810,6 +811,19 @@ describe('fixtures/apigee', () => {
       const parsed = parseDesiredState(doc);
       expect(parsed.ok).toBe(false);
       expect(parsed.ok ? [] : parsed.errors.map(e => e.path).sort()).toEqual([
+        '/environments/0/proxies/0/name',
+        '/generatedAt',
+        '/organization',
+      ]);
+      // the independent validator must name the same places as the reader
+      const ajvPaths = (validate.errors ?? [])
+        .map(e =>
+          e.keyword === 'required'
+            ? `${e.instancePath}/${e.params.missingProperty}`
+            : e.instancePath,
+        )
+        .sort();
+      expect(ajvPaths).toEqual([
         '/environments/0/proxies/0/name',
         '/generatedAt',
         '/organization',

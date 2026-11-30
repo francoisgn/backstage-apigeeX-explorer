@@ -5,8 +5,9 @@ Recorded-style responses of a **synthetic, generic Apigee X organisation**, shar
 `env-dev`, `env-test` and `env-prod`, proxies named after a made-up shop (`orders-api`, `payments-api`, ...), hosts under
 `*.example` (RFC 2606). Placeholders only (ADR 0007, `docs/DECISIONS.md` › `repo.genericity`).
 
-The fixtures are **raw Apigee API responses**, not plugin contracts: the `spaces` and `desired-state` contracts are
-LOT-004 (`schemas/`), and nothing here changes them.
+The fixtures are **raw Apigee API responses**, not plugin contracts, with one exception: `expected/declared.json` (and
+its invalid variant) is a `desired-state` contract document. The `spaces` and `desired-state` contracts are LOT-004
+(`schemas/`), and nothing here changes them.
 
 ## Layout
 
