@@ -1,7 +1,7 @@
 # Schemas: the two files your CI produces
 
-The plugin reads two JSON documents that **your** CI writes, in any language and from any IaC tool. These schemas are
-the contract. You never need the plugin's code to produce a valid file.
+The plugin will read (planned: loading in LOT-033 and LOT-017) two JSON documents that **your** CI writes, in any
+language and from any IaC tool. These schemas are the contract; `parseSpaces` and `parseDesiredState` validate them today. You never need the plugin's code to produce a valid file.
 
 | File | What it says | Schema |
 |---|---|---|
@@ -51,7 +51,8 @@ text that is not JSON is refused with an error that names the supported versions
 | `extensions` | no | your own data; never read |
 
 A Space is **your** logical group, independent of the native Spaces of Apigee. A proxy named in two Spaces (or matched
-by the patterns of two) is **not** an error of the file: the plugin reports a conflict and assigns it to neither.
+by the patterns of two) is **not** an error of the file: the Spaces resolver (planned, LOT-009) reports a conflict and
+assigns it to neither.
 
 ## `desired-state.json`
 
