@@ -114,8 +114,15 @@ function genSnapshot(r: Rnd): ObservedSnapshot {
     deployments,
     revisionInfo: [],
     organizationKeyValueMaps: subset(r, KVMS),
+    // only proxies that are deployed: the ones deployed nowhere have their own property
     proxyKeyValueMaps: [
-      ...new Map(proxyKeyValueMaps.map(m => [m.proxy + m.name, m])).values(),
+      ...new Map(
+        proxyKeyValueMaps
+          .filter(m =>
+            deployments.some(d => d.kind === 'proxy' && d.name === m.proxy),
+          )
+          .map(m => [m.proxy + m.name, m]),
+      ).values(),
     ],
     environments: envs.map(environment => ({
       environment,
@@ -284,6 +291,83 @@ describe('computeDrift: properties', () => {
       }
       // and nothing is missing or silently skipped: one finding per distinct item
       expect(byKey.size).toBe(report.findings.length);
+    },
+  );
+
+  forSeeds(
+    'every observed key value map, at every scope, that is not declared is unmanaged (a declared one is in sync)',
+    r => {
+      const o = genSnapshot(r);
+      o.coverage = 'complete';
+      // proxies whose maps are listed although they are deployed nowhere, as well
+      for (const p of ['ghost-1', 'ghost-2'])
+        if (chance(r, 0.5))
+          o.proxyKeyValueMaps.push({ proxy: p, name: pick(r, KVMS) });
+      const d: Json = desiredFrom(o);
+      const keep = (xs: Json[]) => xs.filter(() => chance(r, 0.5));
+      d.keyValueMaps = keep(d.keyValueMaps);
+      for (const env of d.environments) {
+        env.keyValueMaps = keep(env.keyValueMaps);
+        for (const p of env.proxies) p.keyValueMaps = keep(p.keyValueMaps);
+      }
+      // a declared map of a proxy deployed nowhere
+      const ghostMaps = o.proxyKeyValueMaps.filter(m =>
+        m.proxy.startsWith('ghost'),
+      );
+      if (ghostMaps.length && d.environments.length && chance(r, 0.5)) {
+        d.environments[0].proxies.push({
+          name: ghostMaps[0].proxy,
+          keyValueMaps: [{ name: ghostMaps[0].name }],
+        });
+      }
+      const deployedIn = (p: string) =>
+        o.deployments
+          .filter(x => x.kind === 'proxy' && x.name === p)
+          .map(x => x.environment);
+      const proxyKey = (p: string, name: string, env: string) =>
+        ['keyValueMap', 'proxy', env, `${p}/${name}`].join('|');
+      const observedKeys = new Set<string>();
+      const declaredKeys = new Set<string>();
+      for (const m of o.organizationKeyValueMaps)
+        observedKeys.add(['keyValueMap', 'organization', '', m].join('|'));
+      for (const e of o.environments)
+        for (const m of e.keyValueMaps)
+          observedKeys.add(
+            ['keyValueMap', 'environment', e.environment, m].join('|'),
+          );
+      for (const m of o.proxyKeyValueMaps) {
+        const where = deployedIn(m.proxy);
+        for (const e of where.length ? where : [''])
+          observedKeys.add(proxyKey(m.proxy, m.name, e));
+      }
+      for (const m of d.keyValueMaps)
+        declaredKeys.add(['keyValueMap', 'organization', '', m.name].join('|'));
+      for (const env of d.environments) {
+        for (const m of env.keyValueMaps)
+          declaredKeys.add(
+            ['keyValueMap', 'environment', env.name, m.name].join('|'),
+          );
+        for (const p of env.proxies)
+          for (const m of p.keyValueMaps ?? []) {
+            const where = deployedIn(p.name);
+            if (where.includes(env.name))
+              declaredKeys.add(proxyKey(p.name, m.name, env.name));
+            else if (!where.length)
+              declaredKeys.add(proxyKey(p.name, m.name, ''));
+          }
+      }
+      const report = run(d, o);
+      const byKey = new Map(report.findings.map(f => [key(f), f]));
+      for (const k of observedKeys) {
+        expect(byKey.get(k)?.kind).toBe(
+          declaredKeys.has(k) ? 'in-sync' : 'unmanaged',
+        );
+      }
+      // no finding for a declared map that is not observed where its proxy is not deployed
+      const kvm = report.findings.filter(f => f.resourceType === 'keyValueMap');
+      expect(
+        kvm.every(f => observedKeys.has(key(f)) || f.kind === 'missing'),
+      ).toBe(true);
     },
   );
 

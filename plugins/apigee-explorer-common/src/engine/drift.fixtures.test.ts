@@ -4,7 +4,7 @@ import { parseDesiredState } from '../contracts';
 import type { DesiredStateDocument } from '../contracts';
 import type { DriftExclusion } from '../config';
 import type { ObservedSnapshot } from '../model';
-import { computeDrift, DriftFinding } from './drift';
+import { computeDrift } from './drift';
 
 // The synthetic organisation of fixtures/apigee (LOT-005) through the real engine: every finding of
 // `expected/drift.json` must be reproduced exactly, and the four variants of `dataset.json` behave as ADR 0004
@@ -69,12 +69,6 @@ const keyOf = (f: {
   name: string;
 }) => [f.resourceType, f.scope ?? '', f.environment ?? '', f.name].join('|');
 
-/** The fixture does not carry `sourceUrl` (ADR 0004 section 5 says a finding does); compared separately below. */
-const withoutSourceUrl = (f: DriftFinding): Json => {
-  const { sourceUrl: _ignored, ...rest } = f;
-  return rest;
-};
-
 describe('fixtures/apigee: the converted declared.json', () => {
   it('reads as a desired-state document of the contract', () => {
     expect(parsed.ok).toBe(true);
@@ -93,7 +87,7 @@ describe('fixtures/apigee: computeDrift reproduces expected/drift.json', () => {
   const report = run();
 
   it('every finding equals the golden finding, in the golden order', () => {
-    expect(report.findings.map(withoutSourceUrl)).toEqual(expectedDrift);
+    expect(report.findings).toEqual(expectedDrift);
   });
 
   it('has the same number of findings and one per kind and resource of the dataset cases', () => {
@@ -244,9 +238,7 @@ describe('fixtures/apigee: variants', () => {
     // observed items are compared exactly as in the complete case
     const golden = new Map(expectedDrift.map(f => [keyOf(f), f]));
     const compared = report.findings.filter(f => f.kind !== 'unknown');
-    expect(compared.map(withoutSourceUrl)).toEqual(
-      compared.map(f => golden.get(keyOf(f))),
-    );
+    expect(compared).toEqual(compared.map(f => golden.get(keyOf(f))));
     expect(
       report.findings.filter(f => f.kind === 'unknown').map(keyOf),
     ).toEqual(expectedDrift.filter(f => f.kind === 'missing').map(keyOf));

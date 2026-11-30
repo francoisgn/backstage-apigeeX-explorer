@@ -133,8 +133,10 @@ export interface DriftDesiredStateInfo {
   /** `loaded` (fresh), `stale`, `invalid` or `absent`. */
   status: 'loaded' | 'stale' | 'invalid' | 'absent';
   generatedAt?: string;
-  /** Age at `now`, in hours; negative when the document is dated after `now`. */
+  /** Age at `now`, in hours (never negative: a document dated after `now` is invalid). */
   ageHours?: number;
+  /** `invalid` only, when the engine itself found the document unusable. */
+  reason?: 'unreadable-generated-at' | 'generated-at-in-future';
   generator?: string;
   organization?: string;
   source?: { repository?: string; revision?: string };
@@ -232,6 +234,9 @@ function same(a: Json, b: Json): boolean {
   return a === b;
 }
 
+// TODO(#83): replace with the shared name-pattern matcher of `contracts/namePattern.ts` (`compileNamePattern`,
+// `matchesNamePattern`) once PR #83 is merged; the syntax of an exclusion pattern is then validated by the config
+// reader too (follow-up issue linked in PR #84).
 /** `*` matches any run of characters, including none; every other character is literal; the whole name must match. */
 function matchesPattern(pattern: string, name: string): boolean {
   const parts = pattern.split('*');
@@ -256,6 +261,18 @@ function excludes(x: DriftExclusion, item: Item): boolean {
   return x.pattern !== undefined && matchesPattern(x.pattern, item.name);
 }
 
+/** The environments where each proxy is deployed. */
+function proxyEnvironments(o: ObservedSnapshot): Map<string, Set<string>> {
+  const out = new Map<string, Set<string>>();
+  for (const d of o.deployments) {
+    if (d.kind !== 'proxy') continue;
+    const set = out.get(d.name) ?? new Set<string>();
+    set.add(d.environment);
+    out.set(d.name, set);
+  }
+  return out;
+}
+
 /** The observed items, from the snapshot alone. */
 function observedItems(o: ObservedSnapshot): Item[] {
   const items: Item[] = [];
@@ -268,12 +285,9 @@ function observedItems(o: ObservedSnapshot): Item[] {
       value: { revision: d.revision },
     });
   }
+  const deployed = proxyEnvironments(o);
   const deployedIn = (proxy: string) =>
-    new Set(
-      o.deployments
-        .filter(d => d.kind === 'proxy' && d.name === proxy)
-        .map(d => d.environment),
-    );
+    deployed.get(proxy) ?? new Set<string>();
   for (const e of o.environments) {
     for (const t of e.targetServers) {
       add({
@@ -306,8 +320,10 @@ function observedItems(o: ObservedSnapshot): Item[] {
   }
   // A proxy-scope map is listed per proxy, not per environment: it is observed in each environment where the proxy
   // is deployed.
+  // A proxy deployed nowhere has no environment to hold its map: it is reported once, with `environment: null`.
   for (const m of o.proxyKeyValueMaps) {
-    for (const environment of deployedIn(m.proxy)) {
+    const where = deployedIn(m.proxy);
+    for (const environment of where.size ? where : [null]) {
       add({
         resourceType: 'keyValueMap',
         environment,
@@ -330,7 +346,14 @@ function observedItems(o: ObservedSnapshot): Item[] {
 }
 
 /** The declared items, from the desired-state document alone. */
-function declaredItems(doc: DesiredStateDocument): Item[] {
+function declaredItems(
+  doc: DesiredStateDocument,
+  observed: ObservedSnapshot,
+): Item[] {
+  const deployed = proxyEnvironments(observed);
+  const listedProxyMaps = new Set(
+    observed.proxyKeyValueMaps.map(m => `${m.proxy}/${m.name}`),
+  );
   const items: Item[] = [];
   for (const m of doc.keyValueMaps ?? []) {
     items.push({
@@ -351,12 +374,20 @@ function declaredItems(doc: DesiredStateDocument): Item[] {
         value: p as unknown as Record<string, Json>,
         sourceUrl: p.sourceUrl,
       });
+      // A declared proxy map is compared where its proxy is deployed; elsewhere the proxy finding speaks for it. A
+      // proxy deployed nowhere is matched with the map Apigee lists for it (`environment: null`), if any.
       for (const m of p.keyValueMaps ?? []) {
+        const name = `${p.name}/${m.name}`;
+        const where = deployed.get(p.name);
+        let target: string | null;
+        if (where?.has(environment)) target = environment;
+        else if (!where?.size && listedProxyMaps.has(name)) target = null;
+        else continue;
         items.push({
           resourceType: 'keyValueMap',
-          environment,
+          environment: target,
           scope: 'proxy',
-          name: `${p.name}/${m.name}`,
+          name,
           value: {},
         });
       }
@@ -490,9 +521,14 @@ export function computeDrift(
   if (desired.status === 'loaded') {
     doc = desired.document;
     const generated = Date.parse(doc.generatedAt);
-    if (Number.isNaN(generated)) {
-      // A loaded document must have a readable timestamp: never assume a fresh one.
+    if (Number.isNaN(generated) || generated > nowMs) {
+      // A document must carry a readable timestamp that is not after `now`: a stale one cannot be told from a fresh
+      // one, and clamping a future date to "now" would hide a broken export clock. Invalid, with the reason.
       info.status = 'invalid';
+      info.reason = Number.isNaN(generated)
+        ? 'unreadable-generated-at'
+        : 'generated-at-in-future';
+      if (!Number.isNaN(generated)) info.generatedAt = doc.generatedAt;
       unknownReason = 'desired-state-invalid';
       doc = undefined;
     } else {
@@ -518,16 +554,23 @@ export function computeDrift(
 
   // 2. Items of both sides.
   const obs = indexItems(observedItems(observed));
-  const dec = indexItems(doc ? declaredItems(doc) : []);
+  const dec = indexItems(doc ? declaredItems(doc, observed) : []);
 
   // 3. Is the inventory complete? Partial coverage, or a declared environment the snapshot did not observe.
   const observedEnvs = new Set(observed.environments.map(e => e.environment));
-  const unobservedDeclaredEnv = doc
-    ? doc.environments.some(e => !observedEnvs.has(e.name))
-    : false;
-  const inventoryIncomplete =
-    observed.coverage === 'partial' || unobservedDeclaredEnv;
-  if (inventoryIncomplete) deviations.push('inventory-incomplete');
+  // `partial` (from `apis.list`) is global; an environment the snapshot did not observe makes only its own items
+  // unknown.
+  const unobservedDeclaredEnvs = new Set(
+    doc
+      ? doc.environments.map(e => e.name).filter(n => !observedEnvs.has(n))
+      : [],
+  );
+  const partial = observed.coverage === 'partial';
+  if (partial || unobservedDeclaredEnvs.size)
+    deviations.push('inventory-incomplete');
+  const incompleteAt = (environment: string | null) =>
+    partial ||
+    (environment !== null && unobservedDeclaredEnvs.has(environment));
 
   // 4. One finding per item.
   const used = new Set<DriftExclusion>();
@@ -568,7 +611,7 @@ export function computeDrift(
     } else if (o && !d) {
       findings.push(finding('unmanaged'));
     } else if (d && !o) {
-      findings.push(declaredOnly(d, finding, inventoryIncomplete));
+      findings.push(declaredOnly(d, finding, incompleteAt(d.environment)));
     } else if (o && d) {
       findings.push(compare(o, d, finding));
     }
@@ -630,17 +673,13 @@ type Make = (
 ) => DriftFinding;
 
 /** Declared and not observed: `missing`, `unknown` when the inventory is incomplete, or nothing to assert. */
-function declaredOnly(
-  d: Item,
-  make: Make,
-  inventoryIncomplete: boolean,
-): DriftFinding {
+function declaredOnly(d: Item, make: Make, incomplete: boolean): DriftFinding {
   // The four hook points exist whether or not a shared flow is attached: a hook declared without `sharedFlow` has its
   // attachment not managed, so there is nothing to find missing.
   if (d.resourceType === 'flowHook' && d.value.sharedFlow === undefined) {
     return make('in-sync', { notDeclared: ['sharedFlow'] });
   }
-  return inventoryIncomplete
+  return incomplete
     ? make('unknown', { reason: 'inventory-incomplete' })
     : make('missing');
 }

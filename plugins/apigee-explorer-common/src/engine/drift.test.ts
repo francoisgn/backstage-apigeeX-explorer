@@ -686,6 +686,78 @@ describe('computeDrift: finding kinds', () => {
     ).toEqual(['env-a', 'env-b']);
   });
 
+  it('a proxy key value map of a proxy deployed nowhere is unmanaged, with no environment, unless excluded', () => {
+    const o = withEnv(
+      {},
+      { proxyKeyValueMaps: [{ proxy: 'ghost', name: 'm' }] },
+    );
+    const report = run(doc({ [ENV]: {} }), o);
+    expect(report.findings).toHaveLength(1);
+    expect(report.findings[0]).toMatchObject({
+      kind: 'unmanaged',
+      resourceType: 'keyValueMap',
+      scope: 'proxy',
+      environment: null,
+      name: 'ghost/m',
+    });
+    const excluded = run(doc({ [ENV]: {} }), o, {
+      exclusions: [
+        { resourceType: 'keyValueMap', name: 'ghost/m', reason: 'r' },
+      ],
+    });
+    expect(excluded.findings[0].kind).toBe('excluded');
+  });
+
+  it('a declared proxy key value map is compared only where its proxy is deployed: no finding elsewhere, no double count', () => {
+    const two = (extra: Json) =>
+      snap({
+        environments: ['env-a', 'env-b'].map(environment => ({
+          environment,
+          targetServers: [],
+          flowHooks: [],
+          keyValueMaps: [],
+        })),
+        ...extra,
+      });
+    const declared = doc({
+      'env-a': { proxies: [{ name: 'p', keyValueMaps: [{ name: 'm' }] }] },
+      'env-b': { proxies: [{ name: 'p', keyValueMaps: [{ name: 'm' }] }] },
+    });
+    const report = run(
+      declared,
+      two({ deployments: [dep('p', '1', 'env-a')] }),
+    );
+    expect(
+      report.findings
+        .filter(f => f.resourceType === 'keyValueMap')
+        .map(f => [f.environment, f.kind]),
+    ).toEqual([['env-a', 'missing']]);
+    // the missing map in env-a and the missing proxy in env-b; the map is not counted again for env-b
+    expect(report.counts.deviations).toBe(2);
+  });
+
+  it('a declared proxy key value map of a proxy deployed nowhere matches the observed one, and says nothing otherwise', () => {
+    const declared = doc({
+      [ENV]: { proxies: [{ name: 'p', keyValueMaps: [{ name: 'm' }] }] },
+    });
+    const seen = run(
+      declared,
+      withEnv({}, { proxyKeyValueMaps: [{ proxy: 'p', name: 'm' }] }),
+    );
+    expect(
+      seen.findings
+        .filter(f => f.resourceType === 'keyValueMap')
+        .map(f => [f.environment, f.name, f.kind]),
+    ).toEqual([[null, 'p/m', 'in-sync']]);
+    const unseen = run(declared, withEnv({}));
+    expect(
+      unseen.findings.filter(f => f.resourceType === 'keyValueMap'),
+    ).toEqual([]);
+    expect(unseen.findings.map(f => [f.resourceType, f.kind])).toEqual([
+      ['proxy', 'missing'],
+    ]);
+  });
+
   it('an omitted array compares nothing but observed items stay unmanaged, in every resource kind', () => {
     const report = run(
       doc({ [ENV]: {} }),
@@ -943,10 +1015,19 @@ describe('computeDrift: report-level deviations', () => {
     expect(at(0).desiredState).toMatchObject({ status: 'loaded', ageHours: 6 });
   });
 
-  it('a document generated in the future (clock skew) is not stale', () => {
-    const r = run(d, o, { now: '2026-11-30T05:00:00Z' });
-    expect(r.deviations).toEqual([]);
-    expect(r.desiredState.status).toBe('loaded');
+  it('a document generated in the future is invalid, never stale, never fresh, never clamped', () => {
+    for (const now of ['2026-11-30T05:00:00Z', '2026-11-29T12:00:00Z']) {
+      const r = run(d, o, { now });
+      expect(r.deviations).toEqual(['desired-state-invalid']);
+      expect(r.desiredState).toMatchObject({
+        status: 'invalid',
+        reason: 'generated-at-in-future',
+      });
+      expect(r.findings.every(f => f.kind === 'unknown')).toBe(true);
+      expect(r.findings[0].reason).toBe('desired-state-invalid');
+    }
+    // exactly now is not in the future
+    expect(run(d, o, { now: generatedAt }).deviations).toEqual([]);
   });
 
   it('now is read from the argument, a Date or an RFC 3339 string, never the clock', () => {
@@ -1012,6 +1093,7 @@ describe('computeDrift: report-level deviations', () => {
     const bad = { ...d, generatedAt: 'not a date' } as DesiredStateDocument;
     const report = run(bad, o);
     expect(report.deviations).toEqual(['desired-state-invalid']);
+    expect(report.desiredState.reason).toBe('unreadable-generated-at');
     expect(kinds(report).every(k => k === 'unknown')).toBe(true);
   });
 
@@ -1070,6 +1152,35 @@ describe('computeDrift: report-level deviations', () => {
       ['env-x', 'proxy', 'unknown', 'inventory-incomplete'],
       ['env-x', 'targetServer', 'unknown', 'inventory-incomplete'],
       ['env-x', 'keyValueMap', 'unknown', 'inventory-incomplete'],
+    ]);
+  });
+
+  it('an unobserved declared environment makes only its own items unknown: missing stays missing elsewhere', () => {
+    const report = run(
+      doc({
+        [ENV]: { proxies: [{ name: 'gone', revision: '1' }] },
+        'env-x': { proxies: [{ name: 'p', revision: '1' }] },
+      }),
+      snap(),
+    );
+    expect(report.deviations).toEqual(['inventory-incomplete']);
+    expect(report.findings.map(f => [f.environment, f.name, f.kind])).toEqual([
+      [ENV, 'gone', 'missing'],
+      ['env-x', 'p', 'unknown'],
+    ]);
+  });
+
+  it('partial coverage stays global: unknown in every environment, organisation scope included', () => {
+    const report = run(
+      doc(
+        { [ENV]: { proxies: [{ name: 'gone' }] } },
+        { keyValueMaps: [{ name: 'org' }] },
+      ),
+      { ...snap(), coverage: 'partial', unlisted: ['gone'] },
+    );
+    expect(report.findings.map(f => [f.environment, f.name, f.kind])).toEqual([
+      [ENV, 'gone', 'unknown'],
+      [null, 'org', 'unknown'],
     ]);
   });
 
