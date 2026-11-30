@@ -52,9 +52,9 @@ backstage-apigeeX-explorer/
 ├── HOW_TO_INTEGRATE.md                    [x] integration playbook for humans and agents (skeleton, filled lot by lot)
 ├── AGENTS.md  CLAUDE.md  .cursorrules     [x] rules for coding agents
 ├── LICENSE  NOTICE                        [x] Apache-2.0
-├── schemas/                               [ ] JSON Schemas (draft 2020-12)
-│   ├── spaces.schema.json                 [ ] Spaces grouping
-│   └── desired-state.schema.json          [ ] desired state produced by the adopter's CI
+├── schemas/                               [x] JSON Schemas (draft 2020-12), generated from Zod, with examples
+│   ├── spaces.schema.json                 [x] Spaces grouping
+│   └── desired-state.schema.json          [x] desired state produced by the adopter's CI
 ├── templates/                             [ ] files an adopter copies
 │   ├── github-actions/
 │   │   ├── sync-spaces.yml                [ ] publishes spaces.json
@@ -63,7 +63,7 @@ backstage-apigeeX-explorer/
 ├── plugins/
 │   ├── apigee-explorer/                   [x] frontend plugin (empty, new frontend system)
 │   ├── apigee-explorer-backend/           [x] backend plugin (New Backend System, `GET /health`, validated configuration)
-│   ├── apigee-explorer-common/            [x] contracts and pure engines, shared (empty)
+│   ├── apigee-explorer-common/            [x] contracts (Zod, readers, schema generation) and pure engines, shared
 │   └── catalog-backend-module-apigee-explorer/ [x] optional catalog module (empty)
 ├── package.json  backstage.json  .yarnrc.yml  tsconfig.json  [x] yarn workspace, Backstage release pinned
 ├── docs/

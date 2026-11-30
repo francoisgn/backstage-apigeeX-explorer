@@ -104,10 +104,9 @@ Facts (read 2026-11-28, [Zod: JSON Schema](https://zod.dev/json-schema)):
 
 ## Open questions
 
-- The Zod version that ships `z.toJSONSchema()` is not stated on the page read; LOT-004 pins the version and records
-  it. If Backstage's own packages constrain the Zod major, `-common` still depends on its own Zod version.
-- Whether `z.toJSONSchema()` emits `additionalProperties: false` for strict objects without an `override`: to
-  observe in LOT-004; the committed file is what counts.
+- *Closed 2026-11-30 (LOT-004):* the Zod version that ships `z.toJSONSchema()`: see "Amendment, LOT-004" below.
+- *Closed 2026-11-30 (LOT-004):* whether `z.toJSONSchema()` emits `additionalProperties: false` for strict objects:
+  yes, see below.
 
 ## Measurements of the first use case (2026-11-30)
 
@@ -141,3 +140,32 @@ What it changes (§8 amended above):
   LOT-035), not a change of the contract.
 
 Open questions of this ADR: none closed by the measurements (the two Zod questions are tested in LOT-004).
+
+## Amendment, LOT-004 (2026-11-30): Zod version and what the generator does
+
+- **Zod is pinned to `4.6.7`, exact** (no range), in the `dependencies` of `plugins/apigee-explorer-common`
+  (published 2026-10-12, the `latest` dist-tag on 2026-11-30, older than the 7 days of `npmMinimalAgeGate`). ADR 0006 §7
+  pins the major; the exact pin also keeps the committed schemas from changing under a patch release: an upgrade is a
+  reviewed diff of `schemas/` (§3). The conformance tests use Ajv `8.20.0` with `ajv-formats` `3.0.1` as an
+  independent validator, pinned exactly, in `devDependencies` only.
+- **Observed on 4.6.7** (`yarn schemas:generate`, the committed files are what counts):
+  - `z.strictObject` is emitted as `"additionalProperties": false`; this closes the second open question.
+  - `.superRefine` (the cross-field rules of §7) is ignored by the JSON Schema output and does not throw, which is
+    what §7 needs: the JSON Schema validator accepts such a document, the reader refuses it.
+  - `.meta({ id })` wraps the schema in `$ref` and `$defs`: it is not used; the generator writes `$id` itself, after
+    `$schema`, with `title` and `description` next, and uses `io: 'input'` and the default `unrepresentable: 'throw'`.
+  - `z.iso.datetime()` accepts only `Z` by default; the contract uses `{ offset: true }`, since RFC 3339 allows an
+    offset. The `format: "date-time"` and the pattern are both in the schema.
+  - `z.record(z.string(), z.unknown())` (the `extensions` object) is emitted with `additionalProperties: {}`, and Zod
+    drops a `__proto__` key of it instead of setting a prototype.
+- **Choices the ADRs left open, made in the contract (additive to change later, `schemaVersion` minor):**
+  `coverage` is `{ environments[], resourceTypes[] }`, informational, with the five resource kinds of the table of
+  ADR 0004 §5; `source` is `{ repository, revision }`; `generator` is free text; `proxyPatterns[]` are non-empty
+  strings whose syntax belongs to the resolver (LOT-009), not to the contract; `lifecycleException` is the class name
+  only, and the `expiresAt` of ADR 0004 §6 is **not** a field of `spaces.json` (the ADR does not say where it lives;
+  it is for LOT-022 to place, in the exception class of the configuration or as a later minor of this contract);
+  `sourceUrl` is limited to `http` and `https` since the UI renders it as a link; a Space `id` follows the entity name
+  rule of ADR 0005 because it becomes `metadata.name`; `port` is 1 to 65535, as the Apigee reference states.
+- The compared attributes of ADR 0004 §5 are one table, `DESIRED_STATE_COMPARED_RESOURCES` of `-common`, shared with
+  the drift engine (LOT-018); a test lists the leaf properties of the generated schema against a hand-copied list of
+  the ADR table.

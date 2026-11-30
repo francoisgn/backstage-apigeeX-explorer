@@ -84,8 +84,13 @@ kind can be left out (for example flow hooks, if they are not codified): none of
 But an item that exists in Apigee and is absent from the document is still reported as `unmanaged`, a deviation,
 unless you exclude it explicitly in the plugin configuration (`apigeeExplorer.drift.exclusions[]`, with a reason).
 
-> 🚧 Planned, see [docs/LOTS.md](docs/LOTS.md): the exporter per IaC tool, the exact desired-state contract and the
-> pattern to assemble one document from several tools (issue #69).
+The contract is [`schemas/desired-state.schema.json`](schemas/desired-state.schema.json), explained field by field,
+with the Apigee API field each attribute is compared with, in [`schemas/README.md`](schemas/README.md). Only the
+identity fields are required (the header, the organization, the environment names, the `name` of each resource, the
+`point` of a flow hook).
+
+> 🚧 Planned, see [docs/LOTS.md](docs/LOTS.md): the exporter per IaC tool and the pattern to assemble one document from
+> several tools (issue #69).
 
 ### 1.3 Existing Backstage version and backend system
 
@@ -136,17 +141,24 @@ allowed.
 
 ## Phase 2. Produce `spaces.json`
 
-**Inputs**: the phase 1 inventory; `schemas/spaces.schema.json`.
+**Inputs**: the phase 1 inventory; `schemas/spaces.schema.json` (explained in [`schemas/README.md`](schemas/README.md)).
 
-**Do**: group the proxies into Spaces the way the teams think, following the schema. Validate the file against the
-schema before committing it.
+**Do**: group the proxies into Spaces the way the teams think, following the schema, starting from
+[`schemas/examples/valid/spaces.minimal.json`](schemas/examples/valid/spaces.minimal.json) (a fuller one:
+[`spaces.full.json`](schemas/examples/valid/spaces.full.json)). Each Space has an `id`, a `title` and an `owner` (a
+catalog entity reference, `group:default/<team>`); `proxies[]` and `proxyPatterns[]` say what it contains. Write
+`"schemaVersion": "1.0"`. Validate the file before committing it, with any JSON Schema validator that supports draft
+2020-12, against the schema file. Two rules cannot be expressed in JSON Schema and are checked by the plugin when it
+reads the file: Space ids are unique. A proxy named in two Spaces is not an error of the file (the plugin reports a
+conflict); decide with the operator which Space it belongs to.
 
 **Outputs**: `spaces.json` at the location the configuration of phase 5 will point to.
 
 **Stop and ask the operator if**: the grouping is a judgement call (which team owns a shared proxy, how to name a
 space): propose, do not decide.
 
-> 🚧 Planned, see [docs/LOTS.md](docs/LOTS.md): the schema itself, the validation command and an example file.
+> 🚧 Planned, see [docs/LOTS.md](docs/LOTS.md): the validation command (LOT-025), which also checks the unique-id
+> rule, so that your CI gets the plugin's own verdict.
 
 ## Phase 3. Generate the CI jobs from the templates
 
@@ -224,7 +236,8 @@ key is logged at backend start-up by its exact name and the plugin still starts;
 **Do**: check each of these and record the evidence (output, screenshot, link):
 1. The Backstage app builds, type-checks and starts; the backend starts without error with the plugin registered.
 2. `spaces.json` validates against its schema; the sync job ran once and published it.
-3. The desired-state export ran once and its output validates against `schemas/desired-state.schema.json`.
+3. The desired-state export ran once and its output validates against `schemas/desired-state.schema.json`, and no
+   environment is listed twice (a rule JSON Schema cannot express).
 4. The Spaces view lists the expected proxies; the cross-environment matrix matches what the Cloud console shows for
    one environment you check by hand.
 5. Drift and dormant-endpoint results are plausible for two or three proxies you know well.
