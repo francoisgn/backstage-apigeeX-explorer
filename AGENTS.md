@@ -85,7 +85,8 @@ This project follows the Belayline harness (single-branch model B, branch types 
 `.harness/config.json`; project-specific labels in `.github/labels.local.json`), with one deviation:
 
 - **Repository images** (CONVENTIONS.md §Repository identity): the social preview shows three feature chips and a
-  mock-up of the plugin's matrix card, and both images name "Apigee X" and "Backstage" in text. Reason: the operator
+  mock-up of the plugin's matrix card, both images name "Apigee X" and "Backstage" in text, and the banner is 4:1
+  (1280×320, the size of the previous banner) rather than about 3:1. Reason: the operator
   chose this design on 2026-11-30 (#73) so that a link preview shows at a glance that this is a Backstage plugin and
   what it checks; the product names are used nominatively ("plug-in for Backstage", as the Linux Foundation trademark
   guidelines allow) and no logo or brand mark of Backstage, Google or Apigee appears. Reported to the harness:
