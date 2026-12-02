@@ -22,8 +22,9 @@ Backward compatible by construction: the schemas start at `schemaVersion` `"1.0"
    example `check-jsonschema --schemafile schemas/spaces.schema.json spaces.json`, or Ajv with its 2020 build).
 3. The reader of the plugin applies the same rules, and more: `parseSpaces` and `parseDesiredState` (package
    `backstage-plugin-apigee-explorer-common`) can be used now and refuse a bad document with the JSON pointer of each
-   problem; nothing is half loaded. Loading the files in the plugin (LOT-033, LOT-017), the Spaces resolver (LOT-009),
-   the display and the drift report (LOT-018 and later) are planned, not shipped yet.
+   problem; nothing is half loaded. The Spaces resolver (`resolveSpaces`) is available in the same package. Loading the
+   files in the plugin (LOT-033, LOT-017), the display and the drift report (LOT-018 and later) are planned, not
+   shipped yet.
 
 **Strict for you, tolerant for the plugin.** The schemas reject any property they do not define
 (`additionalProperties: false`), so that a typo fails in your CI. The one place for your own data is the optional
@@ -47,12 +48,13 @@ text that is not JSON is refused with an error that names the supported versions
 | `spaces[].domain` | no | catalog entity reference of a domain |
 | `spaces[].proxies[]` | no | proxies of the Space, by `name`; an explicit name wins over a pattern |
 | `spaces[].proxies[].lifecycleException` | no | class of dormancy exception, an opaque name you define in the plugin configuration |
-| `spaces[].proxyPatterns[]` | no | patterns that add proxies to the Space; the matching syntax is fixed by the Spaces resolver |
+| `spaces[].proxyPatterns[]` | no | patterns that add proxies to the Space, matched against the whole proxy name: `*` matches any run of characters (including none), every other character is literal, case-sensitive; `team-a-*`, `*-batch`, `pric*-api`; a pattern without `*` is an exact name. Enforced by the schema (`maxLength` 128 and a `pattern`): visible ASCII only (a restriction of this plugin), none of `? [ ] { } ( ) ! \ \| ^ $ +`, no whitespace, no `**`, at most 4 `*`, never a bare `*` |
 | `extensions` | no | your own data; never read |
 
 A Space is **your** logical group, independent of the native Spaces of Apigee. A proxy named in two Spaces (or matched
-by the patterns of two) is **not** an error of the file: the Spaces resolver (planned, LOT-009) reports a conflict and
-assigns it to neither.
+by the patterns of two) is **not** an error of the file: the Spaces resolver (`resolveSpaces` of `backstage-plugin-apigee-explorer-common`, not yet wired into the plugin UI)
+reports a conflict and assigns it to neither. An explicit name wins over a pattern: a proxy named in Space A and matched
+by a pattern of Space B is in A, without a conflict.
 
 ## `desired-state.json`
 

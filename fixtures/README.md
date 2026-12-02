@@ -5,8 +5,9 @@ Recorded-style responses of a **synthetic, generic Apigee X organisation**, shar
 `env-dev`, `env-test` and `env-prod`, proxies named after a made-up shop (`orders-api`, `payments-api`, ...), hosts under
 `*.example` (RFC 2606). Placeholders only (ADR 0007, `docs/DECISIONS.md` › `repo.genericity`).
 
-The fixtures are **raw Apigee API responses**, not plugin contracts: the `spaces` and `desired-state` contracts are
-LOT-004 (`schemas/`), and nothing here changes them.
+The fixtures are **raw Apigee API responses**, not plugin contracts, with one exception: `expected/declared.json` (and
+its invalid variant) is a `desired-state` contract document. The `spaces` and `desired-state` contracts are LOT-004
+(`schemas/`), and nothing here changes them.
 
 ## Layout
 
@@ -19,7 +20,7 @@ fixtures/apigee/
     snapshot.json           the expected normalised `ObservedSnapshot` (`src/model/types.ts`)
     usage-series.json       the expected `UsageSeries` and the state of each Analytics run
     usage.json              expected window totals, last call date and verdict per proxy and environment
-    declared.json           what the adopter's IaC intends (dataset-internal form, see below)
+    declared.json           what the adopter's IaC intends, a valid `desired-state` document
     drift.json              the expected finding of every observed or declared item
 ```
 
@@ -66,11 +67,13 @@ raw file that is not listed, or a listed file that is missing, fails the self-te
   100 requests, error rate 0.5 or more, `env-prod` only), exception classes `batch` (skips `dormant`), `longview`
   (`windowDaysOverride: 90`) and `quiet` (`skipRules: all`). An adopter
   configures its own; no rule is built in.
-- **`expected/declared.json`** is the desired state in a neutral form that carries exactly the attributes of ADR 0004
-  section 5, with the property names of ADR 0002 section 8. **It is not the `desired-state` contract**: its header
-  (`generator`, `source`, `coverage`) is omitted because the ADR does not give those shapes. LOT-004 owns the contract;
-  converting this file and validating it against `schemas/desired-state.schema.json` once LOT-004 is merged is
-  issue [#78](https://github.com/francoisgn/backstage-apigeeX-explorer/issues/78).
+- **`expected/declared.json`** is the desired state, a valid `desired-state` document of the published contract
+  (`schemas/desired-state.schema.json`, ADR 0002 section 8): `schemaVersion`, `generatedAt`, `generator`, `organization`,
+  `source`, `coverage`, and `environments` as an array. It carries exactly the attributes of ADR 0004 section 5. The
+  fixture test (`fixtures.test.ts`) reads it with `parseDesiredState` and with the independent JSON Schema validator
+  that the contract's conformance tests use, so the file cannot drift away from the contract (issue
+  [#78](https://github.com/francoisgn/backstage-apigeeX-explorer/issues/78)). The `generator`, `source` and `coverage`
+  values are placeholders.
 
 ## Cast of proxies
 
@@ -204,7 +207,8 @@ file are corrected in the same pull request.
   that would match, in a covered window shorter than the override; the three environments already carry the other
   cases, and no environment is added to keep the dataset at the size the issue asks for.
 - **`desired-state-absent` and `desired-state-invalid`** exist as variants with no raw file or a minimal
-  `expected/declared.invalid.json`; the exact rejection belongs to the contract (LOT-004, issue #78).
+  `expected/declared.invalid.json`, rejected by the contract for its three missing identity fields (`organization`,
+  `generatedAt`, a proxy `name`; asserted by `fixtures.test.ts`).
 
 No fixture contains a field outside the reference or the definition, and none was added without a source; the schemas
 reject one.

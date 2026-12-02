@@ -1,11 +1,14 @@
 {
-  "environments": {
-    "env-prod": {
+  "schemaVersion": "1.0",
+  "generator": "example-iac-export",
+  "environments": [
+    {
+      "name": "env-prod",
       "proxies": [
         {
           "revision": "1"
         }
       ]
     }
-  }
+  ]
 }
