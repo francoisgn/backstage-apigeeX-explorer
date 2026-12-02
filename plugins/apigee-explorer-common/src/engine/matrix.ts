@@ -90,7 +90,8 @@ function spaceAssignments(
   const out = new Map<string, MatrixSpaceAssignment>();
   for (const space of spaces.bySpace) {
     for (const { name } of space.proxies) {
-      if (!out.has(name)) out.set(name, { status: 'assigned', space: space.id });
+      if (!out.has(name))
+        out.set(name, { status: 'assigned', space: space.id });
     }
   }
   // The resolver's verdict wins: a conflicting proxy is assigned to none.

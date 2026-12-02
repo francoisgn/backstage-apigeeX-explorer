@@ -2,7 +2,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import type { Matrix, MatrixRow } from '../api';
 import type { Deployment, ObservedSnapshot } from '../model';
+import { parseSpaces } from '../contracts';
 import { buildMatrix } from './matrix';
+import { resolveSpaces } from './spaces';
 
 // Tests of the matrix builder (issue #17, ADR 0004 section 4). The golden file `matrix.golden.json` is the matrix of
 // the LOT-005 fixture snapshot in the configured order of its three environments; it was checked row by row against
@@ -151,7 +153,10 @@ describe('revision skew', () => {
 
   it('is yes when the known cells already differ, whatever the unknown ones hold', () => {
     const m = buildMatrix(
-      small([dep('p', 'env-a', '7'), dep('p', 'env-b', '5')], ['env-a', 'env-b']),
+      small(
+        [dep('p', 'env-a', '7'), dep('p', 'env-b', '5')],
+        ['env-a', 'env-b'],
+      ),
       ['env-a', 'env-b', 'env-c'],
     );
     expect(row(m, 'p').cells[2].status).toBe('unknown');
@@ -382,7 +387,8 @@ describe('environments (columns)', () => {
     s.environments[0].flowHooks = [
       { hookPoint: 'PreProxyFlowHook', sharedFlow: 'f' },
     ];
-    const hooks = buildMatrix(s, ['env-a']).environments[0].resources!.flowHooks;
+    const hooks = buildMatrix(s, ['env-a']).environments[0].resources!
+      .flowHooks;
     expect(hooks).toEqual(s.environments[0].flowHooks);
     expect(hooks).not.toBe(s.environments[0].flowHooks);
     expect(hooks[0]).not.toBe(s.environments[0].flowHooks[0]);
@@ -402,9 +408,9 @@ describe('environments (columns)', () => {
   it('gives an empty column list for an empty configuration', () => {
     const m = buildMatrix(snapshot, []);
     expect(m.environments).toEqual([]);
-    expect(m.rows.every(r => r.cells.length === 0 && r.revisionSkew === 'no')).toBe(
-      true,
-    );
+    expect(
+      m.rows.every(r => r.cells.length === 0 && r.revisionSkew === 'no'),
+    ).toBe(true);
   });
 });
 
@@ -459,8 +465,16 @@ describe('empty and partial snapshots', () => {
       listed: false,
       revisionSkew: 'unknown',
       cells: [
-        { environment: 'env-a', status: 'unknown', reason: 'inventory-incomplete' },
-        { environment: 'env-b', status: 'unknown', reason: 'environment-not-collected' },
+        {
+          environment: 'env-a',
+          status: 'unknown',
+          reason: 'inventory-incomplete',
+        },
+        {
+          environment: 'env-b',
+          status: 'unknown',
+          reason: 'environment-not-collected',
+        },
       ],
     });
     expect(m.rows.filter(r => r.name === 'ghost')).toHaveLength(1);
@@ -561,6 +575,28 @@ describe('spaces assignment', () => {
     expect(row(none, 'p').space).toEqual({ status: 'unassigned' });
   });
 
+  it('takes the real output of resolveSpaces, with no cast', () => {
+    const parsed = parseSpaces({
+      schemaVersion: '1.0',
+      spaces: ['s1', 's2'].map(id => ({
+        id,
+        title: id,
+        owner: 'group:default/team',
+        proxies: [{ name: id === 's1' ? 'p' : 'q' }, { name: 'c' }],
+      })),
+    });
+    if (!parsed.ok) throw new Error(JSON.stringify(parsed.errors));
+    const real = resolveSpaces(parsed.data, ['p', 'q', 'r', 'c']);
+    const m = buildMatrix(s, ['env-a'], real);
+    expect(row(m, 'p').space).toEqual({ status: 'assigned', space: 's1' });
+    expect(row(m, 'q').space).toEqual({ status: 'assigned', space: 's2' });
+    expect(row(m, 'r').space).toEqual({ status: 'unassigned' });
+    expect(row(m, 'c').space).toEqual({
+      status: 'conflict',
+      spaces: ['s1', 's2'],
+    });
+  });
+
   it('does not re-detect conflicts: the resolver is the single place (ADR 0004 section 3)', () => {
     const m = buildMatrix(s, ['env-a'], {
       bySpace: [
@@ -573,7 +609,9 @@ describe('spaces assignment', () => {
 
   it('does not change the order of the rows or the cells', () => {
     const plain = buildMatrix(s, ['env-a']);
-    const withSpaces = buildMatrix(s, ['env-a'], { bySpace: [{ id: 'x', proxies: [{ name: 'q' }] }] });
+    const withSpaces = buildMatrix(s, ['env-a'], {
+      bySpace: [{ id: 'x', proxies: [{ name: 'q' }] }],
+    });
     expect(withSpaces.rows.map(r => r.name)).toEqual(
       plain.rows.map(r => r.name),
     );

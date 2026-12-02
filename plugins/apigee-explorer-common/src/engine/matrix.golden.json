@@ -8,11 +8,7 @@
       "name": "env-dev",
       "collected": true,
       "resources": {
-        "targetServers": [
-          "orders-backend",
-          "payments-backend",
-          "tmp-backend"
-        ],
+        "targetServers": ["orders-backend", "payments-backend", "tmp-backend"],
         "flowHooks": [
           {
             "hookPoint": "PreProxyFlowHook",
@@ -28,20 +24,14 @@
             "hookPoint": "PostTargetFlowHook"
           }
         ],
-        "keyValueMaps": [
-          "feature-flags",
-          "tmp-scratch"
-        ]
+        "keyValueMaps": ["feature-flags", "tmp-scratch"]
       }
     },
     {
       "name": "env-test",
       "collected": true,
       "resources": {
-        "targetServers": [
-          "orders-backend",
-          "payments-backend"
-        ],
+        "targetServers": ["orders-backend", "payments-backend"],
         "flowHooks": [
           {
             "hookPoint": "PreProxyFlowHook"
@@ -57,9 +47,7 @@
             "hookPoint": "PostTargetFlowHook"
           }
         ],
-        "keyValueMaps": [
-          "feature-flags"
-        ]
+        "keyValueMaps": ["feature-flags"]
       }
     },
     {
@@ -91,17 +79,11 @@
             "hookPoint": "PostTargetFlowHook"
           }
         ],
-        "keyValueMaps": [
-          "feature-flags",
-          "partner-routes"
-        ]
+        "keyValueMaps": ["feature-flags", "partner-routes"]
       }
     }
   ],
-  "organizationKeyValueMaps": [
-    "org-config",
-    "org-legacy-map"
-  ],
+  "organizationKeyValueMaps": ["org-config", "org-legacy-map"],
   "rows": [
     {
       "kind": "proxy",
@@ -117,12 +99,8 @@
               "deployStartTime": "2026-11-10T12:00:00.000Z"
             }
           ],
-          "sharedFlows": [
-            "common-auth"
-          ],
-          "targetServers": [
-            "orders-backend"
-          ]
+          "sharedFlows": ["common-auth"],
+          "targetServers": ["orders-backend"]
         },
         {
           "environment": "env-test",
@@ -133,12 +111,8 @@
               "deployStartTime": "2026-10-21T12:00:00.000Z"
             }
           ],
-          "sharedFlows": [
-            "common-auth"
-          ],
-          "targetServers": [
-            "orders-backend"
-          ]
+          "sharedFlows": ["common-auth"],
+          "targetServers": ["orders-backend"]
         },
         {
           "environment": "env-prod",
@@ -149,18 +123,12 @@
               "deployStartTime": "2026-08-02T12:00:00.000Z"
             }
           ],
-          "sharedFlows": [
-            "common-auth"
-          ],
-          "targetServers": [
-            "orders-backend"
-          ]
+          "sharedFlows": ["common-auth"],
+          "targetServers": ["orders-backend"]
         }
       ],
       "revisionSkew": "yes",
-      "proxyKeyValueMaps": [
-        "orders-cache-config"
-      ]
+      "proxyKeyValueMaps": ["orders-cache-config"]
     },
     {
       "kind": "proxy",
@@ -176,9 +144,7 @@
               "deployStartTime": "2026-10-31T12:00:00.000Z"
             }
           ],
-          "targetServers": [
-            "payments-backend"
-          ]
+          "targetServers": ["payments-backend"]
         },
         {
           "environment": "env-test",
@@ -189,9 +155,7 @@
               "deployStartTime": "2026-10-31T12:00:00.000Z"
             }
           ],
-          "targetServers": [
-            "payments-backend"
-          ]
+          "targetServers": ["payments-backend"]
         },
         {
           "environment": "env-prod",
@@ -202,15 +166,11 @@
               "deployStartTime": "2026-08-22T12:00:00.000Z"
             }
           ],
-          "targetServers": [
-            "payments-backend"
-          ]
+          "targetServers": ["payments-backend"]
         }
       ],
       "revisionSkew": "no",
-      "proxyKeyValueMaps": [
-        "payments-limits"
-      ]
+      "proxyKeyValueMaps": ["payments-limits"]
     },
     {
       "kind": "proxy",
