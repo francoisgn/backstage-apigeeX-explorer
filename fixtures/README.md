@@ -140,7 +140,8 @@ Metric names `sum(message_count)` and `sum(is_error)` are those of ADR 0003 sect
 
 What neither the reference pages, the definition nor the ADRs state. The fixtures take the most conservative reading
 below; checking each item against a recorded or live response is issue
-[#77](https://github.com/francoisgn/backstage-apigeeX-explorer/issues/77) (LOT-007), before the client relies on it.
+[#77](https://github.com/francoisgn/backstage-apigeeX-explorer/issues/77); what LOT-007 could check offline is in
+"Status after LOT-007" at the end of this section.
 
 1. **Elements of the `ListValue` responses** (`environments.list`, `targetservers.list`, the three `keyvaluemaps.list`):
    the pages say `ListValue` or "a JSON array" and type no element. The fixtures use name strings, as ADR 0003 records
@@ -169,6 +170,31 @@ below; checking each item against a recorded or live response is issue
 9. **Not covered, outside ADR 0004**: native Apigee Spaces (`ApiProxy.space`, `organizations.spaces.list`, ADR 0005,
    LOT-040), a chunked backfill over more than 92 days (a single request per environment is recorded), pagination of
    `stats` (`limit` and `offset`: one page), and Apigee hybrid.
+
+### Status after LOT-007 (issue #77, 2026-11-30)
+
+The client of LOT-007 was written and tested offline: on these fixtures through an injected transport, with no live
+Apigee organisation and no recorded real response available. So **no item above is closed by a recorded or live
+response**; what the client work could check was checked against the method pages and the REST definition (revision
+20261112, read 2026-11-30), and is recorded here and in the amendment of ADR 0003.
+
+| Item | Status | What was checked, and what the client does meanwhile |
+|---|---|---|
+| 1. `ListValue` elements | open | The definition has **no list method** for environments, target servers, flow hooks or key value maps (only `get`), so it cannot type their elements; the pages say `ListValue` and, for target servers, "as a JSON array". The client validates the elements as strings: if a real answer holds objects, the first run fails with an `ApigeeResponseError` naming `$[0]`, never a silent misread. |
+| 2. `apis.revisions.get` | open | The definition types the response `GoogleApiHttpBody` (confirmed); which fields are filled is not documented. The client reads `basepaths`, `sharedFlows`, `targetServers` only if present, and takes the name and the number from the request when the answer omits them. |
+| 3. Shared-flow deployment items | narrowed | **Confirmed:** `sharedFlows` selects "shared flow" or "API proxy" deployments (default `false`), on both `deployments.list` methods, so the two calls and "told apart by which call returned the item" are documented. **Open:** which field of a shared-flow item names the shared flow (the definition has only `apiProxy`, "API proxy"). |
+| 4. `proxyDeploymentType` values | open, not relied on | The enum and its meaning are in the definition (`STANDARD`, `EXTENSIBLE`, `PROXY_DEPLOYMENT_TYPE_UNSPECIFIED`); which values come back is unrecorded. The client does not read the field, and tolerates any value of it. |
+| 5. Analytics buckets | open, out of scope | Analytics is LOT-021. |
+| 6. Error bodies | open | The client keeps only `error.status` of a Google error body (a short upper-case code) and the HTTP status; it never keeps the message or the body, so a different body shape cannot break it. The 400 for a range over 92 days and the Analytics-unavailable body belong to LOT-021. |
+| 7. Optional target server fields | open | The definition says `isEnabled` "Defaults to true", `sSLInfo` is "Optional", `protocol` is "Immutable"; none says whether a response omits them. The client treats all three as optional and passes them through unchanged (no default is applied, ADR 0004 section 5). |
+| 8. Proxy-scope KVMs in drift | open | For LOT-004 and LOT-018; the client reads the names per proxy and does not decide the identity. |
+
+What would close items 1, 2, 3, 4 and 7: one anonymised recorded response per kind from a real organisation
+(ADR 0007: names replaced, nothing else changed), captured before the client validates or normalises it (the
+`ApigeeTransport` handed to `createApigeeInventoryClient` sees the raw body of every answer; `collectInventory` and
+the read methods return normalised or validated data, not the unchanged response), and compared with `rawSchemas.ts`. The client tolerates unknown fields and unknown enum values, so such a comparison needs
+no code change unless a field is missing or typed differently, in which case the fixtures, `rawSchemas.ts` and this
+file are corrected in the same pull request.
 
 ## Cases of ADR 0004 not covered
 
