@@ -147,7 +147,10 @@ allowed.
 **Do**: group the proxies into Spaces the way the teams think, following the schema, starting from
 [`schemas/examples/valid/spaces.minimal.json`](schemas/examples/valid/spaces.minimal.json) (a fuller one:
 [`spaces.full.json`](schemas/examples/valid/spaces.full.json)). Each Space has an `id`, a `title` and an `owner` (a
-catalog entity reference, `group:default/<team>`); `proxies[]` and `proxyPatterns[]` say what it contains. Write
+catalog entity reference, `group:default/<team>`); `proxies[]` and `proxyPatterns[]` say what it contains. A pattern
+is matched against the whole proxy name, case-sensitive, and `*` is its only wildcard (`team-a-*`, `*-batch`); the
+schema refuses `?`, brackets, braces, `**`, a bare `*`, spaces, non-ASCII characters and the other special
+characters (`schemas/README.md` lists them), so your JSON Schema validator catches them. An explicit name beats a pattern. Write
 `"schemaVersion": "1.0"`. Validate the file before committing it, with any JSON Schema validator that supports draft
 2020-12, against the schema file. Some rules cannot be expressed in JSON Schema and are checked by the plugin's reader
 when it reads the file: Space ids are unique (compared case-insensitively, `Orders` and `orders` collide); in
