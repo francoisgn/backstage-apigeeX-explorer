@@ -7,9 +7,22 @@
  * not Apigee's responses.
  */
 
-/** A validator: appends one message per problem, each starting with the JSON path of the offending value. */
+/**
+ * One problem found in a response. `code` says what kind it is, so a caller never has to read it back from the text:
+ * `unknown-field` (a field the reference does not list), `not-in-enum` (a string that is not a listed value of an
+ * enum) or `other` (a missing field, a wrong type, a value that is not even a string where an enum is listed).
+ */
+export interface RawIssue {
+  /** `$.path: problem`, starting with the JSON path of the offending value. */
+  message: string;
+  code: 'unknown-field' | 'not-in-enum' | 'other';
+}
+
+const other = (message: string): RawIssue => ({ message, code: 'other' });
+
+/** A validator: appends one issue per problem, each message starting with the JSON path of the offending value. */
 export interface Schema<T> {
-  readonly check: (value: unknown, path: string, errors: string[]) => void;
+  readonly check: (value: unknown, path: string, errors: RawIssue[]) => void;
   /** Phantom member, carries the inferred TypeScript type. */
   readonly _type?: T;
 }
@@ -27,7 +40,7 @@ const kindOf = (v: unknown): string => {
 
 const leaf = <T>(expected: string, ok: (v: unknown) => boolean): Schema<T> => ({
   check: (v, path, errors) => {
-    if (!ok(v)) errors.push(`${path}: expected ${expected}`);
+    if (!ok(v)) errors.push(other(`${path}: expected ${expected}`));
   },
 });
 
@@ -42,15 +55,20 @@ const int64 = leaf<string>(
 /** Any JSON value: documented fields the plugin does not read are accepted without looking inside. */
 const anyValue: Schema<unknown> = { check: () => undefined };
 
-const oneOf = <T extends string>(...values: T[]): Schema<T> =>
-  leaf<T>(`one of ${values.join(', ')}`, v =>
-    (values as unknown[]).includes(v),
-  );
+const oneOf = <T extends string>(...values: T[]): Schema<T> => ({
+  check: (v, path, errors) => {
+    if ((values as unknown[]).includes(v)) return;
+    errors.push({
+      message: `${path}: expected one of ${values.join(', ')}`,
+      code: typeof v === 'string' ? 'not-in-enum' : 'other',
+    });
+  },
+});
 
 const list = <T>(item: Schema<T>): Schema<T[]> => ({
   check: (v, path, errors) => {
     if (!Array.isArray(v)) {
-      errors.push(`${path}: expected an array`);
+      errors.push(other(`${path}: expected an array`));
       return;
     }
     v.forEach((x, i) => item.check(x, `${path}[${i}]`, errors));
@@ -60,7 +78,7 @@ const list = <T>(item: Schema<T>): Schema<T[]> => ({
 const record = <T>(item: Schema<T>): Schema<Record<string, T>> => ({
   check: (v, path, errors) => {
     if (kindOf(v) !== 'object') {
-      errors.push(`${path}: expected an object`);
+      errors.push(other(`${path}: expected an object`));
       return;
     }
     for (const [k, x] of Object.entries(v as object))
@@ -74,19 +92,24 @@ const object = <R extends Shape, O extends Shape = {}>(
 ): Schema<Obj<R, O>> => ({
   check: (v, path, errors) => {
     if (kindOf(v) !== 'object') {
-      errors.push(`${path}: expected an object`);
+      errors.push(other(`${path}: expected an object`));
       return;
     }
     const o = v as Record<string, unknown>;
     const opt: Shape = optional ?? {};
     for (const [k, s] of Object.entries(required)) {
-      if (!(k in o)) errors.push(`${path}.${k}: required field is missing`);
+      if (!(k in o))
+        errors.push(other(`${path}.${k}: required field is missing`));
       else s.check(o[k], `${path}.${k}`, errors);
     }
     for (const [k, x] of Object.entries(o)) {
       if (k in required) continue;
       if (k in opt) opt[k].check(x, `${path}.${k}`, errors);
-      else errors.push(`${path}.${k}: unknown field`);
+      else
+        errors.push({
+          message: `${path}.${k}: unknown field`,
+          code: 'unknown-field',
+        });
     }
   },
 });
@@ -299,13 +322,18 @@ export type RawTargetServer = Infer<
 export type RawFlowHook = Infer<(typeof RAW_RESPONSE_SCHEMAS)['flowhooks.get']>;
 export type RawStats = Infer<(typeof RAW_RESPONSE_SCHEMAS)['stats.get']>;
 
-/** Messages (`$.path: problem`) for a response of the given kind; empty when it conforms. */
-export function validateRaw(kind: string, value: unknown): string[] {
+/** Issues for a response of the given kind; empty when it conforms. */
+export function validateRawIssues(kind: string, value: unknown): RawIssue[] {
   const schema = (RAW_RESPONSE_SCHEMAS as Record<string, Schema<unknown>>)[
     kind
   ];
-  if (!schema) return [`$: no response schema for kind "${kind}"`];
-  const errors: string[] = [];
+  if (!schema) return [other(`$: no response schema for kind "${kind}"`)];
+  const errors: RawIssue[] = [];
   schema.check(value, '$', errors);
   return errors;
+}
+
+/** Messages (`$.path: problem`) for a response of the given kind; empty when it conforms. */
+export function validateRaw(kind: string, value: unknown): string[] {
+  return validateRawIssues(kind, value).map(issue => issue.message);
 }
