@@ -648,6 +648,36 @@ describe('degraded and failing runs', () => {
       },
     );
 
+    it('keeps a non-empty key value map names answer when the revision read of that proxy is refused', async () => {
+      const fixtures = fixtureTransport({
+        variant: 'partial-inventory',
+        respond: (_r, key) => {
+          if (
+            key === `/v1/organizations/${ORG}/apis/inventory-api/revisions/2`
+          ) {
+            return json(403, { error: { status: 'PERMISSION_DENIED' } });
+          }
+          if (
+            key === `/v1/organizations/${ORG}/apis/inventory-api/keyvaluemaps`
+          ) {
+            return json(200, ['inventory-map']);
+          }
+          return undefined;
+        },
+      });
+      const result = await makeClient(fixtures).collectInventory(ORG, ENVS);
+      expect(result.snapshot.proxyKeyValueMaps).toContainEqual({
+        proxy: 'inventory-api',
+        name: 'inventory-map',
+      });
+      expect(
+        result.snapshot.revisionInfo.some(r => r.proxy === 'inventory-api'),
+      ).toBe(false);
+      expect(
+        result.warnings.filter(w => w.code === 'proxy-unreadable'),
+      ).toHaveLength(1);
+    });
+
     it('for a proxy apis.list returned stays fatal', async () => {
       const fixtures = fixtureTransport({
         respond: (_r, key) =>

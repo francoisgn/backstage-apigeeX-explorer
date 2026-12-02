@@ -3,6 +3,7 @@ import {
   apigeeRequest,
   ApigeeMethodName,
   ApigeeRequest,
+  assertNoKeyValueMapEntries,
   assertReadOnly,
   permissionOf,
   responseKindOf,
@@ -195,6 +196,58 @@ describe('assertReadOnly', () => {
         }),
       ).toThrow(/entries/);
     }
+  });
+
+  it('passes the paths of a resource named like a scope ("keyvaluemaps") when they are not a map entries path', () => {
+    expect(() =>
+      assertReadOnly(
+        apigeeRequest.targetServerGet('my-org', 'keyvaluemaps', 'entries'),
+      ),
+    ).not.toThrow();
+    expect(() =>
+      assertReadOnly(
+        apigeeRequest.flowHookGet('my-org', 'keyvaluemaps', 'entries'),
+      ),
+    ).not.toThrow();
+    expect(() =>
+      assertReadOnly(
+        apigeeRequest.proxyKeyValueMapsList('my-org', 'keyvaluemaps'),
+      ),
+    ).not.toThrow();
+  });
+
+  it('refuses the entries of a map in every scope, with and without a key, an environment or proxy named "keyvaluemaps" included', () => {
+    const paths = [
+      '/v1/organizations/my-org/keyvaluemaps/m/entries',
+      '/v1/organizations/my-org/keyvaluemaps/m/entries/k',
+      '/v1/organizations/my-org/environments/e/keyvaluemaps/m/entries',
+      '/v1/organizations/my-org/environments/e/keyvaluemaps/m/entries/k',
+      '/v1/organizations/my-org/apis/a/keyvaluemaps/m/entries',
+      '/v1/organizations/my-org/apis/a/keyvaluemaps/m/entries/k',
+      '/v1/organizations/my-org/environments/keyvaluemaps/keyvaluemaps/m/entries',
+      '/v1/organizations/my-org/apis/keyvaluemaps/keyvaluemaps/entries/entries',
+    ];
+    for (const path of paths) {
+      expect(() =>
+        assertReadOnly({
+          ...base,
+          method: 'organizations.environments.keyvaluemaps.list',
+          path,
+        }),
+      ).toThrow(ApigeeReadOnlyViolation);
+      expect(() => assertNoKeyValueMapEntries(path)).toThrow(
+        ApigeeReadOnlyViolation,
+      );
+      // also under a prefix that the base URL could add
+      expect(() => assertNoKeyValueMapEntries(`/proxy${path}`)).toThrow(
+        ApigeeReadOnlyViolation,
+      );
+    }
+    expect(() =>
+      assertNoKeyValueMapEntries(
+        '/v1/organizations/my-org/environments/keyvaluemaps/targetservers/entries',
+      ),
+    ).not.toThrow();
   });
 
   it('refuses a path that is not the one of its method', () => {

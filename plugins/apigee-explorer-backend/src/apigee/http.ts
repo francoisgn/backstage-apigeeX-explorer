@@ -8,7 +8,12 @@ import {
   ApigeeTimeoutError,
 } from './errors';
 import type { Clock, RateLimiter } from './rateLimiter';
-import { ApigeeRequest, assertReadOnly, permissionOf } from './requests';
+import {
+  ApigeeRequest,
+  assertNoKeyValueMapEntries,
+  assertReadOnly,
+  permissionOf,
+} from './requests';
 import { ApigeeTransport, TransportRefusedError } from './transport';
 
 /** What the client logs through: structurally a Backstage `LoggerService`, narrowed to what is used. */
@@ -72,7 +77,8 @@ function redact(message: string, token: string): string {
 
 /**
  * The base URL without its trailing slashes. The bearer token must not travel in clear text to a host the
- * configuration names: only `https` is accepted, and `http` only for a loopback host (a local stub).
+ * configuration names: only `https` is accepted, and `http` only for a loopback host (a local stub). A query, a
+ * fragment or credentials in the URL are refused too: they would change what is sent or leak a secret into it.
  */
 function checkedBaseUrl(baseUrl: string): string {
   let url: URL;
@@ -80,6 +86,12 @@ function checkedBaseUrl(baseUrl: string): string {
     url = new URL(baseUrl);
   } catch {
     throw new Error('The Apigee base URL is not a valid URL');
+  }
+  // `URL` reports an empty query or fragment (`...#`, `...?`) as empty, so the text is looked at too.
+  if (/[?#]/.test(baseUrl) || url.username || url.password) {
+    throw new Error(
+      'The Apigee base URL must not carry a query, a fragment or credentials',
+    );
   }
   const loopback =
     url.hostname === 'localhost' ||
@@ -113,6 +125,8 @@ export class ApigeeHttp {
     assertReadOnly(request);
     const { options } = this;
     const url = this.urlOf(request);
+    // The same guard on what is actually sent: the base URL may carry a path of its own.
+    assertNoKeyValueMapEntries(new URL(url).pathname, request.method);
     let failure: Failure = {};
 
     for (let attempt = 1; attempt <= options.maxAttempts; attempt++) {

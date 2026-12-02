@@ -15,7 +15,8 @@ export type {
 } from './types';
 export { normalizeSnapshot } from './normalize';
 export type { RawOrganization } from './normalize';
-export { validateRaw } from './rawSchemas';
+export { validateRaw, validateRawIssues } from './rawSchemas';
+export type { RawIssue } from './rawSchemas';
 export type {
   RawApiProxyRevision,
   RawApisList,

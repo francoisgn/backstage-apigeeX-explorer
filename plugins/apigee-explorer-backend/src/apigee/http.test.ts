@@ -2,6 +2,7 @@ import {
   ApigeeAuthError,
   ApigeeCredentialsError,
   ApigeeNotFoundError,
+  ApigeeReadOnlyViolation,
   ApigeeRequestError,
   ApigeeResponseError,
   ApigeeTimeoutError,
@@ -387,6 +388,25 @@ describe('ApigeeHttp', () => {
       expect(attempts).not.toHaveBeenCalled();
     });
 
+    it('does not send a request whose signal aborted while the slot was being taken, even if the slot was granted', async () => {
+      const { transport, calls } = scripted(json(200, {}));
+      const controller = new AbortController();
+      const attempts = jest.fn();
+      const { http } = makeHttp(transport, {
+        limiter: {
+          acquire: async () => {
+            controller.abort(new Error('aborted during the wait'));
+          },
+        } as unknown as RateLimiter,
+      });
+      const error: any = await http
+        .getJson(apis, { signal: controller.signal, onAttempt: attempts })
+        .catch((e): any => e);
+      expect(error.message).toBe('aborted during the wait');
+      expect(calls).toHaveLength(0);
+      expect(attempts).not.toHaveBeenCalled();
+    });
+
     it('does not send a request whose signal aborted while the token was being found', async () => {
       const { transport, calls } = scripted(json(200, {}));
       const controller = new AbortController();
@@ -411,16 +431,20 @@ describe('ApigeeHttp', () => {
       'http://apigee.example.com',
       'http://apigee.stub.example:8080',
       'http://localhost.example.com',
+      'http://127.0.0.1.example.com',
       'ftp://apigee.example.com',
+      'https://apigee.example.com?x=1',
+      'https://apigee.example.com/keyvaluemaps/m/entries?x=',
+      'https://apigee.example.com/keyvaluemaps/m/entries#',
+      'https://apigee.example.com#fragment',
+      'https://user:secret@apigee.example.com',
+      'https://user@apigee.example.com',
       'not a url',
-    ])(
-      'is refused when the token would not travel over TLS to a named host: %s',
-      baseUrl => {
-        expect(() =>
-          makeHttp(scripted(json(200, {})).transport, { baseUrl }),
-        ).toThrow(/base URL/);
-      },
-    );
+    ])('is refused: %s', baseUrl => {
+      expect(() =>
+        makeHttp(scripted(json(200, {})).transport, { baseUrl }),
+      ).toThrow(/base URL/);
+    });
 
     it.each([
       'https://apigee.example.com',
@@ -431,6 +455,17 @@ describe('ApigeeHttp', () => {
       expect(() =>
         makeHttp(scripted(json(200, {})).transport, { baseUrl }),
       ).not.toThrow();
+    });
+
+    it('is refused when its path leads to the entries of a key value map: the guard looks at the URL that is sent', async () => {
+      const { transport, calls } = scripted(json(200, {}));
+      const { http } = makeHttp(transport, {
+        baseUrl:
+          'https://apigee.example.com/organizations/x/keyvaluemaps/m/entries',
+      });
+      const error: any = await http.getJson(apis).catch((e): any => e);
+      expect(error).toBeInstanceOf(ApigeeReadOnlyViolation);
+      expect(calls).toHaveLength(0);
     });
 
     it('is refused without a token having been asked for', () => {

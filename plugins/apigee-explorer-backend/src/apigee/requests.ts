@@ -153,6 +153,28 @@ export function responseKindOf(method: ApigeeMethodName): ApigeeResponseKind {
 }
 
 /**
+ * The entries of a key value map, in each of the three scopes: `organizations/<o>/keyvaluemaps/<m>/entries`,
+ * `organizations/<o>/environments/<e>/keyvaluemaps/<m>/entries` and `organizations/<o>/apis/<a>/keyvaluemaps/<m>/entries`,
+ * with an optional `/<key>` after. Anchored to the scope, so a resource that is itself named "entries" or
+ * "keyvaluemaps" (an environment, a proxy, a target server) is an ordinary path. The start is open: the same test runs
+ * on the pathname of the URL that is sent, which a base URL may prefix.
+ */
+const ENTRIES_PATH =
+  /\/organizations\/[^/]+(?:\/environments\/[^/]+|\/apis\/[^/]+)?\/keyvaluemaps\/[^/]+\/entries(?:\/|$)/;
+
+/** Refuses a path (the one of a request, or the pathname of the final URL) that reaches a key value map entry. */
+export function assertNoKeyValueMapEntries(
+  pathname: string,
+  method = 'request',
+): void {
+  if (ENTRIES_PATH.test(pathname)) {
+    throw new ApigeeReadOnlyViolation(
+      `${method}: key value map entries are never read (the plugin shows names only)`,
+    );
+  }
+}
+
+/**
  * Refuses anything that is not an allow-listed read: a method that is not on the list, a path that is not the one
  * of its method, any path that reaches a key value map entry, a query parameter the method does not take.
  */
@@ -163,13 +185,7 @@ export function assertReadOnly(request: ApigeeRequest): void {
       `${request.method} is not an allow-listed Apigee read method`,
     );
   }
-  // The entries of a key value map: `.../keyvaluemaps/<map>/entries[/<key>]`. A resource that is itself named
-  // "entries" (an environment, a proxy, a target server) is an ordinary path.
-  if (/\/keyvaluemaps\/[^/]+\/entries(\/|$)/.test(request.path)) {
-    throw new ApigeeReadOnlyViolation(
-      `${request.method}: key value map entries are never read (the plugin shows names only)`,
-    );
-  }
+  assertNoKeyValueMapEntries(request.path, request.method);
   if (!spec.pattern.test(request.path)) {
     throw new ApigeeReadOnlyViolation(
       `${request.method}: the path does not belong to the method`,

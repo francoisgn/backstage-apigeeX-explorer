@@ -29,7 +29,7 @@ apigeeExplorer:
   # Apigee API access (read-only).
   apigee:
     # Base URL of the Apigee API. Change it only to point at a stub or a private endpoint. It must be https (http is
-    # accepted for a loopback host only): the OAuth token is sent to it.
+    # accepted for a loopback host only, and no query, fragment or credentials): the OAuth token is sent to it.
     baseUrl: https://apigee.googleapis.com
     # Client-side requests per minute.
     rateLimits:
