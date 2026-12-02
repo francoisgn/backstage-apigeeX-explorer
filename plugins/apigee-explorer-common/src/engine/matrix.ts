@@ -218,11 +218,17 @@ export function buildMatrix(
     return row;
   };
 
+  // Row membership comes from every deployment, before the environment filter (a deployment-only row survives
+  // when its only environment is not configured); cells stay limited to the configured environments.
+  const deployedSharedFlows = new Map<string, true>();
+  for (const d of snapshot.deployments)
+    if (d.kind === 'sharedFlow') deployedSharedFlows.set(d.name, true);
+
   const rows: MatrixRow[] = [
     ...rowNames(snapshot.proxies, grouped.proxy, snapshot.unlisted).map(r =>
       buildRow('proxy', r.name, r.listed),
     ),
-    ...rowNames(snapshot.sharedFlows, grouped.sharedFlow).map(r =>
+    ...rowNames(snapshot.sharedFlows, deployedSharedFlows).map(r =>
       buildRow('sharedFlow', r.name, r.listed),
     ),
   ];

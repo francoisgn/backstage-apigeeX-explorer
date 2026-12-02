@@ -5,6 +5,7 @@ import type { Deployment, ObservedSnapshot } from '../model';
 import { parseSpaces } from '../contracts';
 import { buildMatrix } from './matrix';
 import { resolveSpaces } from './spaces';
+import type { SpacesResolution } from './spaces';
 
 // Tests of the matrix builder (issue #17, ADR 0004 section 4). The golden file `matrix.golden.json` is the matrix of
 // the LOT-005 fixture snapshot in the configured order of its three environments; it was checked row by row against
@@ -273,6 +274,24 @@ describe('cells', () => {
     expect(row(m, 'p').revisionSkew).toBe('no');
   });
 
+  it('gives a row to an unlisted shared flow deployed only in an unconfigured environment, with no extra column', () => {
+    const m = buildMatrix(
+      small(
+        [
+          { ...dep('sf-only', 'env-x', '1'), kind: 'sharedFlow' },
+          dep('p', 'env-a', '1'),
+        ],
+        ['env-a'],
+      ),
+      ['env-a'],
+    );
+    expect(m.environments.map(e => e.name)).toEqual(['env-a']);
+    expect(row(m, 'sf-only', 'sharedFlow')).toMatchObject({
+      listed: false,
+      cells: [{ environment: 'env-a', status: 'absent' }],
+    });
+  });
+
   it('lists the shared flows and target servers of the deployed revision metadata', () => {
     const s = small([dep('p', 'env-a', '2')], ['env-a'], {
       revisionInfo: [
@@ -535,7 +554,7 @@ describe('spaces assignment', () => {
   });
 
   // Shape of `SpacesResolution` of the LOT-009 resolver (PR #83, extra fields included): accepted as is.
-  const resolution = {
+  const resolution: SpacesResolution = {
     bySpace: [
       {
         id: 'space-1',
@@ -556,7 +575,7 @@ describe('spaces assignment', () => {
       {
         proxy: 'c',
         spaces: ['space-1', 'space-2'],
-        layer: 'names',
+        layer: 'name',
         claims: [],
       },
     ],
