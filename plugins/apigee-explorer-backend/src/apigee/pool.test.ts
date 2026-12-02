@@ -18,6 +18,23 @@ function tracker() {
 const settle = () => new Promise<void>(resolve => setImmediate(resolve));
 
 describe('Pool', () => {
+  it('settles every queued task when the first one fails, however many are queued (no stack overflow)', async () => {
+    const pool = new Pool(1);
+    const results = await Promise.allSettled([
+      pool.run(async () => {
+        throw new Error('first failure');
+      }),
+      ...Array.from({ length: 20_000 }, () => pool.run(async () => 1)),
+    ]);
+    expect(results).toHaveLength(20_001);
+    expect(results.every(r => r.status === 'rejected')).toBe(true);
+    expect(
+      results.every(
+        r => (r as PromiseRejectedResult).reason.message === 'first failure',
+      ),
+    ).toBe(true);
+  });
+
   it('runs at most `limit` tasks at once and all of them in the end', async () => {
     const t = tracker();
     const pool = new Pool(3);

@@ -190,8 +190,9 @@ response**; what the client work could check was checked against the method page
 | 8. Proxy-scope KVMs in drift | open | For LOT-004 and LOT-018; the client reads the names per proxy and does not decide the identity. |
 
 What would close items 1, 2, 3, 4 and 7: one anonymised recorded response per kind from a real organisation
-(ADR 0007: names replaced, nothing else changed), taken with `collectInventory` or the read methods of the client, and
-compared with `rawSchemas.ts`. The client tolerates unknown fields and unknown enum values, so such a comparison needs
+(ADR 0007: names replaced, nothing else changed), captured before the client validates or normalises it (the
+`ApigeeTransport` handed to `createApigeeInventoryClient` sees the raw body of every answer; `collectInventory` and
+the read methods return normalised or validated data, not the unchanged response), and compared with `rawSchemas.ts`. The client tolerates unknown fields and unknown enum values, so such a comparison needs
 no code change unless a field is missing or typed differently, in which case the fixtures, `rawSchemas.ts` and this
 file are corrected in the same pull request.
 

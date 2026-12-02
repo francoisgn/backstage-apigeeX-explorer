@@ -10,7 +10,11 @@ import { ApigeeHttp, ApigeeHttpOptions } from './http';
 import { Clock, RateLimiter } from './rateLimiter';
 import { apigeeRequest } from './requests';
 import { json, STUB_BASE_URL, TOKEN } from './testSupport';
-import type { ApigeeTransport, ApigeeTransportRequest } from './transport';
+import {
+  TransportRefusedError,
+  type ApigeeTransport,
+  type ApigeeTransportRequest,
+} from './transport';
 
 /** A clock that never waits: `sleeps` records what the code asked for. */
 function instantClock(): Clock & { sleeps: number[] } {
@@ -326,6 +330,136 @@ describe('ApigeeHttp', () => {
       );
       expect(asked).toBe(1);
       expect(calls).toHaveLength(0);
+    });
+  });
+
+  describe('credentials', () => {
+    it('asks for the token before it takes a slot of the limiter: a slot reserved during a slow lookup would not cover the send', async () => {
+      const events: string[] = [];
+      const { transport } = scripted(json(200, {}));
+      const { http } = makeHttp(transport, {
+        tokenProvider: async () => {
+          events.push('token');
+          return TOKEN;
+        },
+        limiter: {
+          acquire: async () => {
+            events.push('slot');
+          },
+        } as unknown as RateLimiter,
+      });
+      await http.getJson(apis);
+      expect(events).toEqual(['token', 'slot']);
+    });
+
+    it('takes no slot when the credentials fail', async () => {
+      const acquire = jest.fn(async () => undefined);
+      const { http } = makeHttp(scripted(json(200, {})).transport, {
+        tokenProvider: async () => {
+          throw new ApigeeCredentialsError();
+        },
+        limiter: { acquire } as unknown as RateLimiter,
+      });
+      await expect(http.getJson(apis)).rejects.toBeInstanceOf(
+        ApigeeCredentialsError,
+      );
+      expect(acquire).not.toHaveBeenCalled();
+    });
+
+    it('stops waiting for a slow token lookup when its own signal aborts, with the reason', async () => {
+      const { transport, calls } = scripted(json(200, {}));
+      let release!: (token: string) => void;
+      const lookup = new Promise<string>(resolve => (release = resolve));
+      const attempts = jest.fn();
+      const { http } = makeHttp(transport, { tokenProvider: () => lookup });
+      const controller = new AbortController();
+      const result = http
+        .getJson(apis, { signal: controller.signal, onAttempt: attempts })
+        .catch((e): any => e);
+      await new Promise(resolve => setImmediate(resolve));
+      controller.abort(new Error('caller left'));
+      // the lookup is still pending: the read has already ended
+      await expect(result).resolves.toEqual(new Error('caller left'));
+      // a lookup that ends later sends nothing and counts nothing
+      release(TOKEN);
+      await new Promise(resolve => setImmediate(resolve));
+      expect(calls).toHaveLength(0);
+      expect(attempts).not.toHaveBeenCalled();
+    });
+
+    it('does not send a request whose signal aborted while the token was being found', async () => {
+      const { transport, calls } = scripted(json(200, {}));
+      const controller = new AbortController();
+      const attempts = jest.fn();
+      const { http } = makeHttp(transport, {
+        tokenProvider: async () => {
+          controller.abort(new Error('aborted during the lookup'));
+          return TOKEN;
+        },
+      });
+      const error: any = await http
+        .getJson(apis, { signal: controller.signal, onAttempt: attempts })
+        .catch((e): any => e);
+      expect(error.message).toBe('aborted during the lookup');
+      expect(calls).toHaveLength(0);
+      expect(attempts).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('the base URL', () => {
+    it.each([
+      'http://apigee.example.com',
+      'http://apigee.stub.example:8080',
+      'http://localhost.example.com',
+      'ftp://apigee.example.com',
+      'not a url',
+    ])(
+      'is refused when the token would not travel over TLS to a named host: %s',
+      baseUrl => {
+        expect(() =>
+          makeHttp(scripted(json(200, {})).transport, { baseUrl }),
+        ).toThrow(/base URL/);
+      },
+    );
+
+    it.each([
+      'https://apigee.example.com',
+      'http://127.0.0.1:8123',
+      'http://localhost:9999',
+      'http://[::1]:9999',
+    ])('is accepted: %s', baseUrl => {
+      expect(() =>
+        makeHttp(scripted(json(200, {})).transport, { baseUrl }),
+      ).not.toThrow();
+    });
+
+    it('is refused without a token having been asked for', () => {
+      const tokenProvider = jest.fn(async () => TOKEN);
+      expect(() =>
+        makeHttp(scripted(json(200, {})).transport, {
+          baseUrl: 'http://apigee.example.com',
+          tokenProvider,
+        }),
+      ).toThrow();
+      expect(tokenProvider).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('a refusal of the transport', () => {
+    it('is not retried and leaves no credential in the error, even when the injected transport put one in its message', async () => {
+      const { transport, calls } = scripted(
+        new TransportRefusedError(
+          `refused with Authorization: Bearer ${TOKEN} and ${TOKEN}`,
+        ),
+      );
+      const error: any = await makeHttp(transport)
+        .http.getJson(apis)
+        .catch((e): any => e);
+      expect(calls).toHaveLength(1);
+      expect(error).toBeInstanceOf(ApigeeRequestError);
+      expect(
+        `${error.message}${error.stack}${JSON.stringify(error)}`,
+      ).not.toContain(TOKEN);
     });
   });
 

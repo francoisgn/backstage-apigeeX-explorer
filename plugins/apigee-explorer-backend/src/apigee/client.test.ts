@@ -321,6 +321,103 @@ describe('deployments listing', () => {
     });
   });
 
+  describe('when only one of the two organisation-level listings carries a page token', () => {
+    const base = `${STUB_BASE_URL}/v1/organizations/${ORG}`;
+    const perEnvironmentKey =
+      /\/environments\/([^/]+)\/deployments(\?sharedFlows=true)?$/;
+
+    function onlySharedFlowsTruncated() {
+      return fixtureTransport({
+        respond: (_request, key) => {
+          if (key === `/v1/organizations/${ORG}/deployments?sharedFlows=true`) {
+            const body = JSON.parse(
+              readFixture(
+                'raw/organizations/my-org/deployments.sharedflows.json',
+              ),
+            );
+            return json(200, {
+              deployments: body.deployments.slice(0, 1),
+              nextPageToken: 'opaque-page-token',
+            });
+          }
+          const match = perEnvironmentKey.exec(key);
+          if (match && !match[2]) {
+            // the per-environment proxy call, were it made, would omit every row
+            return json(200, { deployments: [] });
+          }
+          if (match) {
+            return json(
+              200,
+              JSON.parse(
+                perEnvironment(
+                  'raw/organizations/my-org/deployments.sharedflows.json',
+                  match[1],
+                ),
+              ),
+            );
+          }
+          return undefined;
+        },
+      });
+    }
+
+    it('keeps the complete listing of the other kind and reads per environment only the kind that was truncated', async () => {
+      const fixtures = onlySharedFlowsTruncated();
+      const result = await makeClient(fixtures).collectInventory(ORG, ENVS);
+      const urls = fixtures.requests.map(r => r.url);
+      for (const env of ENVS) {
+        expect(urls).toContain(
+          `${base}/environments/${env}/deployments?sharedFlows=true`,
+        );
+        expect(urls).not.toContain(`${base}/environments/${env}/deployments`);
+      }
+      expect(result.snapshot.deployments).toEqual(expectedSnapshot.deployments);
+      expect(result.snapshot).toEqual(expectedSnapshot);
+      expect(result.warnings.map(w => w.code)).toContain(
+        'deployments-truncated',
+      );
+    });
+
+    it('does the same the other way round: only the proxy listing truncated', async () => {
+      const fixtures = fixtureTransport({
+        respond: (_request, key) => {
+          if (key === `/v1/organizations/${ORG}/deployments`) {
+            const body = JSON.parse(
+              readFixture('raw/organizations/my-org/deployments.json'),
+            );
+            return json(200, {
+              deployments: body.deployments.slice(0, 1),
+              nextPageToken: 'opaque-page-token',
+            });
+          }
+          const match = perEnvironmentKey.exec(key);
+          if (match && !match[2]) {
+            return json(
+              200,
+              JSON.parse(
+                perEnvironment(
+                  'raw/organizations/my-org/deployments.json',
+                  match[1],
+                ),
+              ),
+            );
+          }
+          if (match) return json(200, { deployments: [] });
+          return undefined;
+        },
+      });
+      const result = await makeClient(fixtures).collectInventory(ORG, ENVS);
+      const urls = fixtures.requests.map(r => r.url);
+      for (const env of ENVS) {
+        expect(urls).toContain(`${base}/environments/${env}/deployments`);
+        expect(urls).not.toContain(
+          `${base}/environments/${env}/deployments?sharedFlows=true`,
+        );
+      }
+      expect(result.snapshot).toEqual(expectedSnapshot);
+    });
+  });
+
   it('does not read an empty page token as a truncation (an empty token ends a listing)', async () => {
     const fixtures = fixtureTransport({
       respond: (_request, key) => {
@@ -531,6 +628,23 @@ describe('degraded and failing runs', () => {
         expect(unreadable).toHaveLength(1);
         expect(unreadable[0].message).toContain('inventory-api');
         expect(unreadable[0].message).toContain('docs/iam-permissions.md');
+        // it names the read that was refused, and says that the rest of the proxy is kept
+        expect(unreadable[0].message).toContain(
+          tail.endsWith('keyvaluemaps')
+            ? 'key value map names'
+            : 'revision metadata',
+        );
+        expect(unreadable[0].message).toContain('kept');
+        expect(unreadable[0].message).not.toContain(
+          'left out of this snapshot',
+        );
+        // what the identity could read stays in the snapshot
+        expect(
+          result.snapshot.deployments.some(d => d.name === 'inventory-api'),
+        ).toBe(true);
+        expect(
+          result.snapshot.revisionInfo.some(r => r.proxy === 'inventory-api'),
+        ).toBe(tail.endsWith('keyvaluemaps'));
       },
     );
 
@@ -609,6 +723,23 @@ describe('degraded and failing runs', () => {
     expect(vanished.map(w => w.message).join(' ')).toContain('payments-api');
   });
 
+  it('keeps a revision whose payload has a field named like an internal outcome (only an explicit tag decides)', async () => {
+    const revision = JSON.parse(
+      readFixture('raw/organizations/my-org/apis/orders-api/revisions/7.json'),
+    );
+    revision.vanished = false;
+    revision.unreadable = 'orders-api';
+    const fixtures = fixtureTransport({
+      respond: (_r, key) =>
+        key === `/v1/organizations/${ORG}/apis/orders-api/revisions/7`
+          ? json(200, revision)
+          : undefined,
+    });
+    const result = await makeClient(fixtures).collectInventory(ORG, ENVS);
+    expect(result.snapshot).toEqual(expectedSnapshot);
+    expect(result.warnings).toEqual([]);
+  });
+
   it('fails the run with ApigeeAuthError on a 403 and starts no further work', async () => {
     const fixtures = fixtureTransport({
       respond: (_r, key) =>
@@ -668,6 +799,64 @@ describe('degraded and failing runs', () => {
     expect(result.snapshot.proxies.map(p => p.name)).toEqual(
       expectedSnapshot.proxies.map((p: Json) => p.name),
     );
+  });
+
+  it.each([{}, ['STANDARD'], 3, null, true])(
+    'still fails when a field of an enum holds a %j instead of a string: only an unknown string is tolerated',
+    async value => {
+      const apisFile = JSON.parse(
+        readFixture('raw/organizations/my-org/apis.json'),
+      );
+      apisFile.proxies[0].apiProxyType = value;
+      const targetServer = JSON.parse(
+        readFixture(
+          'raw/organizations/my-org/environments/env-dev/targetservers/orders-backend.json',
+        ),
+      );
+      targetServer.protocol = value;
+      for (const [key, body, field] of [
+        [
+          `/v1/organizations/${ORG}/apis?includeMetaData=true&includeRevisions=true`,
+          apisFile,
+          '$.proxies[0].apiProxyType',
+        ],
+        [
+          `/v1/organizations/${ORG}/environments/env-dev/targetservers/orders-backend`,
+          targetServer,
+          '$.protocol',
+        ],
+      ] as Array<[string, unknown, string]>) {
+        const fixtures = fixtureTransport({
+          respond: (_r, k) => (k === key ? json(200, body) : undefined),
+        });
+        const error: any = await makeClient(fixtures)
+          .collectInventory(ORG, ENVS)
+          .catch((e): any => e);
+        expect(error).toBeInstanceOf(ApigeeResponseError);
+        expect(
+          error.issues.some((i: string) => i.startsWith(`${field}:`)),
+        ).toBe(true);
+      }
+    },
+  );
+
+  it('accepts a string value of a target server protocol that a later release adds', async () => {
+    const targetServer = JSON.parse(
+      readFixture(
+        'raw/organizations/my-org/environments/env-dev/targetservers/orders-backend.json',
+      ),
+    );
+    targetServer.protocol = 'A_PROTOCOL_ADDED_LATER';
+    const fixtures = fixtureTransport({
+      respond: (_r, key) =>
+        key ===
+        `/v1/organizations/${ORG}/environments/env-dev/targetservers/orders-backend`
+          ? json(200, targetServer)
+          : undefined,
+    });
+    await expect(
+      makeClient(fixtures).collectInventory(ORG, ENVS),
+    ).resolves.toBeDefined();
   });
 
   it('fails the run with a typed timeout when it exceeds its time limit', async () => {
@@ -732,13 +921,20 @@ describe('the read methods', () => {
       environment: 'env-dev',
     });
     await client.listKeyValueMaps({ organization: ORG, proxy: 'orders-api' });
-    // the per-environment deployments are not recorded: they are answered 404, which is enough here
-    await client
-      .listEnvironmentDeployments(ORG, 'env-dev', false)
-      .catch(() => undefined);
-    await client
-      .listEnvironmentDeployments(ORG, 'env-dev', true)
-      .catch(() => undefined);
+    // the per-environment deployments are not recorded: they are answered 404 by the fixtures, and both calls must
+    // have reached the transport, each with its own selector
+    for (const [shared, query] of [
+      [false, ''],
+      [true, '?sharedFlows=true'],
+    ] as const) {
+      const before = fixtures.requests.length;
+      await expect(
+        client.listEnvironmentDeployments(ORG, 'env-dev', shared),
+      ).rejects.toBeInstanceOf(ApigeeNotFoundError);
+      expect(fixtures.requests.slice(before).map(r => r.url)).toEqual([
+        `${STUB_BASE_URL}/v1/organizations/${ORG}/environments/env-dev/deployments${query}`,
+      ]);
+    }
     await client.collectInventory(ORG, ENVS);
 
     const allowed = [

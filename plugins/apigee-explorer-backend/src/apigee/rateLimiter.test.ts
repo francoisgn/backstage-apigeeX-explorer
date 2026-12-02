@@ -73,6 +73,24 @@ describe('RateLimiter', () => {
     await expect(behind).resolves.toBeUndefined();
   });
 
+  it('a queued wait rejects as soon as its own signal aborts, while an earlier wait still sleeps', async () => {
+    const limiter = new RateLimiter(1);
+    await limiter.acquire();
+    const head = limiter.acquire(); // sleeps about a minute
+    const controller = new AbortController();
+    const queued = limiter.acquire(controller.signal);
+    const behind = limiter.acquire();
+    const outcome = queued.catch((e): unknown => e);
+    await jest.advanceTimersByTimeAsync(10);
+    controller.abort(new Error('queued caller left'));
+    await jest.advanceTimersByTimeAsync(10);
+    // far less than the minute the head still has to wait
+    await expect(outcome).resolves.toEqual(new Error('queued caller left'));
+    await jest.advanceTimersByTimeAsync(2 * MINUTE + 10);
+    await expect(head).resolves.toBeUndefined();
+    await expect(behind).resolves.toBeUndefined();
+  });
+
   it('an acquisition aborted before it starts rejects at once and takes no slot', async () => {
     const limiter = new RateLimiter(1);
     const controller = new AbortController();

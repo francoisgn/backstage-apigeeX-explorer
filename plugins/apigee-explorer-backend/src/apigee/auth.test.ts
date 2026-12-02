@@ -63,6 +63,23 @@ describe('createAdcTokenProvider', () => {
     );
   });
 
+  it('does not copy the message of the library into the error: a malformed credential file may be quoted in it', async () => {
+    const fragment = 'LEAKED-PRIVATE-KEY-FRAGMENT';
+    const provider = createAdcTokenProvider({
+      getAccessToken: async () => {
+        throw new SyntaxError(
+          `Unexpected token ${fragment} in JSON at position 1`,
+        );
+      },
+    });
+    const error: any = await provider().catch((e): any => e);
+    expect(error).toBeInstanceOf(ApigeeCredentialsError);
+    expect(error.message).toContain(ADC_DOCS_URL);
+    expect(
+      `${error.message}${error.stack}${JSON.stringify(error)}`,
+    ).not.toContain(fragment);
+  });
+
   it.each([null, undefined, ''])(
     'treats the token %p as no credentials',
     async token => {

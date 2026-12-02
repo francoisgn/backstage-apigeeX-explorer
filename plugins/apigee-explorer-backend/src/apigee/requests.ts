@@ -163,7 +163,9 @@ export function assertReadOnly(request: ApigeeRequest): void {
       `${request.method} is not an allow-listed Apigee read method`,
     );
   }
-  if (/\/entries(\/|$)/.test(request.path)) {
+  // The entries of a key value map: `.../keyvaluemaps/<map>/entries[/<key>]`. A resource that is itself named
+  // "entries" (an environment, a proxy, a target server) is an ordinary path.
+  if (/\/keyvaluemaps\/[^/]+\/entries(\/|$)/.test(request.path)) {
     throw new ApigeeReadOnlyViolation(
       `${request.method}: key value map entries are never read (the plugin shows names only)`,
     );

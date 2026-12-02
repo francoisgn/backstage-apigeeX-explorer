@@ -31,6 +31,15 @@ export interface CollectDeps {
 
 type Deployments = NonNullable<RawDeploymentsList['deployments']>;
 
+/** The two reads made per proxy. */
+type ProxyRead = 'revision metadata' | 'key value map names';
+
+/** The outcome of a per-proxy read, tagged: what the payload holds never decides which outcome it is. */
+type ProxyReadResult<T> =
+  | { outcome: 'read'; value: T }
+  | { outcome: 'vanished'; what: string }
+  | { outcome: 'unreadable'; proxy: string; read: ProxyRead };
+
 /** Names in the order of their first appearance, each once. */
 const unique = <T>(items: T[]): T[] => [...new Set(items)];
 
@@ -54,6 +63,8 @@ export async function collectInventory(
   const { reads } = deps;
   const startedAt = deps.now();
   const timeoutMs = options.timeoutMs ?? deps.runTimeoutMs;
+  // Before the timer and the listener: an invalid concurrency must fail with nothing left armed.
+  const pool = new Pool(deps.concurrency);
 
   // One signal for the run: its own time limit, and the caller's cancellation.
   const run = new AbortController();
@@ -72,13 +83,12 @@ export async function collectInventory(
       requests++;
     },
   };
-  const pool = new Pool(deps.concurrency);
   const warnings: InventoryWarning[] = [];
   const envErrors = new Map<string, ApigeeNotFoundError>();
   /** What a 404 removed from the run, in no particular order until assembly. */
   const vanished: string[] = [];
-  /** Proxies `apis.list` omitted and whose per-proxy reads were refused (403). */
-  const unreadable = new Set<string>();
+  /** Proxies `apis.list` omitted, with the per-proxy reads that were refused (403). */
+  const unreadable = new Map<string, Set<ProxyRead>>();
 
   /** Runs a read in the pool; an environment that is not found is recorded and gives `undefined`. */
   const inEnvironment = <T>(
@@ -136,31 +146,40 @@ export async function collectInventory(
       pool.run(() => reads.deployments(organization, true, ctx)),
     ]);
 
-    let proxyDeployments: Deployments;
-    let flowDeployments: Deployments;
     // Names of every deployment of the organisation, configured environment or not: a proxy deployed anywhere
     // and absent from `apis.list` shows that the inventory is incomplete (ADR 0003 section 9).
     let deployedAnywhere: string[] = (
       proxyListing.response.deployments ?? []
     ).map(d => d.apiProxy as string);
-    if (!proxyListing.unfollowedPageToken && !flowListing.unfollowedPageToken) {
-      const configuredOnly = (list: Deployments) =>
-        list.filter(d => configured.has(d.environment as string));
-      proxyDeployments = configuredOnly(
-        proxyListing.response.deployments ?? [],
-      );
-      flowDeployments = configuredOnly(flowListing.response.deployments ?? []);
-    } else {
-      // The list may be truncated and its token is not documented, so it is not followed: read the same
-      // deployments environment by environment, the documented fallback (ADR 0003, amendment 2026-11-30).
+    const configuredOnly = (list: Deployments) =>
+      list.filter(d => configured.has(d.environment as string));
+    // A listing without a token is complete: its rows are kept. Only a kind whose listing carries a token is read
+    // again, environment by environment (the documented fallback, ADR 0003, amendment 2026-11-30).
+    let proxyDeployments: Deployments = configuredOnly(
+      proxyListing.response.deployments ?? [],
+    );
+    let flowDeployments: Deployments = configuredOnly(
+      flowListing.response.deployments ?? [],
+    );
+    const truncatedKinds = [
+      ...(proxyListing.unfollowedPageToken ? [false] : []),
+      ...(flowListing.unfollowedPageToken ? [true] : []),
+    ];
+    if (truncatedKinds.length) {
+      // The list may be truncated and its token is not documented, so it is not followed.
       warnings.push({
         code: 'deployments-truncated',
-        message:
-          'organizations.deployments.list returned a page token, which the reference does not document and the client does not follow: the deployments were read environment by environment instead',
+        message: `organizations.deployments.list returned a page token for the ${truncatedKinds
+          .map(shared => (shared ? 'shared flow' : 'API proxy'))
+          .join(
+            ' and the ',
+          )} listing, which the reference does not document and the client does not follow: ${
+          truncatedKinds.length === 1 ? 'that kind was' : 'both kinds were'
+        } read environment by environment instead`,
       });
       const perEnvironment = await Promise.all(
         environments.flatMap(env =>
-          [false, true].map(async shared => ({
+          truncatedKinds.map(async shared => ({
             env,
             shared,
             listing: await inEnvironment(env, () =>
@@ -169,8 +188,8 @@ export async function collectInventory(
           })),
         ),
       );
-      proxyDeployments = [];
-      flowDeployments = [];
+      if (truncatedKinds.includes(false)) proxyDeployments = [];
+      if (truncatedKinds.includes(true)) flowDeployments = [];
       for (const { env, shared, listing } of perEnvironment) {
         if (!listing) continue;
         if (listing.unfollowedPageToken) {
@@ -185,15 +204,14 @@ export async function collectInventory(
           ...(listing.response.deployments ?? []),
         );
       }
-    }
-
-    if (proxyListing.unfollowedPageToken || flowListing.unfollowedPageToken) {
-      // The truncated organisation-level page already named some proxies of every environment: keep them, and add
-      // what the per-environment calls named. Replacing the first by the second would forget the other environments.
-      deployedAnywhere = unique([
-        ...deployedAnywhere,
-        ...proxyDeployments.map(d => d.apiProxy as string),
-      ]);
+      if (truncatedKinds.includes(false)) {
+        // The truncated organisation-level page already named some proxies of every environment: keep them, and
+        // add what the per-environment calls named. Replacing the first by the second would forget the others.
+        deployedAnywhere = unique([
+          ...deployedAnywhere,
+          ...proxyDeployments.map(d => d.apiProxy as string),
+        ]);
+      }
     }
     // The proxies that can be read: those `apis.list` returned, then those only a deployment names.
     const listed = (apisList.proxies ?? []).map(p => p.name);
@@ -223,49 +241,74 @@ export async function collectInventory(
       await Promise.all([
         Promise.all(
           revisions.map(({ proxy, revision }) =>
-            pool.run(async () => {
+            pool.run(
+              async (): Promise<ProxyReadResult<RawApiProxyRevision>> => {
+                try {
+                  return {
+                    outcome: 'read',
+                    value: await reads.revision(
+                      organization,
+                      proxy,
+                      revision,
+                      ctx,
+                    ),
+                  };
+                } catch (error) {
+                  if (
+                    error instanceof ApigeeNotFoundError &&
+                    error.proxy === proxy
+                  ) {
+                    return {
+                      outcome: 'vanished',
+                      what: `revision ${revision} of API proxy "${proxy}"`,
+                    };
+                  }
+                  // Unverified (#77, LOT-027): whether a proxy that `apis.list` omitted can be read at all.
+                  if (
+                    error instanceof ApigeeAuthError &&
+                    error.status === 403 &&
+                    !listedSet.has(proxy)
+                  ) {
+                    return {
+                      outcome: 'unreadable',
+                      proxy,
+                      read: 'revision metadata',
+                    };
+                  }
+                  throw error;
+                }
+              },
+            ),
+          ),
+        ),
+        Promise.all(
+          known.map(proxy =>
+            pool.run(async (): Promise<ProxyReadResult<string[]>> => {
               try {
-                return await reads.revision(organization, proxy, revision, ctx);
+                return {
+                  outcome: 'read',
+                  value: await reads.keyValueMaps({ organization, proxy }, ctx),
+                };
               } catch (error) {
                 if (
                   error instanceof ApigeeNotFoundError &&
                   error.proxy === proxy
                 ) {
                   return {
-                    vanished: `revision ${revision} of API proxy "${proxy}"`,
+                    outcome: 'vanished',
+                    what: `key value maps of API proxy "${proxy}"`,
                   };
                 }
-                // Unverified (#77, LOT-027): whether a proxy that `apis.list` omitted can be read at all.
                 if (
                   error instanceof ApigeeAuthError &&
                   error.status === 403 &&
                   !listedSet.has(proxy)
                 ) {
-                  return { unreadable: proxy };
-                }
-                throw error;
-              }
-            }),
-          ),
-        ),
-        Promise.all(
-          known.map(proxy =>
-            pool.run(async () => {
-              try {
-                return await reads.keyValueMaps({ organization, proxy }, ctx);
-              } catch (error) {
-                if (
-                  error instanceof ApigeeNotFoundError &&
-                  error.proxy === proxy
-                ) {
-                  return { vanished: `key value maps of API proxy "${proxy}"` };
-                }
-                if (
-                  error instanceof ApigeeAuthError &&
-                  error.status === 403 &&
-                  !listedSet.has(proxy)
-                ) {
-                  return { unreadable: proxy };
+                  return {
+                    outcome: 'unreadable',
+                    proxy,
+                    read: 'key value map names',
+                  };
                 }
                 throw error;
               }
@@ -315,9 +358,11 @@ export async function collectInventory(
 
     // Assembly, in the order of the lists above: the result does not depend on which read finished first.
     for (const result of [...revisionResults, ...proxyKvmResults]) {
-      const skipped = result as { vanished?: string };
-      if (!Array.isArray(result) && skipped.vanished) {
-        vanished.push(skipped.vanished);
+      if (result.outcome === 'vanished') vanished.push(result.what);
+      if (result.outcome === 'unreadable') {
+        const refused = unreadable.get(result.proxy) ?? new Set<ProxyRead>();
+        refused.add(result.read);
+        unreadable.set(result.proxy, refused);
       }
     }
     for (const what of vanished.sort()) {
@@ -326,22 +371,19 @@ export async function collectInventory(
         message: `The ${what} was listed and then answered 404: it is left out of this snapshot`,
       });
     }
-    for (const result of [...revisionResults, ...proxyKvmResults]) {
-      const skipped = result as { unreadable?: string };
-      if (!Array.isArray(result) && skipped.unreadable) {
-        unreadable.add(skipped.unreadable);
-      }
-    }
-    for (const proxy of [...unreadable].sort()) {
+    for (const proxy of [...unreadable.keys()].sort()) {
+      const refused = [...(unreadable.get(proxy) as Set<ProxyRead>)].sort();
       warnings.push({
         code: 'proxy-unreadable',
-        message: `API proxy "${proxy}" is not returned by apis.list and the identity was refused (403) on its revision or key value maps: it is left out of this snapshot. Grant the plugin's read-only role at organization or project level, never per Space (docs/iam-permissions.md).`,
+        message: `API proxy "${proxy}" is not returned by apis.list and the identity was refused (403) on the read of its ${refused.join(
+          ' and of its ',
+        )}: that read is skipped, and the deployments of the proxy and every read that succeeded are kept. Grant the plugin's read-only role at organization or project level, never per Space (docs/iam-permissions.md).`,
       });
     }
     const proxyKeyValueMaps: Record<string, string[]> = {};
     known.forEach((proxy, i) => {
       const result = proxyKvmResults[i];
-      if (Array.isArray(result)) proxyKeyValueMaps[proxy] = result;
+      if (result.outcome === 'read') proxyKeyValueMaps[proxy] = result.value;
     });
 
     const raw: RawOrganization = {
@@ -350,9 +392,8 @@ export async function collectInventory(
       sharedFlowsList,
       deploymentsList: { deployments: proxyDeployments },
       sharedFlowDeploymentsList: { deployments: flowDeployments },
-      revisions: revisionResults.filter(
-        (r): r is RawApiProxyRevision =>
-          !('vanished' in r) && !('unreadable' in r),
+      revisions: revisionResults.flatMap(r =>
+        r.outcome === 'read' ? [r.value] : [],
       ),
       organizationKeyValueMaps,
       proxyKeyValueMaps,

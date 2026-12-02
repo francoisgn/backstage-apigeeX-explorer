@@ -60,6 +60,23 @@ export const json = (
   body: typeof body === 'string' ? body : JSON.stringify(body),
 });
 
+/**
+ * The file that answers each request: the main file, and the file of the selected variant over it, whatever the
+ * order of the manifest.
+ */
+export function servedFiles(
+  manifest: Json[],
+  variant: string | undefined,
+): Map<string, string> {
+  const files = new Map<string, string>();
+  const key = (f: Json) => requestKey(f.request.path, f.request.query);
+  for (const f of manifest) if (!f.variant) files.set(key(f), f.path);
+  for (const f of manifest) {
+    if (f.variant && f.variant === variant) files.set(key(f), f.path);
+  }
+  return files;
+}
+
 export interface FixtureTransport {
   transport: ApigeeTransport;
   /** Every request received, in order. */
@@ -81,11 +98,7 @@ export function fixtureTransport(
     ) => ApigeeTransportResponse | undefined;
   } = {},
 ): FixtureTransport {
-  const files = new Map<string, string>();
-  for (const f of dataset.files) {
-    if (f.variant && f.variant !== options.variant) continue;
-    files.set(requestKey(f.request.path, f.request.query), f.path);
-  }
+  const files = servedFiles(dataset.files, options.variant);
   const requests: ApigeeTransportRequest[] = [];
   const unknown: string[] = [];
   const transport: ApigeeTransport = async request => {

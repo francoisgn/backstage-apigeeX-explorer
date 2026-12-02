@@ -1,3 +1,4 @@
+import { raceAbort } from './abort';
 import type { AccessTokenProvider } from './auth';
 import {
   ApigeeAuthError,
@@ -70,6 +71,29 @@ function redact(message: string, token: string): string {
 }
 
 /**
+ * The base URL without its trailing slashes. The bearer token must not travel in clear text to a host the
+ * configuration names: only `https` is accepted, and `http` only for a loopback host (a local stub).
+ */
+function checkedBaseUrl(baseUrl: string): string {
+  let url: URL;
+  try {
+    url = new URL(baseUrl);
+  } catch {
+    throw new Error('The Apigee base URL is not a valid URL');
+  }
+  const loopback =
+    url.hostname === 'localhost' ||
+    url.hostname === '[::1]' ||
+    /^127(\.\d{1,3}){3}$/.test(url.hostname);
+  if (url.protocol !== 'https:' && !(url.protocol === 'http:' && loopback)) {
+    throw new Error(
+      'The Apigee base URL must use https (http is accepted for a loopback host only): the OAuth token is sent to it',
+    );
+  }
+  return baseUrl.replace(/\/+$/, '');
+}
+
+/**
  * The one place that talks to the transport: allow-list check, rate limit, token, timeout, retries with jittered
  * exponential backoff, and the mapping of every outcome to a typed error. It logs the name of the method and the
  * status, never a URL, a header or a body.
@@ -78,7 +102,7 @@ export class ApigeeHttp {
   private readonly baseUrl: string;
 
   constructor(private readonly options: ApigeeHttpOptions) {
-    this.baseUrl = options.baseUrl.replace(/\/+$/, '');
+    this.baseUrl = checkedBaseUrl(options.baseUrl);
   }
 
   /** `GET` of an allow-listed request: the parsed JSON body of a 2xx answer. */
@@ -93,9 +117,12 @@ export class ApigeeHttp {
 
     for (let attempt = 1; attempt <= options.maxAttempts; attempt++) {
       context.signal?.throwIfAborted();
+      // A credentials error is raised here, before a slot is taken or anything is sent, and is never retried. The
+      // wait ends when this read's own signal aborts (the lookup itself may be shared and goes on). The slot is
+      // taken after the token: a slot reserved before a slow lookup would not be the moment of the send.
+      const token = await raceAbort(options.tokenProvider(), context.signal);
       await options.limiter.acquire(context.signal);
-      // A credentials error is raised here, before anything is sent, and is never retried.
-      const token = await options.tokenProvider();
+      context.signal?.throwIfAborted();
       context.onAttempt?.();
 
       const outcome = await this.attempt(url, token, context.signal);
@@ -219,7 +246,7 @@ export class ApigeeHttp {
       if (signal?.aborted) throw signal.reason;
       if (timedOut) return { failure: { timedOut: true } };
       if (error instanceof TransportRefusedError) {
-        return { failure: { refused: error.message } };
+        return { failure: { refused: redact(error.message, token) } };
       }
       return {
         failure: {

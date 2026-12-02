@@ -36,8 +36,9 @@ export function createAdcTokenProvider(
       auth ??= new GoogleAuth({ scopes: [APIGEE_OAUTH_SCOPE] });
       token = await auth.getAccessToken();
     } catch (error) {
+      // Only the class of the failure: the message of a library that parsed a credential file can quote the file.
       throw new ApigeeCredentialsError(
-        error instanceof Error ? error.message.slice(0, 200) : undefined,
+        error instanceof Error ? error.name : undefined,
       );
     }
     if (!token) throw new ApigeeCredentialsError('the identity gave no token');

@@ -158,6 +158,45 @@ describe('assertReadOnly', () => {
     ).toThrow(ApigeeReadOnlyViolation);
   });
 
+  it('refuses the entries of a key value map only: a resource that is named "entries" is a normal path', () => {
+    expect(() =>
+      assertReadOnly(apigeeRequest.targetServersList('my-org', 'entries')),
+    ).not.toThrow();
+    expect(() =>
+      assertReadOnly(
+        apigeeRequest.targetServerGet('my-org', 'entries', 'entries'),
+      ),
+    ).not.toThrow();
+    expect(() =>
+      assertReadOnly(apigeeRequest.flowHooksList('my-org', 'entries')),
+    ).not.toThrow();
+    expect(() =>
+      assertReadOnly(
+        apigeeRequest.environmentKeyValueMapsList('my-org', 'entries'),
+      ),
+    ).not.toThrow();
+    expect(() =>
+      assertReadOnly(apigeeRequest.proxyKeyValueMapsList('my-org', 'entries')),
+    ).not.toThrow();
+    expect(() =>
+      assertReadOnly(apigeeRequest.revisionGet('my-org', 'entries', 'entries')),
+    ).not.toThrow();
+    // the entries of a map still are refused, a map named like its own entries included
+    for (const path of [
+      '/v1/organizations/my-org/keyvaluemaps/entries/entries',
+      '/v1/organizations/my-org/environments/entries/keyvaluemaps/m/entries',
+      '/v1/organizations/my-org/apis/entries/keyvaluemaps/m/entries/k',
+    ]) {
+      expect(() =>
+        assertReadOnly({
+          ...base,
+          method: 'organizations.apis.keyvaluemaps.list',
+          path,
+        }),
+      ).toThrow(/entries/);
+    }
+  });
+
   it('refuses a path that is not the one of its method', () => {
     expect(() =>
       assertReadOnly({ ...base, path: '/v1/organizations/my-org/developers' }),

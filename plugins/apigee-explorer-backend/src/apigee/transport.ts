@@ -17,7 +17,7 @@ export class TransportRefusedError extends Error {}
 
 /**
  * Sends one request. Injected, so that tests run on recorded fixtures with no network. It rejects on a network error
- * or when the signal aborts; it never rejects on an HTTP status.
+ * or when the signal aborts, or when the body of a 2xx answer cannot be read; it never rejects on an HTTP status.
  */
 export type ApigeeTransport = (
   request: ApigeeTransportRequest,
@@ -49,5 +49,15 @@ export const fetchTransport: ApigeeTransport = async request => {
     }
     throw error;
   }
-  return { status: response.status, body: await response.text() };
+  let body: string;
+  try {
+    body = await response.text();
+  } catch (error) {
+    // The status already says what the answer is: a 401, a 403, a 404 or a 5xx whose body is lost keeps its status,
+    // so the caller still maps and retries it as such. A 2xx answer needs its body (another attempt is right), and
+    // a caller that aborted is not interested in an answer.
+    if (request.signal.aborted || response.status < 300) throw error;
+    body = '';
+  }
+  return { status: response.status, body };
 };

@@ -1,6 +1,6 @@
 import http from 'node:http';
 import type { AddressInfo } from 'node:net';
-import { ApigeeRequestError } from './errors';
+import { ApigeeAuthError, ApigeeRequestError } from './errors';
 import { ApigeeHttp } from './http';
 import { RateLimiter } from './rateLimiter';
 import { apigeeRequest } from './requests';
@@ -167,6 +167,75 @@ describe('fetchTransport', () => {
     } finally {
       spy.mockRestore();
     }
+  });
+
+  describe('an answer whose body cannot be read (the connection dropped after the headers)', () => {
+    const unreadable = (status: number) =>
+      jest.spyOn(globalThis, 'fetch').mockResolvedValue({
+        status,
+        text: () => Promise.reject(new TypeError('terminated')),
+      } as unknown as Response);
+    const call = (signal = new AbortController().signal) =>
+      fetchTransport({
+        method: 'GET',
+        url: 'https://apigee.example.com/v1/organizations/my-org/apis',
+        headers: {},
+        signal,
+      });
+    afterEach(() => jest.restoreAllMocks());
+
+    it.each([401, 403, 404, 429, 503])(
+      'keeps the status %s, with an empty body',
+      async status => {
+        unreadable(status);
+        await expect(call()).resolves.toEqual({ status, body: '' });
+      },
+    );
+
+    it('rejects for a 2xx answer: its body is the answer, another attempt is right', async () => {
+      unreadable(200);
+      await expect(call()).rejects.toThrow('terminated');
+    });
+
+    it('rejects when the caller aborted, whatever the status', async () => {
+      unreadable(403);
+      const controller = new AbortController();
+      controller.abort(new Error('caller left'));
+      await expect(call(controller.signal)).rejects.toThrow('terminated');
+    });
+
+    it('through the HTTP layer, a 403 stays an authorisation error and a 503 is retried as a 503', async () => {
+      const clock = { now: () => Date.now(), sleep: async () => undefined };
+      const layer = () =>
+        new ApigeeHttp({
+          baseUrl: 'https://apigee.example.com',
+          transport: fetchTransport,
+          tokenProvider: async () => 'tok',
+          limiter: new RateLimiter(1000, clock),
+          clock,
+          random: () => 0,
+          requestTimeoutMs: 5_000,
+          maxAttempts: 3,
+          backoffBaseMs: 1,
+          backoffMaxMs: 1,
+        });
+      const spy = unreadable(403);
+      await expect(
+        layer().getJson(apigeeRequest.environmentsList('my-org')),
+      ).rejects.toBeInstanceOf(ApigeeAuthError);
+      expect(spy).toHaveBeenCalledTimes(1);
+      spy.mockResolvedValue({
+        status: 503,
+        text: () => Promise.reject(new TypeError('terminated')),
+      } as unknown as Response);
+      spy.mockClear();
+      const error: any = await layer()
+        .getJson(apigeeRequest.environmentsList('my-org'))
+        .catch((e): any => e);
+      expect(error).toBeInstanceOf(ApigeeRequestError);
+      expect(error).toMatchObject({ status: 503, attempts: 3 });
+      expect(spy).toHaveBeenCalledTimes(3);
+    });
   });
 
   it('rejects when the signal aborts', async () => {

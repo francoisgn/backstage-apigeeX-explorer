@@ -19,7 +19,6 @@ export class Pool {
   run<T>(task: () => Promise<T>): Promise<T> {
     return new Promise<T>((resolve, reject) => {
       const start = async () => {
-        this.active++;
         try {
           if (this.failure) throw this.failure.error;
           resolve(await task());
@@ -27,12 +26,18 @@ export class Pool {
           this.failure ??= { error };
           reject(error);
         } finally {
-          this.active--;
-          this.waiting.shift()?.();
+          // The slot goes to the next waiter, started from a fresh microtask: a failed run would otherwise start
+          // every queued task from the one before it, one stack frame chain per task.
+          const next = this.waiting.shift();
+          // (a promise job, not `queueMicrotask`: Jest's fake timers replace that one and would stall the pool)
+          if (next) void Promise.resolve().then(next);
+          else this.active--;
         }
       };
-      if (this.active < this.limit) void start();
-      else this.waiting.push(() => void start());
+      if (this.active < this.limit) {
+        this.active++;
+        void start();
+      } else this.waiting.push(() => void start());
     });
   }
 }

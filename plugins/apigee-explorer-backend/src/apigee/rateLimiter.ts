@@ -1,3 +1,5 @@
+import { raceAbort } from './abort';
+
 const WINDOW_MS = 60_000;
 
 /** Time source of the limiter and of the backoff: replaceable, so that tests drive time. */
@@ -52,10 +54,12 @@ export class RateLimiter {
 
   /** Resolves when the caller may send one request; rejects with the signal's reason if it aborts while waiting. */
   acquire(signal?: AbortSignal): Promise<void> {
-    const turn = this.tail.then(() => this.take(signal));
+    const taken = this.tail.then(() => this.take(signal));
     // The queue goes on whether this acquisition succeeded, was aborted or failed.
-    this.tail = turn.catch(() => undefined);
-    return turn;
+    this.tail = taken.catch(() => undefined);
+    // A call still queued behind others leaves as soon as its own signal aborts; its turn then ends at the first
+    // check of `take`, without taking a slot.
+    return raceAbort(taken, signal);
   }
 
   private async take(signal?: AbortSignal): Promise<void> {

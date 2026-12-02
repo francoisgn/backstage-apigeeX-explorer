@@ -374,8 +374,9 @@ injected transport (no network in CI).
    flow deployments; set to `false` to return API proxy deployments. Defaults to `false`." Telling proxies from shared
    flows by which call returned the item is therefore the documented behaviour, not an observation.
 2. A non-empty `nextPageToken` in either answer is undocumented. It is **never followed**; it is read as "this list may
-   be truncated". The collector then reads the same deployments with the per-environment call (twice per
-   environment, same parameter) for the configured environments, and the run carries the warning
+   be truncated". The collector then reads the same deployments with the per-environment call (once per environment
+   for each kind whose answer carried a token, same parameter) for the configured environments: the other kind keeps
+   its complete organisation-level rows. The run carries the warning
    `deployments-truncated`. If a per-environment answer carries a token too, the warning says which environment and
    the token is still not followed.
 3. The deployments are limited to the configured environments before the snapshot is built, so an environment that is
@@ -414,7 +415,11 @@ request when the answer omits them.
   configured integrations ([Url Reader](https://backstage.io/docs/backend-system/core-services/url-reader)). The
   library is already in the lockfile through Backstage's own packages (9.15.1); the transport is the global `fetch`,
   so no HTTP library is added. A redirect is an error, never followed, so the bearer token cannot go to another
-  host.
+  host. The base URL must be `https`, or `http` for a loopback host (a local stub): the client refuses any other
+  when it is built, before a token is asked for, so the token never travels in clear text to a named host. The token
+  is looked up before a slot of the limiter is taken (a slot reserved before a slow lookup would not be the moment of
+  the send), and that wait ends when the caller's own signal aborts. An answer whose body cannot be read keeps its
+  status unless it is a 2xx (a 401, 403, 404 or 5xx is mapped and retried as such; a 2xx is retried).
 - Requests: only the thirteen allow-listed `GET` methods, each built by one function; the HTTP layer checks the
   method name, the path pattern, the query parameters and the absence of `/entries` again before sending. A name that
   would leave its path (`.`, `..`, empty) is refused, any other is percent-encoded.
@@ -429,11 +434,14 @@ request when the answer omits them.
   of the snapshot; the others are collected. A proxy revision or proxy key value map list that answers 404 after the
   proxy was listed, or a target server or flow hook that answers 404 after its list named it, is skipped with a
   warning (`resource-vanished`); only the per-environment list calls can report an environment as not found. A 403 on
-  the revision or key value map names of a proxy that `apis.list` omitted skips that proxy with a warning
-  (`proxy-unreadable`) and keeps the snapshot `partial`: this is a choice made without live verification (whether such
+  the revision metadata or the key value map names of a proxy that `apis.list` omitted skips that read with a warning
+  (`proxy-unreadable`, which names the refused read; the deployments of the proxy and the read that succeeded stay
+  in the snapshot) and keeps the snapshot `partial`: this is a choice made without live verification (whether such
   a proxy can be read at all is open, #77 and LOT-027); a 403 anywhere else ends the run. Any other error ends the run,
   with no further request started.
 - Coverage (decision 9): the snapshot is `partial` when a deployment, or a proxy name given by the caller from
   another source (`spaces.json`, the desired state), is absent from `apis.list`; `unlisted` lists the names and the
   warning `inventory-partial` names the organisation-level grant (`docs/iam-permissions.md`). The revision metadata and
-  the key value map names of such a proxy are still read.
+  the key value map names of such a proxy are still read when a configured environment deploys it; a name that only
+  an unconfigured environment, or only the caller, names counts toward `unlisted` and the partial coverage and gets no
+  detail read.

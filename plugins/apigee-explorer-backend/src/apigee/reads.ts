@@ -12,16 +12,31 @@ import { apigeeRequest, ApigeeRequest, responseKindOf } from './requests';
 import type { DeploymentsListing, KeyValueMapScope } from './types';
 
 /**
- * Unknown fields, and values of an enum the reference lists, are tolerated: a later API release may add either
+ * Unknown fields, and string values of an enum the reference lists, are tolerated: a later API release may add either
  * (ADR 0002 section 5 applies the same tolerance to the plugin's own documents). What the plugin reads must still
- * have the documented type, and a missing required field is an error.
+ * have the documented type (an object, an array, a number or null where an enum string is documented is an error),
+ * and a missing required field is an error.
  */
-const TOLERATED = /: (unknown field$|expected one of )/;
+function isTolerated(issue: string, body: unknown): boolean {
+  if (/: unknown field$/.test(issue)) return true;
+  const enumIssue = /^(\$.*?): expected one of /.exec(issue);
+  return enumIssue !== null && typeof valueAt(body, enumIssue[1]) === 'string';
+}
+
+/** The value that a path of an issue (`$.a.b[0].c`) points at; `undefined` when there is none. */
+function valueAt(body: unknown, path: string): unknown {
+  let value = body;
+  for (const step of path.matchAll(/\.([^.[\]]+)|\[(\d+)\]/g)) {
+    if (value === null || typeof value !== 'object') return undefined;
+    value = (value as Record<string, unknown>)[step[1] ?? step[2]];
+  }
+  return value;
+}
 
 /** Checks the shape of an answer with the strict schemas of the fixtures (`rawSchemas.ts`), minus the tolerated. */
 function checkShape(request: ApigeeRequest, body: unknown): void {
   const issues = validateRaw(responseKindOf(request.method), body).filter(
-    issue => !TOLERATED.test(issue),
+    issue => !isTolerated(issue, body),
   );
   if (issues.length) {
     throw new ApigeeResponseError(request.method, issues.slice(0, 10));
