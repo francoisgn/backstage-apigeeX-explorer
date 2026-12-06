@@ -9,6 +9,8 @@
 ![Status](https://img.shields.io/badge/status-pre--alpha-orange)
 ![AGENTS.md](https://img.shields.io/badge/AGENTS.md-any_agent-111111)
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
+[![Contributions welcome](https://img.shields.io/badge/contributions-welcome-brightgreen)](CONTRIBUTING.md)
+[![Buy Me a Coffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-francoisgn-FFDD00?logo=buymeacoffee&logoColor=black)](https://buymeacoffee.com/francoisgn)
 
 > **A Backstage plugin to explore, audit and clean up Apigee X platforms at scale.** One cross-environment matrix of
 > your proxies, the drift between your infrastructure-as-code and what really runs, and the endpoints nobody calls any
@@ -153,6 +155,19 @@ release once a `yarn` launcher starts, it does not install one. Either use Corep
 ```bash
 node .yarn/releases/yarn-4.13.0.cjs install --immutable
 ```
+
+## Part of the suite
+
+This plugin belongs to the Belayline GCP suite for Backstage; the shared conventions are in the suite contract
+(see [AGENTS.md](AGENTS.md)). The sibling repositories, all under `francoisgn`:
+
+| Repository | What it is |
+|---|---|
+| [backstage-gcp-core-specs](https://github.com/francoisgn/backstage-gcp-core-specs) | gcp-core: shared specifications and conventions |
+| [backstage-sub-manager-gca](https://github.com/francoisgn/backstage-sub-manager-gca) | GCA license manager |
+| [backstage-sub-manager-looker-core](https://github.com/francoisgn/backstage-sub-manager-looker-core) | Looker Core admin |
+| [backstage-gcp-spend-protection](https://github.com/francoisgn/backstage-gcp-spend-protection) | Spend protection |
+| [backstage-gcp-api-whitelisting](https://github.com/francoisgn/backstage-gcp-api-whitelisting) | API allowlist |
 
 ## For coding agents
 
