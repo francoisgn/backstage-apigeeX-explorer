@@ -47,6 +47,10 @@ report build-tool advisories no PR can clear), not part of this policy yet.
   transitive, HIGH and above) as a second opinion. If the registry cannot be reached the step ends INCOMPLETE, never OK.
 - A finding is tracked in a `type: security` issue that gives the advisory id and the package only, no exploitation
   detail. An advisory is ignored only by id, in the scanner's ignore file, with the reason and a review date.
+- Current exception (2026-12-07): the full-mode audit ignores, by id, the node-tar advisories fixed only in tar 8,
+  which Backstage's URL reader cannot use yet (`scripts/yarn-audit.sh`, tar held on ^7.5.24 by the root
+  `resolutions`); reviewed at each Backstage bump (monthly, `backstage-bump.yml`) and removed when Backstage moves to
+  tar 8. Its risk acceptance for this repository is pending the operator's confirmation.
 
 ## Scope
 
