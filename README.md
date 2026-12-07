@@ -3,7 +3,7 @@
 ![Apigee X Explorer, open-source plug-in for Backstage, read-only: "What runs where, does it match the code, and is it still used?" Dark banner with a Backstage-style matrix card for space-orders: orders-api has a red rev 39 cell and 1 deviation, invoices-legacy is dormant with 0 calls](docs/assets/banner.png)
 
 [![CI](https://github.com/gcp-backstage-plugins/backstage-apigeeX-explorer/actions/workflows/ci.yml/badge.svg)](https://github.com/gcp-backstage-plugins/backstage-apigeeX-explorer/actions/workflows/ci.yml)
-![Backstage](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Ffrancoisgn%2Fbackstage-apigeeX-explorer%2Fmaster%2Fbackstage.json&query=%24.version&label=Backstage&color=9BF0E1&logo=backstage&logoColor=black)
+![Backstage](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fgcp-backstage-plugins%2Fbackstage-apigeeX-explorer%2Fmaster%2Fbackstage.json&query=%24.version&label=Backstage&color=9BF0E1&logo=backstage&logoColor=black)
 ![TypeScript](https://img.shields.io/badge/TypeScript-plugin_code-3178C6?logo=typescript&logoColor=white)
 ![Apigee X](https://img.shields.io/badge/Apigee-X-4285F4?logo=googlecloud&logoColor=white)
 ![Status](https://img.shields.io/badge/status-pre--alpha-orange)
@@ -159,16 +159,17 @@ node .yarn/releases/yarn-4.13.0.cjs install --immutable
 
 ## Part of the suite
 
-This plugin belongs to the Belayline GCP suite for Backstage; the shared conventions are in the suite contract
-(see [AGENTS.md](AGENTS.md)). The sibling repositories, all under `francoisgn`:
+This plugin belongs to the GCP plugin suite for Backstage, published by the GitHub organization
+[`gcp-backstage-plugins`](https://github.com/gcp-backstage-plugins); the shared conventions are in the suite contract
+(see [AGENTS.md](AGENTS.md)). The sibling repositories, all under `gcp-backstage-plugins`:
 
 | Repository | What it is |
 |---|---|
-| [backstage-gcp-core-specs](https://github.com/gcp-backstage-plugins/backstage-gcp-core) | gcp-core: shared specifications and conventions |
-| [backstage-sub-manager-gca](https://github.com/gcp-backstage-plugins/backstage-gca-license-manager) | GCA license manager |
-| [backstage-sub-manager-looker-core](https://github.com/gcp-backstage-plugins/backstage-looker-core-admin) | Looker Core admin |
+| [backstage-gcp-core](https://github.com/gcp-backstage-plugins/backstage-gcp-core) | gcp-core: shared foundation, suite contract and conventions |
+| [backstage-gca-license-manager](https://github.com/gcp-backstage-plugins/backstage-gca-license-manager) | GCA license manager |
+| [backstage-looker-core-admin](https://github.com/gcp-backstage-plugins/backstage-looker-core-admin) | Looker Core admin |
 | [backstage-gcp-spend-protection](https://github.com/gcp-backstage-plugins/backstage-gcp-spend-protection) | Spend protection |
-| [backstage-gcp-api-whitelisting](https://github.com/gcp-backstage-plugins/backstage-gcp-api-allowlist) | API allowlist |
+| [backstage-gcp-api-allowlist](https://github.com/gcp-backstage-plugins/backstage-gcp-api-allowlist) | API allowlist |
 
 ## For coding agents
 
