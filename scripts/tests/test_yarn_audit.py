@@ -84,7 +84,7 @@ class AuditCase(unittest.TestCase):
     def test_other_failure_is_a_failure(self):
         self.assertEqual(self.run_audit("some other error\n", 1).returncode, 1)
 
-    # The dated tar exception (tar >= 8 only fixes, risk acceptance pending for this repository; gcp-core G5).
+    # The dated tar exception (tar >= 8 only fixes, risk accepted 2026-12-07, #99; gcp-core G5).
     TAR_ACCEPTED = {
         "1251052", "1251100", "1251101", "1251102", "1251103", "1251104", "1251105", "1251106", "1251107", "1251110",
         "1251111", "1251112", "1251113", "1251114", "1251115", "1251116", "1251117", "1251319", "1251320", "1251643",

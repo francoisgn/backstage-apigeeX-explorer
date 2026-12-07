@@ -50,7 +50,7 @@ report build-tool advisories no PR can clear), not part of this policy yet.
 - Current exception (2026-12-07): the full-mode audit ignores, by id, the node-tar advisories fixed only in tar 8,
   which Backstage's URL reader cannot use yet (`scripts/yarn-audit.sh`, tar held on ^7.5.24 by the root
   `resolutions`); reviewed at each Backstage bump (monthly, `backstage-bump.yml`) and removed when Backstage moves to
-  tar 8. Its risk acceptance for this repository is pending the operator's confirmation.
+  tar 8. Risk accepted by the operator for this repository on 2026-12-07 (`docs/DECISIONS.md` › `deps.audit`), tracked in #99.
 
 ## Scope
 
