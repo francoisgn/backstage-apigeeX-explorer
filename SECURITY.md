@@ -9,7 +9,7 @@ The project is **pre-alpha**: no version is released yet. Once releases exist, t
 
 **In private, never in an issue, a PR or a public discussion.**
 
-- [Open a private report](https://github.com/francoisgn/backstage-apigeeX-explorer/security/advisories/new) (the
+- [Open a private report](https://github.com/gcp-backstage-plugins/backstage-apigeeX-explorer/security/advisories/new) (the
   repository's Security tab, "Report a vulnerability";
   [GitHub docs](https://docs.github.com/en/code-security/security-advisories/guidance-on-reporting-and-writing-information-about-vulnerabilities/privately-reporting-a-security-vulnerability)).
 - Include: the version or the commit, the file concerned, the steps to reproduce, the effect (what an attacker
@@ -47,6 +47,10 @@ report build-tool advisories no PR can clear), not part of this policy yet.
   transitive, HIGH and above) as a second opinion. If the registry cannot be reached the step ends INCOMPLETE, never OK.
 - A finding is tracked in a `type: security` issue that gives the advisory id and the package only, no exploitation
   detail. An advisory is ignored only by id, in the scanner's ignore file, with the reason and a review date.
+- Current exception (2026-12-07): the full-mode audit ignores, by id, the node-tar advisories fixed only in tar 8,
+  which Backstage's URL reader cannot use yet (`scripts/yarn-audit.sh`, tar held on ^7.5.24 by the root
+  `resolutions`); reviewed at each Backstage bump (monthly, `backstage-bump.yml`) and removed when Backstage moves to
+  tar 8. Risk accepted by the operator for this repository on 2026-12-07 (`docs/DECISIONS.md` › `deps.audit`), tracked in #99.
 
 ## Scope
 

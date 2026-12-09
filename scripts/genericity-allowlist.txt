@@ -12,7 +12,8 @@ url-host  *  yarnpkg.com  # Yarn official documentation
 url-host  *  zod.dev  # Zod official documentation (contracts library, ADR 0002)
 url-host  .coderabbit.yaml  docs.coderabbit.ai  # CodeRabbit configuration reference cited by its configuration file
 # GitHub: one entry per owner (the text is github.com/<owner>), so no adopter organisation slips in.
-url-host  *  github.com/francoisgn  # this project's upstream and its Belayline harness (issue forms, badges, links)
+url-host  *  github.com/francoisgn  # the Belayline harness and the former name of this repository (redirects)
+url-host  *  github.com/gcp-backstage-plugins  # the organization of the suite: this repository and its sibling plugins (transferred 2026-12-06)
 url-host  docs/adr/0001-*  github.com/backstage  # Backstage source repository, cited in ADR 0001
 url-host  docs/adr/0005-*  raw.githubusercontent.com/hashicorp  # official Terraform google provider changelog at a release tag, cited in ADR 0005 (google_apigee_space)
 url-host  docs/adr/0005-*  github.com/apigee  # official apigeecli documentation, cited in ADR 0005 (--space on import and move)
@@ -32,6 +33,7 @@ url-host  plugins/apigee-explorer-common/src/contracts/jsonSchema.ts  francoisgn
 url-host  plugins/apigee-explorer-common/src/contracts/jsonSchema.test.ts  francoisgn.github.io  # the test pins that `$id` literally
 url-host  plugins/apigee-explorer-common/src/contracts/jsonSchema.test.ts  json-schema.org  # the test pins the `$schema` draft 2020-12 identifier
 url-host  README.md  img.shields.io  # README technology badges (harness README standard)
+url-host  README.md  buymeacoffee.com  # maintainer sponsorship badge link (suite convention)
 url-host  docs/adr/0001-*  www.pkgstats.com  # source of the download figures compared in ADR 0001
 url-host  LICENSE  www.apache.org  # Apache License 2.0, verbatim text
 url-host  CODE_OF_CONDUCT.md  www.contributor-covenant.org  # Contributor Covenant, the code of conduct's source

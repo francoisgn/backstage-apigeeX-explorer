@@ -72,7 +72,7 @@ raw file that is not listed, or a listed file that is missing, fails the self-te
   `source`, `coverage`, and `environments` as an array. It carries exactly the attributes of ADR 0004 section 5. The
   fixture test (`fixtures.test.ts`) reads it with `parseDesiredState` and with the independent JSON Schema validator
   that the contract's conformance tests use, so the file cannot drift away from the contract (issue
-  [#78](https://github.com/francoisgn/backstage-apigeeX-explorer/issues/78)). The `generator`, `source` and `coverage`
+  [#78](https://github.com/gcp-backstage-plugins/backstage-apigeeX-explorer/issues/78)). The `generator`, `source` and `coverage`
   values are placeholders.
 
 ## Cast of proxies
@@ -140,7 +140,7 @@ Metric names `sum(message_count)` and `sum(is_error)` are those of ADR 0003 sect
 
 What neither the reference pages, the definition nor the ADRs state. The fixtures take the most conservative reading
 below; checking each item against a recorded or live response is issue
-[#77](https://github.com/francoisgn/backstage-apigeeX-explorer/issues/77); what LOT-007 could check offline is in
+[#77](https://github.com/gcp-backstage-plugins/backstage-apigeeX-explorer/issues/77); what LOT-007 could check offline is in
 "Status after LOT-007" at the end of this section.
 
 1. **Elements of the `ListValue` responses** (`environments.list`, `targetservers.list`, the three `keyvaluemaps.list`):
