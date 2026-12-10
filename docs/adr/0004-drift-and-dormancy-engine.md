@@ -47,6 +47,16 @@ into the engine" (`.harness/docs/ESSENTIALS.md`).
 4. **Matrix builder** `buildMatrix(snapshot, environments) → MatrixRow[]`: one row per proxy, one cell per
    configured environment (`deployed` with revision and deploy time, or `absent`), plus per-environment resources.
    The order of `environments` in the configuration is the order of the columns.
+   *Amended 2026-11-30 (LOT-010):* the signature is `buildMatrix(snapshot, environments, spaces?) → Matrix`. `Matrix`
+   carries `rows` and, with them, the snapshot's `coverage` and `unlisted` (a partial inventory is never read as
+   complete), the columns and the organisation's KVM names. There is one row per API proxy **and per shared flow**
+   (`kind`); a name that is deployed or in `unlisted` but absent from the list gets a `listed: false` row. A cell is
+   `deployed` (every revision observed there, each with its optional deploy time), `absent`, or `unknown` (the
+   environment is not in the snapshot, or the snapshot is partial: ADR 0003 §9). The optional third parameter is the
+   resolver output of point 3, read as is and never re-evaluated; it only adds each proxy row's assignment.
+   `revisionSkew` is `yes` when more than one distinct revision is deployed in the row (across environments or two in
+   one; revisions compared as opaque strings), `unknown` when the deployed cells do not differ but a cell is
+   `unknown`, `no` otherwise.
 
 5. **Drift** `computeDrift(desired, observed, { now, maxDesiredAgeHours, exclusions }) → DriftReport`, under the
    operator's standing decision `drift.policy` (`docs/DECISIONS.md`): **Apigee X is the truth of what runs; the
