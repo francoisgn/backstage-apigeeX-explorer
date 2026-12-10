@@ -1,5 +1,8 @@
+import Ajv2020 from 'ajv/dist/2020';
+import addFormats from 'ajv-formats';
 import fs from 'node:fs';
 import path from 'node:path';
+import { parseDesiredState } from '../contracts';
 import { validateRaw } from './rawSchemas';
 import {
   normalizeSnapshot,
@@ -642,7 +645,8 @@ describe('fixtures/apigee', () => {
         obs.set(k('keyValueMap', 'organization', null, m), {});
       for (const m of declared.keyValueMaps)
         dec.set(k('keyValueMap', 'organization', null, m.name), {});
-      for (const [env, e] of Object.entries<Json>(declared.environments)) {
+      for (const e of declared.environments as Json[]) {
+        const env: string = e.name;
         for (const p of e.proxies) {
           dec.set(
             k('proxy', '', env, p.name),
@@ -768,6 +772,62 @@ describe('fixtures/apigee', () => {
 
     it('a declared item that no exclusion covers never ends up excluded, and exclusions have a reason', () => {
       for (const x of exclusions) expect(x.reason).toBeTruthy();
+    });
+  });
+
+  describe('expected/declared.json is the published desired-state contract (issue #78)', () => {
+    // The independent validator loaded with the COMMITTED schema file, as the conformance tests of the contract do.
+    const validate = addFormats(
+      new Ajv2020({ strict: true, allErrors: true }),
+    ).compile(
+      JSON.parse(
+        fs.readFileSync(
+          path.resolve(ROOT, '../../schemas/desired-state.schema.json'),
+          'utf8',
+        ),
+      ),
+    );
+
+    it('is accepted by the reader and by the JSON Schema, with no warning', () => {
+      const doc = read('expected/declared.json');
+      // one matcher: on failure the printed result lists the located errors
+      expect(parseDesiredState(doc)).toMatchObject({ ok: true, warnings: [] });
+      expect(validate(doc)).toBe(true);
+    });
+
+    it('describes the dataset organisation and its environments, each once', () => {
+      const doc = parseDesiredState(read('expected/declared.json'));
+      if (!doc.ok) throw new Error('declared.json is not a valid document');
+      expect(doc.data.organization).toBe(dataset.organization);
+      expect(doc.data.environments.map(e => e.name)).toEqual(
+        dataset.environments,
+      );
+      expect(doc.data.coverage?.environments).toEqual(dataset.environments);
+    });
+
+    it('the invalid variant is rejected by both, for the identity fields only', () => {
+      const doc = read('expected/declared.invalid.json');
+      expect(validate(doc)).toBe(false);
+      const parsed = parseDesiredState(doc);
+      expect(parsed.ok).toBe(false);
+      expect(parsed.ok ? [] : parsed.errors.map(e => e.path).sort()).toEqual([
+        '/environments/0/proxies/0/name',
+        '/generatedAt',
+        '/organization',
+      ]);
+      // the independent validator must name the same places as the reader
+      const ajvPaths = (validate.errors ?? [])
+        .map(e =>
+          e.keyword === 'required'
+            ? `${e.instancePath}/${e.params.missingProperty}`
+            : e.instancePath,
+        )
+        .sort();
+      expect(ajvPaths).toEqual([
+        '/environments/0/proxies/0/name',
+        '/generatedAt',
+        '/organization',
+      ]);
     });
   });
 });

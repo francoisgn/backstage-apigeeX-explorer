@@ -2,13 +2,15 @@
 
 ![Apigee X Explorer, open-source plug-in for Backstage, read-only: "What runs where, does it match the code, and is it still used?" Dark banner with a Backstage-style matrix card for space-orders: orders-api has a red rev 39 cell and 1 deviation, invoices-legacy is dormant with 0 calls](docs/assets/banner.png)
 
-[![CI](https://github.com/francoisgn/backstage-apigeeX-explorer/actions/workflows/ci.yml/badge.svg)](https://github.com/francoisgn/backstage-apigeeX-explorer/actions/workflows/ci.yml)
-![Backstage](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Ffrancoisgn%2Fbackstage-apigeeX-explorer%2Fmaster%2Fbackstage.json&query=%24.version&label=Backstage&color=9BF0E1&logo=backstage&logoColor=black)
+[![CI](https://github.com/gcp-backstage-plugins/backstage-apigeeX-explorer/actions/workflows/ci.yml/badge.svg)](https://github.com/gcp-backstage-plugins/backstage-apigeeX-explorer/actions/workflows/ci.yml)
+![Backstage](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fgcp-backstage-plugins%2Fbackstage-apigeeX-explorer%2Fmaster%2Fbackstage.json&query=%24.version&label=Backstage&color=9BF0E1&logo=backstage&logoColor=black)
 ![TypeScript](https://img.shields.io/badge/TypeScript-plugin_code-3178C6?logo=typescript&logoColor=white)
 ![Apigee X](https://img.shields.io/badge/Apigee-X-4285F4?logo=googlecloud&logoColor=white)
 ![Status](https://img.shields.io/badge/status-pre--alpha-orange)
 ![AGENTS.md](https://img.shields.io/badge/AGENTS.md-any_agent-111111)
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
+[![Contributions welcome](https://img.shields.io/badge/contributions-welcome-brightgreen)](CONTRIBUTING.md)
+[![Buy Me a Coffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-francoisgn-FFDD00?logo=buymeacoffee&logoColor=black)](https://buymeacoffee.com/francoisgn)
 
 > **A Backstage plugin to explore, audit and clean up Apigee X platforms at scale.** One cross-environment matrix of
 > your proxies, the drift between your infrastructure-as-code and what really runs, and the endpoints nobody calls any
@@ -134,7 +136,8 @@ What you can do today (Node `^24.15.0 || ^26.13.0`; Yarn is the release committe
 is not required):
 
 ```bash
-git clone https://github.com/francoisgn/backstage-apigeeX-explorer.git
+git clone git@github.com:gcp-backstage-plugins/backstage-apigeeX-explorer.git
+# or over HTTPS: git clone https://github.com/gcp-backstage-plugins/backstage-apigeeX-explorer.git
 cd backstage-apigeeX-explorer
 yarn install --immutable && yarn tsc && yarn lint && yarn test && yarn build
 bash scripts/local-check.sh        # the repository checks, the same as CI
@@ -153,6 +156,20 @@ release once a `yarn` launcher starts, it does not install one. Either use Corep
 ```bash
 node .yarn/releases/yarn-4.13.0.cjs install --immutable
 ```
+
+## Part of the suite
+
+This plugin belongs to the GCP plugin suite for Backstage, published by the GitHub organization
+[`gcp-backstage-plugins`](https://github.com/gcp-backstage-plugins); the shared conventions are in the suite contract
+(see [AGENTS.md](AGENTS.md)). The sibling repositories, all under `gcp-backstage-plugins`:
+
+| Repository | What it is |
+|---|---|
+| [backstage-gcp-core](https://github.com/gcp-backstage-plugins/backstage-gcp-core) | gcp-core: shared foundation, suite contract and conventions |
+| [backstage-gca-license-manager](https://github.com/gcp-backstage-plugins/backstage-gca-license-manager) | GCA license manager |
+| [backstage-looker-core-admin](https://github.com/gcp-backstage-plugins/backstage-looker-core-admin) | Looker Core admin |
+| [backstage-gcp-spend-protection](https://github.com/gcp-backstage-plugins/backstage-gcp-spend-protection) | Spend protection |
+| [backstage-gcp-api-allowlist](https://github.com/gcp-backstage-plugins/backstage-gcp-api-allowlist) | API allowlist |
 
 ## For coding agents
 

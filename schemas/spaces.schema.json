@@ -67,10 +67,11 @@
             "type": "array",
             "items": {
               "type": "string",
-              "minLength": 1,
-              "description": "Pattern matched against proxy names. The matching syntax is fixed by the Spaces resolver, not by this contract."
+              "maxLength": 128,
+              "pattern": "^(?![^*]*(?:\\*[^*]*){4}\\*)\\*?[\"#%&',./0-9:;<=>@A-Z_`a-z~-]+(?:\\*[\"#%&',./0-9:;<=>@A-Z_`a-z~-]+)*\\*?(?![\\s\\S])",
+              "description": "Pattern matched against the whole proxy name, case-sensitive. `*` matches any run of characters, including none; every other character is literal, and a pattern without `*` is an exact name. Allowed: visible ASCII characters only (a restriction of this plugin) except `? [ ] { } ( ) ! \\ | ^ $ +`; at most 4 `*`, never two in a row, and at least one other character; at most 128 characters."
             },
-            "description": "Patterns that add proxies to this Space. A proxy matched by the patterns of two Spaces, or named in two Spaces, is reported as a conflict by the resolver and assigned to neither."
+            "description": "Patterns that add proxies to this Space (`*` is the only wildcard, see each pattern). A proxy matched by the patterns of two Spaces, or named in two Spaces, is reported as a conflict by the resolver and assigned to neither."
           }
         },
         "required": [

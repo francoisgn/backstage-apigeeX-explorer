@@ -5,8 +5,9 @@ Recorded-style responses of a **synthetic, generic Apigee X organisation**, shar
 `env-dev`, `env-test` and `env-prod`, proxies named after a made-up shop (`orders-api`, `payments-api`, ...), hosts under
 `*.example` (RFC 2606). Placeholders only (ADR 0007, `docs/DECISIONS.md` › `repo.genericity`).
 
-The fixtures are **raw Apigee API responses**, not plugin contracts: the `spaces` and `desired-state` contracts are
-LOT-004 (`schemas/`), and nothing here changes them.
+The fixtures are **raw Apigee API responses**, not plugin contracts, with one exception: `expected/declared.json` (and
+its invalid variant) is a `desired-state` contract document. The `spaces` and `desired-state` contracts are LOT-004
+(`schemas/`), and nothing here changes them.
 
 ## Layout
 
@@ -19,7 +20,7 @@ fixtures/apigee/
     snapshot.json           the expected normalised `ObservedSnapshot` (`src/model/types.ts`)
     usage-series.json       the expected `UsageSeries` and the state of each Analytics run
     usage.json              expected window totals, last call date and verdict per proxy and environment
-    declared.json           what the adopter's IaC intends (dataset-internal form, see below)
+    declared.json           what the adopter's IaC intends, a valid `desired-state` document
     drift.json              the expected finding of every observed or declared item
 ```
 
@@ -66,11 +67,13 @@ raw file that is not listed, or a listed file that is missing, fails the self-te
   100 requests, error rate 0.5 or more, `env-prod` only), exception classes `batch` (skips `dormant`), `longview`
   (`windowDaysOverride: 90`) and `quiet` (`skipRules: all`). An adopter
   configures its own; no rule is built in.
-- **`expected/declared.json`** is the desired state in a neutral form that carries exactly the attributes of ADR 0004
-  section 5, with the property names of ADR 0002 section 8. **It is not the `desired-state` contract**: its header
-  (`generator`, `source`, `coverage`) is omitted because the ADR does not give those shapes. LOT-004 owns the contract;
-  converting this file and validating it against `schemas/desired-state.schema.json` once LOT-004 is merged is
-  issue [#78](https://github.com/francoisgn/backstage-apigeeX-explorer/issues/78).
+- **`expected/declared.json`** is the desired state, a valid `desired-state` document of the published contract
+  (`schemas/desired-state.schema.json`, ADR 0002 section 8): `schemaVersion`, `generatedAt`, `generator`, `organization`,
+  `source`, `coverage`, and `environments` as an array. It carries exactly the attributes of ADR 0004 section 5. The
+  fixture test (`fixtures.test.ts`) reads it with `parseDesiredState` and with the independent JSON Schema validator
+  that the contract's conformance tests use, so the file cannot drift away from the contract (issue
+  [#78](https://github.com/gcp-backstage-plugins/backstage-apigeeX-explorer/issues/78)). The `generator`, `source` and `coverage`
+  values are placeholders.
 
 ## Cast of proxies
 
@@ -137,7 +140,8 @@ Metric names `sum(message_count)` and `sum(is_error)` are those of ADR 0003 sect
 
 What neither the reference pages, the definition nor the ADRs state. The fixtures take the most conservative reading
 below; checking each item against a recorded or live response is issue
-[#77](https://github.com/francoisgn/backstage-apigeeX-explorer/issues/77) (LOT-007), before the client relies on it.
+[#77](https://github.com/gcp-backstage-plugins/backstage-apigeeX-explorer/issues/77); what LOT-007 could check offline is in
+"Status after LOT-007" at the end of this section.
 
 1. **Elements of the `ListValue` responses** (`environments.list`, `targetservers.list`, the three `keyvaluemaps.list`):
    the pages say `ListValue` or "a JSON array" and type no element. The fixtures use name strings, as ADR 0003 records
@@ -167,6 +171,31 @@ below; checking each item against a recorded or live response is issue
    LOT-040), a chunked backfill over more than 92 days (a single request per environment is recorded), pagination of
    `stats` (`limit` and `offset`: one page), and Apigee hybrid.
 
+### Status after LOT-007 (issue #77, 2026-11-30)
+
+The client of LOT-007 was written and tested offline: on these fixtures through an injected transport, with no live
+Apigee organisation and no recorded real response available. So **no item above is closed by a recorded or live
+response**; what the client work could check was checked against the method pages and the REST definition (revision
+20261112, read 2026-11-30), and is recorded here and in the amendment of ADR 0003.
+
+| Item | Status | What was checked, and what the client does meanwhile |
+|---|---|---|
+| 1. `ListValue` elements | open | The definition has **no list method** for environments, target servers, flow hooks or key value maps (only `get`), so it cannot type their elements; the pages say `ListValue` and, for target servers, "as a JSON array". The client validates the elements as strings: if a real answer holds objects, the first run fails with an `ApigeeResponseError` naming `$[0]`, never a silent misread. |
+| 2. `apis.revisions.get` | open | The definition types the response `GoogleApiHttpBody` (confirmed); which fields are filled is not documented. The client reads `basepaths`, `sharedFlows`, `targetServers` only if present, and takes the name and the number from the request when the answer omits them. |
+| 3. Shared-flow deployment items | narrowed | **Confirmed:** `sharedFlows` selects "shared flow" or "API proxy" deployments (default `false`), on both `deployments.list` methods, so the two calls and "told apart by which call returned the item" are documented. **Open:** which field of a shared-flow item names the shared flow (the definition has only `apiProxy`, "API proxy"). |
+| 4. `proxyDeploymentType` values | open, not relied on | The enum and its meaning are in the definition (`STANDARD`, `EXTENSIBLE`, `PROXY_DEPLOYMENT_TYPE_UNSPECIFIED`); which values come back is unrecorded. The client does not read the field, and tolerates any value of it. |
+| 5. Analytics buckets | open, out of scope | Analytics is LOT-021. |
+| 6. Error bodies | open | The client keeps only `error.status` of a Google error body (a short upper-case code) and the HTTP status; it never keeps the message or the body, so a different body shape cannot break it. The 400 for a range over 92 days and the Analytics-unavailable body belong to LOT-021. |
+| 7. Optional target server fields | open | The definition says `isEnabled` "Defaults to true", `sSLInfo` is "Optional", `protocol` is "Immutable"; none says whether a response omits them. The client treats all three as optional and passes them through unchanged (no default is applied, ADR 0004 section 5). |
+| 8. Proxy-scope KVMs in drift | open | For LOT-004 and LOT-018; the client reads the names per proxy and does not decide the identity. |
+
+What would close items 1, 2, 3, 4 and 7: one anonymised recorded response per kind from a real organisation
+(ADR 0007: names replaced, nothing else changed), captured before the client validates or normalises it (the
+`ApigeeTransport` handed to `createApigeeInventoryClient` sees the raw body of every answer; `collectInventory` and
+the read methods return normalised or validated data, not the unchanged response), and compared with `rawSchemas.ts`. The client tolerates unknown fields and unknown enum values, so such a comparison needs
+no code change unless a field is missing or typed differently, in which case the fixtures, `rawSchemas.ts` and this
+file are corrected in the same pull request.
+
 ## Cases of ADR 0004 not covered
 
 - **A deployment without `deployStartTime`** (optional in the definition): the normaliser keeps it absent and rejects an
@@ -179,7 +208,8 @@ below; checking each item against a recorded or live response is issue
   that would match, in a covered window shorter than the override; the three environments already carry the other
   cases, and no environment is added to keep the dataset at the size the issue asks for.
 - **`desired-state-absent` and `desired-state-invalid`** exist as variants with no raw file or a minimal
-  `expected/declared.invalid.json`; the exact rejection belongs to the contract (LOT-004, issue #78).
+  `expected/declared.invalid.json`, rejected by the contract for its three missing identity fields (`organization`,
+  `generatedAt`, a proxy `name`; asserted by `fixtures.test.ts`).
 
 No fixture contains a field outside the reference or the definition, and none was added without a source; the schemas
 reject one.

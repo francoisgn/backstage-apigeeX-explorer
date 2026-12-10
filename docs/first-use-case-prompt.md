@@ -8,7 +8,7 @@ never in a public issue. Copy everything below the line.
 ---
 
 You are helping a platform team measure their Apigee X estate so that an open-source Backstage plugin
-(github.com/francoisgn/backstage-apigeeX-explorer) can be designed to fit their target implementation. You run inside
+(github.com/gcp-backstage-plugins/backstage-apigeeX-explorer) can be designed to fit their target implementation. You run inside
 the company's environment with the operator's access. Your output is ONE anonymised Markdown report that the operator will
 paste into another session. Nothing you produce may identify the company.
 
@@ -117,7 +117,7 @@ Ask the operator rather than guess. Answer as generic facts, never names:
 - **Volumes and refresh:** the acceptable data staleness, and any quota constraints.
 - **Constraints:** data residency, audit logging, who may see which organisation or environment.
 - **Gaps:** anything the company needs that is not in the plan at
-  https://github.com/francoisgn/backstage-apigeeX-explorer/blob/master/docs/LOTS.md. Phrase each gap as a generic
+  https://github.com/gcp-backstage-plugins/backstage-apigeeX-explorer/blob/master/docs/LOTS.md. Phrase each gap as a generic
   configuration option ("a setting to …"), not as the company's value.
 
 ## Output

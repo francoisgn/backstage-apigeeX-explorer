@@ -6,11 +6,20 @@ import {
   text,
 } from './fields';
 import { reportDuplicates } from './duplicates';
+import { NAME_PATTERN_MAX_LENGTH, namePatternRegex } from './namePattern';
 import {
   ContractParseResult,
   ContractReadOptions,
   readContractDocument,
 } from './read';
+
+/**
+ * The syntax of `proxyPatterns` as the regular expression of the JSON Schema: the shared name-pattern syntax without
+ * the bare `*` (a Space cannot claim every proxy).
+ *
+ * @public
+ */
+export const SPACE_PATTERN_REGEX = namePatternRegex();
 
 const spaceProxySchema = z.strictObject({
   name: text(
@@ -49,13 +58,23 @@ const spaceSchema = z.strictObject({
     .optional(),
   proxyPatterns: z
     .array(
-      text(
-        'Pattern matched against proxy names. The matching syntax is fixed by the Spaces resolver, not by this contract.',
-      ),
+      z
+        .string()
+        .meta({
+          description:
+            'Pattern matched against the whole proxy name, case-sensitive. `*` matches any run of characters, including none; every other character is literal, and a pattern without `*` is an exact name. Allowed: visible ASCII characters only (a restriction of this plugin) except `? [ ] { } ( ) ! \\ | ^ $ +`; at most 4 `*`, never two in a row, and at least one other character; at most 128 characters.',
+        })
+        .max(NAME_PATTERN_MAX_LENGTH, {
+          error: `must be at most ${NAME_PATTERN_MAX_LENGTH} characters`,
+        })
+        .regex(SPACE_PATTERN_REGEX, {
+          error:
+            'is not a valid proxy pattern: visible ASCII only, no ? [ ] { } ( ) ! \\ | ^ $ +, `*` is the only wildcard (at most 4, never two in a row, not alone)',
+        }),
     )
     .meta({
       description:
-        'Patterns that add proxies to this Space. A proxy matched by the patterns of two Spaces, or named in two Spaces, is reported as a conflict by the resolver and assigned to neither.',
+        'Patterns that add proxies to this Space (`*` is the only wildcard, see each pattern). A proxy matched by the patterns of two Spaces, or named in two Spaces, is reported as a conflict by the resolver and assigned to neither.',
     })
     .optional(),
 });

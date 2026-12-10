@@ -1,4 +1,8 @@
-import { RAW_RESPONSE_SCHEMAS, validateRaw } from './rawSchemas';
+import {
+  RAW_RESPONSE_SCHEMAS,
+  validateRaw,
+  validateRawIssues,
+} from './rawSchemas';
 
 describe('raw response schemas (written from the REST reference, strict)', () => {
   it('names the path of an undocumented field', () => {
@@ -74,5 +78,43 @@ describe('raw response schemas (written from the REST reference, strict)', () =>
     expect(validateRaw('nope.get', {})).toEqual([
       '$: no response schema for kind "nope.get"',
     ]);
+  });
+});
+
+describe('validateRawIssues', () => {
+  const server = (protocol: unknown) => ({
+    name: 'a',
+    host: 'h.example',
+    port: 443,
+    protocol,
+  });
+
+  it('gives the same messages as validateRaw, each with a code', () => {
+    const value = { ...server('HTTP'), extra: 1 };
+    const issues = validateRawIssues('targetservers.get', value);
+    expect(issues.map(i => i.message)).toEqual(
+      validateRaw('targetservers.get', value),
+    );
+    expect(issues).toEqual([
+      { message: '$.extra: unknown field', code: 'unknown-field' },
+    ]);
+  });
+
+  it('tells a string outside an enum from a value that is not a string', () => {
+    const outside = validateRawIssues('targetservers.get', server('LATER'));
+    expect(outside).toHaveLength(1);
+    expect(outside[0].code).toBe('not-in-enum');
+    for (const wrong of [{}, ['HTTP'], 3, null, true]) {
+      const issues = validateRawIssues('targetservers.get', server(wrong));
+      expect(issues).toHaveLength(1);
+      expect(issues[0].code).toBe('other');
+      expect(issues[0].message).toMatch(/^\$\.protocol: expected one of /);
+    }
+  });
+
+  it('gives a missing required field the code other', () => {
+    const issues = validateRawIssues('targetservers.get', {});
+    expect(issues.length).toBeGreaterThan(0);
+    expect(issues.every(i => i.code === 'other')).toBe(true);
   });
 });

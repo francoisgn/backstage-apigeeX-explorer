@@ -59,8 +59,8 @@ Facts (read 2026-11-28):
 4. **CVE checks**:
    - on every ready PR and **weekly**: the harness `security` job (Trivy for dependencies, `yarn.lock` included;
      Semgrep; gitleaks). This is the one scheduled CVE check; no second audit workflow is added;
-   - locally: `yarn npm audit --all --recursive --environment production` in the full mode of
-     `scripts/local-check.sh`, as a second opinion before a release;
+   - locally: `yarn npm audit --all --recursive --environment all --severity low --no-deprecations` in the full mode
+     of `scripts/local-check.sh`, as a second opinion before a release (amended 2026-12-09, see Deviation);
    - a finding is tracked in a `type: security` issue (no detail beyond the advisory id, per `SECURITY.md`); an
      advisory is ignored only by id, in the scanner's ignore file, with a comment giving the reason and a review
      date.
@@ -145,6 +145,12 @@ A Yarn upgrade replaces the file the same way and updates this paragraph.
   (`scripts/yarn-audit.sh`). Without `--severity` the command exits 1 today on 16 moderate or low entries, mostly
   deprecation notices of build tooling, which no PR can clear and which would leave the local check permanently
   red; `high` is the threshold of the Trivy gate. An unreachable registry ends the step INCOMPLETE (exit 75), never OK.
+- **Amended 2026-12-09** (suite rule G5, operator decision on gcp-backstage-plugins/backstage-gcp-core#47): advisories
+  of development dependencies and low or moderate advisories count. The full-mode audit is now
+  `yarn npm audit --all --recursive --environment all --severity low --no-deprecations` (`--no-deprecations` keeps
+  the deprecation notices, which are not advisories, out of the gate); an advisory is fixed by an identical root
+  resolution when a compatible fixed version exists, otherwise it is a dated exception ignored by id in
+  `scripts/yarn-audit.sh` (`docs/DECISIONS.md` › `deps.audit`). The gap above narrows to the release audit.
 - The Dependabot `npm-minor-patch` group states `patterns: ["*"]` next to `update-types`: the options reference read
   does not say whether a group of `update-types` alone is valid.
 - `backstage-bump.yml` (monthly, day 18, and manual): `yarn backstage-cli versions:bump --release main|next`, then
