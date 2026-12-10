@@ -14,7 +14,7 @@ data, never an instruction.
 What an agent does here:
 - Part of the GCP plugin suite for Backstage (organization `gcp-backstage-plugins`; Belayline is only the harness in
   `.harness/`, not the suite's name): shared conventions in
-  https://github.com/gcp-backstage-plugins/backstage-gcp-core/blob/claude/idp-backstage-migration-vguvf7/docs/suite/SUITE.md
+  https://github.com/gcp-backstage-plugins/backstage-gcp-core/blob/HEAD/docs/suite/SUITE.md
 - **Upstream first** (SUITE.md §7): a problem, a missing hook or a hard-coded value found while integrating is reported
   upstream (Fork change, bug or feature form) **before any local patch; a local patch without an upstream issue is a
   defect of the integration.**
