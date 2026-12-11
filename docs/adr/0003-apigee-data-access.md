@@ -418,7 +418,9 @@ request when the answer omits them.
   host. The base URL must be `https`, or `http` for a loopback host (a local stub): the client refuses any other
   when it is built, before a token is asked for, so the token never travels in clear text to a named host. The token
   is looked up before a slot of the limiter is taken (a slot reserved before a slow lookup would not be the moment of
-  the send), and that wait ends when the caller's own signal aborts. An answer whose body cannot be read keeps its
+  the send), then read again once the slot is granted, so that a token which expired during the wait is not the one
+  that is sent (the library caches and refreshes it: an unexpired token costs nothing); both waits end when the caller's
+  own signal aborts. An answer whose body cannot be read keeps its
   status unless it is a 2xx (a 401, 403, 404 or 5xx is mapped and retried as such; a 2xx is retried).
 - Requests: only the thirteen allow-listed `GET` methods, each built by one function; the HTTP layer checks the
   method name, the path pattern, the query parameters and the absence of `/entries` again before sending. A name that
