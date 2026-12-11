@@ -64,7 +64,7 @@ Facts (read 2026-11-28):
    - a finding is tracked in a `type: security` issue (no detail beyond the advisory id, per `SECURITY.md`); an
      advisory is ignored only by id, in the scanner's ignore file, with a comment giving the reason and a review
      date.
-5. **Runtime dependencies are kept minimal** in the published packages: `google-auth-library`, Zod, the Backstage
+5. **Runtime dependencies are kept minimal** in the published packages: `google-auth-library` (one suite-wide major, 11.x, which requires Node 22 or later: `docs/DECISIONS.md` `deps.google-auth`), Zod, the Backstage
    packages, and what the UI strictly needs. A new runtime dependency is a consequential action (harness rule):
    the PR names it, its licence and why it is needed.
 6. **Releases**: Changesets for versions and changelogs; the four packages are released together (a `fixed` group)
