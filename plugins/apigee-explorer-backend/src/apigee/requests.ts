@@ -156,18 +156,53 @@ export function responseKindOf(method: ApigeeMethodName): ApigeeResponseKind {
  * The entries of a key value map, in each of the three scopes: `organizations/<o>/keyvaluemaps/<m>/entries`,
  * `organizations/<o>/environments/<e>/keyvaluemaps/<m>/entries` and `organizations/<o>/apis/<a>/keyvaluemaps/<m>/entries`,
  * with an optional `/<key>` after. Anchored to the scope, so a resource that is itself named "entries" or
- * "keyvaluemaps" (an environment, a proxy, a target server) is an ordinary path. The start is open: the same test runs
- * on the pathname of the URL that is sent, which a base URL may prefix.
+ * "keyvaluemaps" (an environment, a proxy, a target server) is an ordinary path.
  */
-const ENTRIES_PATH =
-  /\/organizations\/[^/]+(?:\/environments\/[^/]+|\/apis\/[^/]+)?\/keyvaluemaps\/[^/]+\/entries(?:\/|$)/;
+const ENTRIES_SCOPE =
+  'organizations/[^/]+(?:/environments/[^/]+|/apis/[^/]+)?/keyvaluemaps/[^/]+/entries(?:/|$)';
 
-/** Refuses a path (the one of a request, or the pathname of the final URL) that reaches a key value map entry. */
+/**
+ * A request path starts at `/v1/organizations/<o>`: the test is anchored there, so an organization named
+ * "organizations" (and an environment named "keyvaluemaps", a target server named "entries") is an ordinary path.
+ * Case does not matter: it is a guard, not a parser of what the server accepts.
+ */
+const ENTRIES_REQUEST_PATH = new RegExp(`^/v1/${ENTRIES_SCOPE}`, 'i');
+
+/** The prefix a base URL puts before `/v1/...`: any `/organizations/...` inside it that reaches an entries path. */
+const ENTRIES_ANYWHERE = new RegExp(`/${ENTRIES_SCOPE}`, 'i');
+
+/** Refuses the path of a request that reaches a key value map entry. */
 export function assertNoKeyValueMapEntries(
   pathname: string,
   method = 'request',
 ): void {
-  if (ENTRIES_PATH.test(pathname)) {
+  if (ENTRIES_REQUEST_PATH.test(pathname)) {
+    throw new ApigeeReadOnlyViolation(
+      `${method}: key value map entries are never read (the plugin shows names only)`,
+    );
+  }
+}
+
+/**
+ * Refuses a URL that is sent when the path the base URL adds in front of the request path reaches a key value map
+ * entry, or when the URL does not end with the request path (it was changed on the way). The request path is
+ * guarded on its own, anchored ({@link assertNoKeyValueMapEntries}); the prefix is the operator's, so it is looked at
+ * wherever an entries path could start in it. A `%` in the base URL path is refused when the client is created, so
+ * no encoded form of `entries` reaches this test.
+ */
+export function assertSentUrlReachesNoEntries(
+  pathname: string,
+  requestPath: string,
+  method = 'request',
+): void {
+  if (!pathname.endsWith(requestPath)) {
+    throw new ApigeeReadOnlyViolation(
+      `${method}: the URL that is sent does not end with the path of the request`,
+    );
+  }
+  const prefix = pathname.slice(0, pathname.length - requestPath.length);
+  assertNoKeyValueMapEntries(requestPath, method);
+  if (ENTRIES_ANYWHERE.test(`${prefix}/`)) {
     throw new ApigeeReadOnlyViolation(
       `${method}: key value map entries are never read (the plugin shows names only)`,
     );

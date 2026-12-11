@@ -1,3 +1,4 @@
+import { isLoopbackHostname } from './baseUrl';
 import {
   APIGEE_EXPLORER_CONFIG_DEFAULTS as D,
   MAX_WINDOW_DAYS,
@@ -596,16 +597,25 @@ export function readApigeeExplorerConfig(
     if (o.baseUrl !== undefined) {
       const s = r.string(o.baseUrl, `${p}.baseUrl`);
       if (s !== undefined) {
-        let ok = false;
+        let problem: string | undefined;
         try {
           const u = new URL(s);
-          ok = u.protocol === 'https:' || u.protocol === 'http:';
+          // The client refuses what is refused here: the bearer token must not travel in clear text.
+          if (
+            !(
+              u.protocol === 'https:' ||
+              (u.protocol === 'http:' && isLoopbackHostname(u.hostname))
+            )
+          ) {
+            problem = `must use https (http is accepted for a loopback host only: the OAuth token is sent to it) (got ${describe(
+              s,
+            )})`;
+          }
         } catch {
-          ok = false;
+          problem = `must be an http(s) URL (got ${describe(s)})`;
         }
-        if (ok) out.baseUrl = s;
-        else
-          r.add(`${p}.baseUrl`, `must be an http(s) URL (got ${describe(s)})`);
+        if (problem === undefined) out.baseUrl = s;
+        else r.add(`${p}.baseUrl`, problem);
       }
     }
     if (o.rateLimits !== undefined) {

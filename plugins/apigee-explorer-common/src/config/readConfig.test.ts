@@ -529,6 +529,29 @@ describe('readApigeeExplorerConfig', () => {
       expectIssue(valid({ demo: 'yes' }), `${ROOT}.demo`, 'boolean');
     });
 
+    it.each([
+      'http://apigee.example.com',
+      'http://apigee.example.com:8080/x',
+      'http://localhost.example.com',
+      'http://127.0.0.1.example.com',
+      'ftp://apigee.example.com',
+    ])('rejects a base URL the client refuses: %s (#93)', baseUrl => {
+      expectIssue(
+        valid({ apigee: { baseUrl } }),
+        `${ROOT}.apigee.baseUrl`,
+        'https',
+      );
+    });
+
+    it.each([
+      'https://apigee.example.com',
+      'http://localhost:9999',
+      'http://127.0.0.1:8123',
+      'http://[::1]:9999',
+    ])('accepts the base URL %s (#93)', baseUrl => {
+      expect(issuesOf(valid({ apigee: { baseUrl } }))).toEqual([]);
+    });
+
     it('rejects an invalid API base URL', () => {
       expectIssue(
         valid({ apigee: { baseUrl: 'not a url' } }),

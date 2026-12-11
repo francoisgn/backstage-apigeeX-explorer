@@ -55,6 +55,9 @@ function makeHttp(
 
 const apis = apigeeRequest.apisList('my-org');
 
+/** An organization named like a scope word of the path: an ordinary name, not a reason to refuse. */
+const SCOPE_WORD = 'organizations';
+
 /** A transport that answers with the given responses in turn, the last one for every later call. */
 function scripted(...responses: Array<ReturnType<typeof json> | Error>) {
   const calls: ApigeeTransportRequest[] = [];
@@ -439,6 +442,10 @@ describe('ApigeeHttp', () => {
       'https://apigee.example.com#fragment',
       'https://user:secret@apigee.example.com',
       'https://user@apigee.example.com',
+      'https://:secret@apigee.example.com',
+      'https://apigee.example.com/organizations/x/keyvaluemaps/m/%65ntries',
+      'https://apigee.example.com/organizations/x/keyvaluemaps/m%2Fentries',
+      'https://apigee.example.com/organizations/x/keyvaluemaps/m/entries%3F',
       'not a url',
     ])('is refused: %s', baseUrl => {
       expect(() =>
@@ -466,6 +473,46 @@ describe('ApigeeHttp', () => {
       const error: any = await http.getJson(apis).catch((e): any => e);
       expect(error).toBeInstanceOf(ApigeeReadOnlyViolation);
       expect(calls).toHaveLength(0);
+    });
+
+    it('is refused when its path leads to the entries of a key value map, whatever the case (#93)', async () => {
+      const { transport, calls } = scripted(json(200, {}));
+      const { http } = makeHttp(transport, {
+        baseUrl:
+          'https://apigee.example.com/organizations/x/keyvaluemaps/m/ENTRIES',
+      });
+      const error: any = await http.getJson(apis).catch((e): any => e);
+      expect(error).toBeInstanceOf(ApigeeReadOnlyViolation);
+      expect(calls).toHaveLength(0);
+    });
+
+    it('sends a read of an organization named "organizations", an environment named "keyvaluemaps" and a target server named "entries" (#93)', async () => {
+      const { transport, calls } = scripted(json(200, { name: 'entries' }));
+      const { http } = makeHttp(transport);
+      await http.getJson(
+        apigeeRequest.targetServerGet(
+          'organizations',
+          'keyvaluemaps',
+          'entries',
+        ),
+      );
+      expect(calls).toHaveLength(1);
+      expect(calls[0].url).toBe(
+        `${STUB_BASE_URL}/v1/organizations/${SCOPE_WORD}/environments/keyvaluemaps/targetservers/entries`,
+      );
+    });
+
+    it('accepts a path prefix that is not a key value map entries path', async () => {
+      const { transport, calls } = scripted(json(200, {}));
+      const { http } = makeHttp(transport, {
+        baseUrl: 'https://gateway.example.com/apigee/',
+      });
+      await http.getJson(apis);
+      expect(
+        calls[0].url.startsWith(
+          'https://gateway.example.com/apigee/v1/organizations/my-org/apis?',
+        ),
+      ).toBe(true);
     });
 
     it('is refused without a token having been asked for', () => {
