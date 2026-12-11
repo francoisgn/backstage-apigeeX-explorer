@@ -4,6 +4,7 @@ import {
   ApigeeMethodName,
   ApigeeRequest,
   assertNoKeyValueMapEntries,
+  assertSentUrlReachesNoEntries,
   assertReadOnly,
   permissionOf,
   responseKindOf,
@@ -133,6 +134,9 @@ describe('apigeeRequest builders', () => {
   });
 });
 
+/** An organization named like a scope word of the path: an ordinary name, not a reason to refuse. */
+const SCOPE_WORD = 'organizations';
+
 describe('assertReadOnly', () => {
   const base = apigeeRequest.apisList('my-org');
 
@@ -198,6 +202,32 @@ describe('assertReadOnly', () => {
     }
   });
 
+  it('anchors the entries guard on the organization of the path: an organization named "organizations" is an ordinary path (#93)', () => {
+    expect(() =>
+      assertReadOnly(
+        apigeeRequest.targetServerGet(SCOPE_WORD, 'keyvaluemaps', 'entries'),
+      ),
+    ).not.toThrow();
+    expect(() =>
+      assertReadOnly(
+        apigeeRequest.flowHookGet(SCOPE_WORD, 'keyvaluemaps', 'entries'),
+      ),
+    ).not.toThrow();
+    expect(() =>
+      assertReadOnly(
+        apigeeRequest.revisionGet(SCOPE_WORD, 'keyvaluemaps', 'entries'),
+      ),
+    ).not.toThrow();
+    // a map of such an organization still is refused
+    expect(() =>
+      assertReadOnly({
+        ...base,
+        method: 'organizations.keyvaluemaps.list',
+        path: `/v1/organizations/${SCOPE_WORD}/environments/keyvaluemaps/keyvaluemaps/m/entries`,
+      }),
+    ).toThrow(/entries/);
+  });
+
   it('passes the paths of a resource named like a scope ("keyvaluemaps") when they are not a map entries path', () => {
     expect(() =>
       assertReadOnly(
@@ -239,15 +269,34 @@ describe('assertReadOnly', () => {
         ApigeeReadOnlyViolation,
       );
       // also under a prefix that the base URL could add
-      expect(() => assertNoKeyValueMapEntries(`/proxy${path}`)).toThrow(
-        ApigeeReadOnlyViolation,
-      );
+      expect(() =>
+        assertSentUrlReachesNoEntries(`/proxy${path}`, path),
+      ).toThrow(ApigeeReadOnlyViolation);
     }
     expect(() =>
       assertNoKeyValueMapEntries(
         '/v1/organizations/my-org/environments/keyvaluemaps/targetservers/entries',
       ),
     ).not.toThrow();
+  });
+
+  it('refuses a sent URL whose prefix reaches an entries path, in any case, and one that does not end with the request path (#93)', () => {
+    const path = '/v1/organizations/my-org/apis';
+    for (const prefix of [
+      '/organizations/x/keyvaluemaps/m/ENTRIES',
+      '/Organizations/x/KeyValueMaps/m/entries',
+      '/gw/organizations/x/environments/e/keyvaluemaps/m/entries',
+    ]) {
+      expect(() =>
+        assertSentUrlReachesNoEntries(`${prefix}${path}`, path),
+      ).toThrow(ApigeeReadOnlyViolation);
+    }
+    expect(() =>
+      assertSentUrlReachesNoEntries(`/gw${path}`, path),
+    ).not.toThrow();
+    expect(() => assertSentUrlReachesNoEntries('/gw/other', path)).toThrow(
+      ApigeeReadOnlyViolation,
+    );
   });
 
   it('refuses a path that is not the one of its method', () => {

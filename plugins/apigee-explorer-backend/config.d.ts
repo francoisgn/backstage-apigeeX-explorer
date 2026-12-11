@@ -20,7 +20,9 @@ export interface Config {
     /** Apigee API access. Read-only; no credential here. */
     apigee?: {
       /**
-       * Base URL of the Apigee API.
+       * Base URL of the Apigee API. `https`; plain `http` is accepted for a loopback host only (the OAuth token is
+       * sent to it): any other `http` URL is a configuration error. No query, fragment or credentials, no
+       * percent-encoded path.
        * @default "https://apigee.googleapis.com"
        */
       baseUrl?: string;

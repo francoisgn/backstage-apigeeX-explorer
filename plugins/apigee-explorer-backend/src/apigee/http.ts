@@ -1,3 +1,4 @@
+import { isLoopbackHostname } from 'backstage-plugin-apigee-explorer-common';
 import { raceAbort } from './abort';
 import type { AccessTokenProvider } from './auth';
 import {
@@ -10,8 +11,8 @@ import {
 import type { Clock, RateLimiter } from './rateLimiter';
 import {
   ApigeeRequest,
-  assertNoKeyValueMapEntries,
   assertReadOnly,
+  assertSentUrlReachesNoEntries,
   permissionOf,
 } from './requests';
 import { ApigeeTransport, TransportRefusedError } from './transport';
@@ -93,10 +94,11 @@ function checkedBaseUrl(baseUrl: string): string {
       'The Apigee base URL must not carry a query, a fragment or credentials',
     );
   }
-  const loopback =
-    url.hostname === 'localhost' ||
-    url.hostname === '[::1]' ||
-    /^127(\.\d{1,3}){3}$/.test(url.hostname);
+  // A percent-encoded path could spell `entries` (`%65ntries`, `m%2Fentries`) past the guard of the URL that is sent.
+  if (url.pathname.includes('%')) {
+    throw new Error('The Apigee base URL path must not be percent-encoded');
+  }
+  const loopback = isLoopbackHostname(url.hostname);
   if (url.protocol !== 'https:' && !(url.protocol === 'http:' && loopback)) {
     throw new Error(
       'The Apigee base URL must use https (http is accepted for a loopback host only): the OAuth token is sent to it',
@@ -126,7 +128,11 @@ export class ApigeeHttp {
     const { options } = this;
     const url = this.urlOf(request);
     // The same guard on what is actually sent: the base URL may carry a path of its own.
-    assertNoKeyValueMapEntries(new URL(url).pathname, request.method);
+    assertSentUrlReachesNoEntries(
+      new URL(url).pathname,
+      request.path,
+      request.method,
+    );
     let failure: Failure = {};
 
     for (let attempt = 1; attempt <= options.maxAttempts; attempt++) {
