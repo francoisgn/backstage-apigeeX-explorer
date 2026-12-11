@@ -9,7 +9,11 @@ import { ApigeeCredentialsError } from './errors';
 describe('createAdcTokenProvider with the real google-auth-library and no ADC source', () => {
   const saved = { ...process.env };
   afterEach(() => {
-    process.env = { ...saved };
+    // Restored in place: other code may hold the `process.env` object.
+    for (const key of Object.keys(process.env)) {
+      if (!(key in saved)) delete process.env[key];
+    }
+    Object.assign(process.env, saved);
   });
 
   it('fails into ApigeeCredentialsError', async () => {
@@ -24,6 +28,9 @@ describe('createAdcTokenProvider with the real google-auth-library and no ADC so
     try {
       const provider = createAdcTokenProvider();
       await expect(provider()).rejects.toBeInstanceOf(ApigeeCredentialsError);
+      // The error keeps the class of the failure: `Error` is the library's "no default credentials", while a
+      // `TypeError` would mean the constructor or the method no longer exists.
+      await expect(provider()).rejects.toThrow(/\(Error\)$/);
     } finally {
       rmSync(home, { recursive: true, force: true });
     }
