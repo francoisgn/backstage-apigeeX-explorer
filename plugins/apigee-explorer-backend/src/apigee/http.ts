@@ -139,9 +139,13 @@ export class ApigeeHttp {
       context.signal?.throwIfAborted();
       // A credentials error is raised here, before a slot is taken or anything is sent, and is never retried. The
       // wait ends when this read's own signal aborts (the lookup itself may be shared and goes on). The slot is
-      // taken after the token: a slot reserved before a slow lookup would not be the moment of the send.
-      const token = await raceAbort(options.tokenProvider(), context.signal);
+      // taken after this first lookup: a slot reserved before a slow lookup would not be the moment of the send.
+      await raceAbort(options.tokenProvider(), context.signal);
       await options.limiter.acquire(context.signal);
+      context.signal?.throwIfAborted();
+      // The wait for the slot can outlive the token: the one that is sent is read again now. The provider caches and
+      // refreshes it (an unexpired token costs nothing), so an expiry during the wait is not a 401 of the run.
+      const token = await raceAbort(options.tokenProvider(), context.signal);
       context.signal?.throwIfAborted();
       context.onAttempt?.();
 

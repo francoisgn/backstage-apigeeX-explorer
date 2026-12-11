@@ -106,8 +106,9 @@ describe('ApigeeHttp', () => {
       expect(second.calls[0].url.startsWith(`${STUB_BASE_URL}/v1/`)).toBe(true);
     });
 
-    it('asks for a fresh token on every attempt', async () => {
-      const tokens = ['t1', 't2', 't3'];
+    it('asks for a fresh token on every attempt, and sends the one it reads after the slot', async () => {
+      // Two reads per attempt: before the slot (credentials), then the one that is sent.
+      const tokens = ['t1', 't2', 't3', 't4', 't5', 't6'];
       const { transport, calls } = scripted(
         json(503, {}),
         json(503, {}),
@@ -118,9 +119,9 @@ describe('ApigeeHttp', () => {
       });
       await http.getJson(apis);
       expect(calls.map(c => c.headers.Authorization)).toEqual([
-        'Bearer t1',
         'Bearer t2',
-        'Bearer t3',
+        'Bearer t4',
+        'Bearer t6',
       ]);
     });
 
@@ -338,7 +339,7 @@ describe('ApigeeHttp', () => {
   });
 
   describe('credentials', () => {
-    it('asks for the token before it takes a slot of the limiter: a slot reserved during a slow lookup would not cover the send', async () => {
+    it('asks for the token before it takes a slot of the limiter (a slot reserved during a slow lookup would not cover the send), and again after it (#92)', async () => {
       const events: string[] = [];
       const { transport } = scripted(json(200, {}));
       const { http } = makeHttp(transport, {
@@ -353,7 +354,49 @@ describe('ApigeeHttp', () => {
         } as unknown as RateLimiter,
       });
       await http.getJson(apis);
-      expect(events).toEqual(['token', 'slot']);
+      expect(events).toEqual(['token', 'slot', 'token']);
+    });
+
+    it('sends the token read after the slot was granted: a token that expires during the limiter wait is not sent (#92)', async () => {
+      let current = 'expiring-token';
+      const calls: ApigeeTransportRequest[] = [];
+      const transport: ApigeeTransport = async request => {
+        calls.push(request);
+        return request.headers.Authorization === 'Bearer fresh-token'
+          ? json(200, { apis: [] })
+          : json(401, {});
+      };
+      const { http } = makeHttp(transport, {
+        tokenProvider: async () => current,
+        limiter: {
+          // The wait for the slot outlives the first token: the identity now gives another one.
+          acquire: async () => {
+            current = 'fresh-token';
+          },
+        } as unknown as RateLimiter,
+      });
+      await expect(http.getJson(apis)).resolves.toEqual({ apis: [] });
+      expect(calls).toHaveLength(1);
+      expect(calls[0].headers.Authorization).toBe('Bearer fresh-token');
+    });
+
+    it('stops with the reason of its signal when it aborts while the token is read again after the slot (#92)', async () => {
+      const { transport, calls } = scripted(json(200, {}));
+      const controller = new AbortController();
+      const attempts = jest.fn();
+      let reads = 0;
+      const { http } = makeHttp(transport, {
+        tokenProvider: async () => {
+          if (++reads === 2) controller.abort(new Error('caller left'));
+          return TOKEN;
+        },
+      });
+      const error: any = await http
+        .getJson(apis, { signal: controller.signal, onAttempt: attempts })
+        .catch((e): any => e);
+      expect(error.message).toBe('caller left');
+      expect(calls).toHaveLength(0);
+      expect(attempts).not.toHaveBeenCalled();
     });
 
     it('takes no slot when the credentials fail', async () => {
